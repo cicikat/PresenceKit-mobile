@@ -106,6 +106,18 @@ flutter {
     source = "../.."
 }
 
+// Print individual JVM test events so long-running CI suites are diagnosable.
+tasks.withType<org.gradle.api.tasks.testing.Test>().configureEach {
+    testLogging {
+        events = setOf(
+            org.gradle.api.tasks.testing.logging.TestLogEvent.STARTED,
+            org.gradle.api.tasks.testing.logging.TestLogEvent.PASSED,
+            org.gradle.api.tasks.testing.logging.TestLogEvent.SKIPPED,
+            org.gradle.api.tasks.testing.logging.TestLogEvent.FAILED,
+        )
+    }
+}
+
 dependencies {
     implementation("com.google.firebase:firebase-messaging:24.1.2")
     implementation("com.google.android.gms:play-services-base:18.1.0")

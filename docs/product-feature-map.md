@@ -1,0 +1,14 @@
+# PresenceKit Mobile 产品功能地图
+
+本表覆盖主要可操作页面；路径引用由 `python3 scripts/check-product-feature-map.py` 检查存在性。Controller/Service 及自动化覆盖按现有实现记录，不把设备手测冒充自动化。
+
+| 页面/功能 | 用户操作及前置 | 预期结果 | Controller / Service | API / 原生能力 | 自动化 | 真实设备验收（未自动化） |
+|---|---|---|---|---|---|---|
+| 主聊天与发送 | 已配置服务/角色后输入并发送 | 消息进入发送队列并呈现状态/回复 | `lib/controllers/chat_controller.dart`, `lib/controllers/chat/chat_outbox.dart` | `lib/services/api/chat_api.dart`, 网络传输 | `test/chat_interaction_regression_test.dart`, `test/mobile_outbox_deadline_test.dart` | 真机弱网、后台恢复及键盘/IME组合 |
+| 历史恢复与身份隔离 | 重启或切换角色/session | 历史恢复且旧身份迟到响应不污染新 session | `lib/controllers/chat_history_reconciliation.dart`, `lib/controllers/chat_session_coordinator.dart` | `lib/services/mobile_outbox_store.dart` | `test/chat_history_reconciliation_test.dart`, `test/session_scope_test.dart`, `test/identity_domain_invalidation_test.dart` | 杀进程后恢复、多个真实账号切换 |
+| 设置与连接 | 修改语言、连接、通知、资料及外观设置 | 页面展示受控状态，保存经 controller/service | `lib/pages/app_shell.dart`, `lib/widgets/settings_widgets.dart`, `lib/controllers/locale_controller.dart`, `lib/controllers/profile_appearance_controller.dart`, `lib/controllers/theme_controller.dart` | `lib/services/app_settings_store.dart`, `lib/services/platform_settings_channel.dart` | `test/locale_controller_test.dart`, `test/profile_appearance_controller_test.dart`, `test/theme_controller_test.dart`, `test/method_channel_contract_test.dart` | Android/iOS 系统权限、语言重启持久化与 OEM 通知设置 |
+| 主题预设和 JSON | 打开主题预设，选择/编辑/导入导出 | ThemeController 单一持有主题状态并更新选中主题 | `lib/controllers/theme_controller.dart`, `lib/widgets/theme_widgets.dart` | 文件选择/平台存储 | `test/theme_controller_test.dart`, `test/theme_json_import_test.dart` | 不同 Android 版本文件选择器和分享/导入权限 |
+| Dream 展示及关闭 | 配置角色/session 后打开并关闭 Dream | Dream 状态进入/退出并还原展示 | `lib/controllers/dream_controller.dart`, `lib/controllers/dream_appearance_controller.dart` | `lib/services/api/dream_api.dart` | `test/dream_regression_test.dart`, `test/dream_appearance_test.dart` | 前后台切换、长时间运行与设备旋转 |
+| 生活记录校正/同步 | 建立有效记录并执行校正/同步 | 本地记录和同步状态按队列更新 | `lib/controllers/life_records_controller.dart`, `lib/services/life_records_service.dart` | 后端记录 API | `test/life_records_test.dart` | 真机离线写入与网络恢复后同步 |
+| 权限、传感器与通知 | 系统提示后授权/拒绝，启用通知 | 权限状态准确反映，后台通知按策略工作 | `lib/controllers/device_controller.dart`, `lib/controllers/capability_settings_controller.dart`, `lib/controllers/fcm_push_controller.dart` | Android 原生传感器、通知及 MethodChannel | `test/device_controller_sensor_permission_test.dart`, `test/ambient_permissions_test.dart`, `test/method_channel_contract_test.dart`, `test/foreground_mobile_delivery_contract_test.dart` | Android 12–15 权限/OEM 省电、锁屏通知和真机传感器 |
+| App 生命周期 | 进入后台、恢复前台、路由变化 | 生命周期事件触发状态恢复/资源处理 | `lib/pages/app_shell.dart`, `lib/controllers/mobile_realtime_controller.dart` | Android 生命周期/推送 | `test/app_shell_structure_test.dart`, `test/mobile_poll_lifecycle_test.dart`, `test/mobile_realtime_test.dart` | 真机锁屏、进程回收、OEM 后台限制 |

@@ -46,9 +46,9 @@ class ChatController extends ChangeNotifier {
     String? Function()? presenceBindError,
     VoiceInputScope? Function()? voiceScope,
     Stream<void>? networkChanges,
-    localWaitTimeout = const Duration(seconds: 120),
-    outgoingAttemptTimeout = const Duration(seconds: 120),
-    queueWaitTimeout = const Duration(minutes: 1),
+    Duration localWaitTimeout = const Duration(seconds: 120),
+    Duration outgoingAttemptTimeout = const Duration(seconds: 120),
+    Duration queueWaitTimeout = const Duration(minutes: 1),
   }) : runtime = ChatRuntimeState(
          backend: backend,
          token: token,

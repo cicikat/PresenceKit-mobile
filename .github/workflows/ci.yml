@@ -2,7 +2,9 @@ name: ci
 
 on:
   push:
-    branches: [main]
+    branches:
+      - main
+      - 'feature/**'
   pull_request:
     branches: [main]
 
@@ -13,11 +15,20 @@ jobs:
       PRESENCEKIT_PROTOCOL_FIXTURES: ${{ github.workspace }}/Emerald-presence/tests/protocol_fixtures/v1
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - name: Check out canonical protocol fixtures
         uses: actions/checkout@v4
         with:
           repository: cicikat/PresenceKit
           path: Emerald-presence
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools
       - uses: subosito/flutter-action@v2
         with:
           # Keep CI aligned with the project's Flutter 3.32 / Dart 3.8 baseline.
@@ -25,10 +36,104 @@ jobs:
           # RadioGroup is unavailable on this baseline.
           flutter-version: 3.32.0
           cache: true
+      - name: Install project NDK
+        run: sdkmanager 'ndk;30.0.14904198'
       - run: flutter pub get
       - run: flutter gen-l10n
-      - run: flutter analyze
-      - run: flutter test
+      - name: Dart format check (changed files)
+        run: |
+          set -euo pipefail
+          base='${{ github.event.pull_request.base.sha || github.event.before }}'
+          if [ -z "$base" ] || [ "$base" = '0000000000000000000000000000000000000000' ] || ! git cat-file -e "${base}^{commit}" 2>/dev/null; then
+            git fetch origin main
+            base="$(git merge-base HEAD origin/main)"
+          fi
+          mapfile -d '' files < <(git diff --name-only -z --diff-filter=ACMRT "$base" HEAD -- '*.dart')
+          if ((${#files[@]})); then
+            dart format --output=none --set-exit-if-changed "${files[@]}"
+          else
+            echo 'No changed Dart files to format.'
+          fi
+      - name: Product feature-map path check
+        run: python3 scripts/check-product-feature-map.py
+      - name: Flutter analysis (changed Dart files)
+        run: |
+          set -euo pipefail
+          base='${{ github.event.pull_request.base.sha || github.event.before }}'
+          if [ -z "$base" ] || [ "$base" = '0000000000000000000000000000000000000000' ] || ! git cat-file -e "${base}^{commit}" 2>/dev/null; then
+            git fetch origin main
+            base="$(git merge-base HEAD origin/main)"
+          fi
+          mapfile -d '' files < <(git diff --name-only -z --diff-filter=ACMRT "$base" HEAD -- '*.dart')
+          if ((${#files[@]})); then
+            flutter analyze "${files[@]}"
+          else
+            echo 'No changed Dart files to analyze.'
+          fi
+      - name: Full-project analyzer baseline regression gate
+        run: python3 scripts/check-dart-analysis-baseline.py
+      - name: Flutter tests and architecture gate
+        run: flutter test
+      - name: Dev APK build
+        run: flutter build apk --flavor dev --debug
+  kotlin-quality:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools
+      - name: Install project NDK
+        run: sdkmanager 'ndk;30.0.14904198'
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: 3.32.0
+          cache: true
+      - name: Kotlin lint and format check
+        run: |
+          set -euo pipefail
+          curl --fail --location --silent --show-error \
+            https://github.com/pinterest/ktlint/releases/download/1.5.0/ktlint \
+            --output /tmp/ktlint
+          chmod +x /tmp/ktlint
+          /tmp/ktlint --baseline=android/ktlint-baseline.xml 'android/app/src/**/*.kt'
+          base='${{ github.event.pull_request.base.sha || github.event.before }}'
+          if [ -z "$base" ] || [ "$base" = '0000000000000000000000000000000000000000' ] || ! git cat-file -e "${base}^{commit}" 2>/dev/null; then
+            git fetch origin main
+            base="$(git merge-base HEAD origin/main)"
+          fi
+          mapfile -d '' candidates < <(git diff --name-only -z --diff-filter=ACMRT "$base" HEAD -- android/app/src)
+          changed_kotlin=()
+          for file in "${candidates[@]}"; do
+            if [[ "$file" == *.kt ]]; then
+              changed_kotlin+=("$file")
+            fi
+          done
+          if ((${#changed_kotlin[@]})); then
+            /tmp/ktlint "${changed_kotlin[@]}"
+          else
+            echo 'No changed Kotlin source files to lint.'
+          fi
+      - run: flutter pub get
+      - name: Complete Android JVM test suite
+        working-directory: android
+        run: ./gradlew :app:testDevDebugUnitTest --console=plain
+      - name: Upload Android JVM test results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-jvm-test-results-${{ github.sha }}
+          path: |
+            build/app/test-results/testDevDebugUnitTest/
+            build/app/reports/tests/testDevDebugUnitTest/
+          if-no-files-found: warn
 
   finance-native:
     runs-on: ubuntu-latest
