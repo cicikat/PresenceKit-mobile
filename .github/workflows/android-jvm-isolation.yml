@@ -39,8 +39,8 @@ jobs:
           log="$GITHUB_WORKSPACE/android/fcm-jvm-isolation.log"
           diagnostics="$GITHUB_WORKSPACE/android/fcm-jvm-diagnostics"
           mkdir -p "$diagnostics"
-          export JAVA_TOOL_OPTIONS="${JAVA_TOOL_OPTIONS:+$JAVA_TOOL_OPTIONS }-Xlog:exceptions=trace:file=$diagnostics/exceptions-%p.log:time,level,tags"
-          echo 'Enabled per-process JVM exception tracing for the isolated test.'
+          export JAVA_TOOL_OPTIONS="${JAVA_TOOL_OPTIONS:+$JAVA_TOOL_OPTIONS }-Xlog:exceptions=trace:file=$diagnostics/exceptions-%p.log:time,level,tags -XX:StartFlightRecording=settings=profile,maxsize=64M,jdk.JavaExceptionThrow#enabled=true,jdk.JavaExceptionThrow#stackTrace=true"
+          echo 'Enabled per-process JVM exception tracing and JFR exception stack capture for the isolated test.'
 
           ./gradlew :app:testDevDebugUnitTest \
             --tests com.presencekit.mobile.FcmPushTest \
@@ -64,6 +64,12 @@ jobs:
                 > "$diagnostics/vm-command-$label-$pid.txt" 2>&1 || true
               "$JAVA_HOME/bin/jcmd" "$pid" Thread.print -l \
                 > "$diagnostics/threads-$label-$pid.txt" 2>&1 || true
+              if awk -v pid="$pid" '$1 == pid && /Gradle Test Executor/ { found = 1 } END { exit !found }' \
+                "$diagnostics/java-processes-$label.txt"; then
+                "$JAVA_HOME/bin/jcmd" "$pid" JFR.dump \
+                  "filename=$diagnostics/jfr-$label-$pid.jfr" \
+                  > "$diagnostics/jfr-dump-$label-$pid.txt" 2>&1 || true
+              fi
             done < <(awk '/^[0-9]+ / { print $1 }' "$diagnostics/java-processes-$label.txt")
           }
 
