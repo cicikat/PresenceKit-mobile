@@ -180,7 +180,7 @@ Flutter Web 已可编译。双击仓库根目录的 `电脑浏览器预览.bat`�
 
 ## 当前测试覆盖
 
-截至 2026-08-10，`test/` 下有 17 个 Dart 测试文件，`android/app/src/test/` 下有 1 个 Kotlin 单元测试文件。下面先列出完整清单，再按覆盖内容说明实际断言范围；文件数量是源码盘点，不代表本轮已执行通过。
+以下测试清单与覆盖说明是按其标题日期保留的历史记录，不代表当前测试文件数量或本轮验证结果。当前门禁、Android 完整 JVM/emulator 任务和实际设备缺口以 [测试矩阵](test-matrix.md) 与 [功能地图](../product-feature-map.md) 为准。
 
 完整 Dart 清单：
 
@@ -278,7 +278,7 @@ Kotlin 单元测试：`android/app/src/test/kotlin/com/presencekit/mobile/Creden
 
 ## CI、发布与真机边界
 
-`.github/workflows/ci.yml` 在 main push / PR 执行 `flutter pub get`、`flutter gen-l10n`、`flutter analyze` 和全量 `flutter test`。工单63新增独立 `finance-native` job，以 Java17 / Flutter3.32 执行 `:app:testDevDebugUnitTest --tests com.presencekit.mobile.FinanceTest`，上传 JUnit XML 与 HTML；它不是全部原生测试或真实 HTTP 合同。`financeContract` 仍须显式启用并启动隔离后端，真实支付/权限往返/后台恢复保持人工验收。独立的 `.github/workflows/android-instrumented.yml` 会在 API 35 模拟器执行 `connectedDevDebugAndroidTest`，覆盖部分 Android 框架级契约；它不覆盖 OEM 权限页面、真实通知投递、Doze、进程被杀、设备重启或网络恢复等真机生命周期场景。
+现行 `.github/workflows/ci.yml` 在 main push / PR 执行 Dart formatter、功能地图路径检查、Flutter analyze、全量 Flutter/结构测试、Dev APK 构建、Kotlin lint 与 `:app:testDevDebugUnitTest` 完整 JVM 测试范围。`financeContract` 仍须显式启用并启动隔离后端，真实支付/权限往返/后台恢复保持人工验收。独立的 `.github/workflows/android-instrumented.yml` 会在 API 35 模拟器执行 `connectedDevDebugAndroidTest`，覆盖部分 Android 框架级契约；它不覆盖 OEM 权限页面、真实通知投递、Doze、进程被杀、设备重启或网络恢复等真机生命周期场景。
 
 `.github/workflows/release.yml` 当前使用 `prod` flavor，并在构建前接受 Android SDK license、安装项目要求的 `ndk;30.0.14904198`；它要求四个 GitHub Actions signing secrets（`ANDROID_KEYSTORE_BASE64`、`ANDROID_KEYSTORE_PASSWORD`、`ANDROID_KEY_ALIAS`、`ANDROID_KEY_PASSWORD`），构建后校验 `com.presencekit.mobile`，并将 APK 上传为 Actions artifact。它仍不会自动把 APK 挂到 GitHub Release，正式 Release 的 APK 附件仍需按发行指南手动上传。该 workflow 支持 tag push 和 `workflow_dispatch`，可用已存在的 v1 tag 重跑。
 
@@ -320,3 +320,13 @@ Flutter analyze --no-pub passed with zero issues. Focused widget/controller/prot
 ## 工单 31 · 参考字体与排版
 
 117 项相关回归通过，静态分析零问题；额外运行 LAYOUT_REVIEW=true 的 14 项渲染回归并检查 13 张逐页图。ReferenceSong/ReferenceLatin 从实际 bundle 加载，审核 UI 字体仅用于导出，未覆盖衬线体。Unicode 环绕测试覆盖中文、emoji、组合字符、换行和富文本样式。Dev debug APK 构建成功，三份字体与源资产逐字节一致，OFL 许可在包内。工单、字体来源与校验记录见 cc-tasks/31-reference-typography-and-spacing.md 和 assets/fonts/README.md；adb 无设备，未安装或发布，真机/OEM/真实后端 not-run。
+
+
+## Current Mobile Quality Gates (2026-12-03)
+
+运行命令和覆盖/真机边界以 `docs/quality/test-matrix.md` 为准。功能文件与测试引用由 `python3 scripts/check-product-feature-map.py` 做存在性门禁。`.github/workflows/android-instrumented.yml` 在 PR/push 和定时任务运行 API 35 emulator tests。GitHub Required Status Checks/Branch Protection 必须由仓库管理员在设置页配置；workflow 文件本身不代表保护规则已生效。
+
+
+## Current Mobile Quality Gates Update (2026-12-03)
+
+现行 `.github/workflows/ci.yml` 对相对 PR base / push 前提交的变更 Dart 文件执行 formatter 和完整规则的 `flutter analyze`；另运行 `scripts/check-dart-analysis-baseline.py`，完整规则保持开启并以 severity/rule 基线阻止全仓诊断增长。全仓当前仍有 245 条历史分析诊断（3 errors、51 warnings、191 infos），不得将 baseline 回归检查描述为全仓零诊断。CI 同时运行功能地图、Flutter tests/结构门禁、Dev APK、ktlint 和完整 Android JVM 测试；独立 emulator workflow 监听 `main`、`feature/**` push、PR 与定时任务。当前 sandbox 没有 Android SDK，本轮本地未运行 Gradle/JVM、ktlint、emulator 或 APK；本地 Flutter 结果以 [测试矩阵](test-matrix.md) 为准。Branch Protection 仍需仓库管理员配置。

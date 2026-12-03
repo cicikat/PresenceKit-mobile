@@ -168,13 +168,17 @@ Canonical reasoning anchors bound local turn reconciliation; legacy clocks norma
 4. DeviceController 仅在 restore 完成且 Flutter 前台（resumed/inactive）时，每 45 秒推送一次允许的屏幕上下文、每 30 分钟上报一次电量/步数。hidden/paused/detached 停 Dart Timer；native 后台屏幕上传仍由 `MobileNotificationService` 在通知开关开启时承担。
 5. app 暂停/隐藏时停止前台 chat poll 与生活记录周期同步；恢复时重新激活。inactive 不视为后台退出，避免权限弹窗打断采集。
 
-## 当前结构债
+## 当前结构债与设置/主题模块
 
-`app_shell.dart` 已把 profile/appearance、capability 设置开关和附件校验迁出；测试上限仍是 `<= 1499` 行，不按 `<=600` 行验收。组合根保留 DI、路由、生命周期、可信 origin 确认和跨域连接。后续新增领域功能仍必须进入现有 controller 或新建 controller/widget，不得把领域字段、Timer 或成组业务方法加回 app shell。
+`app_shell.dart`（当前 630 行）与 `chat_controller.dart`（当前 611 行）低于650行通用上限；前者保留组合根职责，后者经显式协作者管理聊天状态，不在本轮重拆。`SettingsPage`（当前 637 行）仅组合页面；Dream 设置区位于 `widgets/settings/dream_settings_section.dart`，其输入状态由页面注入，更新仍经 callback 回 controller。
+
+设置编辑器位于 `widgets/settings/image_editors.dart`、`widgets/settings/settings_shared_widgets.dart` 与 `widgets/theme/palette_editor.dart`；主题预设/颜色编辑分别位于 `widgets/theme/theme_management.dart`、`widgets/theme/theme_color_editor.dart`。旧 `settings_editor_widgets.dart` / `theme_widgets.dart` 作为 API barrel，不再持有界面实现。`ThemeController` 是主题预设的唯一状态所有者；UI 不直连 BackendClient。新增行数、层间依赖、part、Controller 到 UI 依赖由 `test/flutter_structure_gate_test.dart` 检查；不得恢复旧三项行数豁免。
+
+后续新增领域功能必须进入现有 controller 或新建 controller/widget，不得把领域字段、Timer 或成组业务方法加回组合根。
 
 ## 验证
 
-常用门禁为 `flutter analyze`、`flutter test`、`flutter build apk --debug --flavor dev`。本机若在测试套件启动前出现 `HttpException: Connection closed before full header was received` 且目标为随机 `127.0.0.1` 端口，应记录为 Flutter tester 回环环境故障；不能据此把断言标成通过。
+当前门禁入口还包括 `dart format --output=none --set-exit-if-changed lib test`、`python3 scripts/check-product-feature-map.py`、`flutter test test/flutter_structure_gate_test.dart`、`cd android && ./gradlew :app:testDevDebugUnitTest --console=plain`、`cd android && ./gradlew connectedDevDebugAndroidTest` 及 `flutter build apk --flavor dev --debug`，详见 `docs/quality/test-matrix.md`。本机若在测试套件启动前出现 `HttpException: Connection closed before full header was received` 且目标为随机 `127.0.0.1` 端口，应记录为 Flutter tester 回环环境故障；不能据此把断言标成通过。
 
 ## Inline chat typography (2026-09-09)
 

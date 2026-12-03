@@ -1,0 +1,17 @@
+{
+  "flutter_version": "3.32.0",
+  "diagnostics": {
+    "error.argument_type_not_assignable": 2,
+    "error.invalid_assignment": 1,
+    "info.avoid_catches_without_on_clauses": 104,
+    "info.avoid_catching_errors": 1,
+    "info.avoid_dynamic_calls": 34,
+    "info.cancel_subscriptions": 1,
+    "info.close_sinks": 1,
+    "info.discarded_futures": 28,
+    "info.unawaited_futures": 22,
+    "warning.inference_failure_on_collection_literal": 19,
+    "warning.inference_failure_on_untyped_parameter": 8,
+    "warning.strict_raw_type": 24
+  }
+}

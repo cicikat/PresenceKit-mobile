@@ -18,13 +18,10 @@ const Map<String, int> _lineCaps = <String, int>{
   'android/app/src/main/kotlin/com/presencekit/mobile/MainActivity.kt': 650,
   'android/app/src/main/kotlin/com/presencekit/mobile/MobileNotificationService.kt':
       650,
+
   // Pre-existing files already over the generic 650-line cap when this gate
   // was introduced. They are exempted at their measured size only, so they
   // can shrink but never grow.
-  'lib/widgets/settings_editor_widgets.dart': 1013,
-  'lib/widgets/theme_widgets.dart': 837,
-  'lib/widgets/settings_widgets.dart': 815,
-
   'lib/widgets/conversation_calendar_widgets.dart': 650,
 };
 
@@ -137,6 +134,41 @@ void main() {
       },
     );
 
+    test('controllers do not import page or widget implementations', () {
+      final offenders = <String>[];
+      for (final file in _dartFilesUnderLib()) {
+        final path = _normalise(file.path);
+        if (!path.startsWith('lib/controllers/')) continue;
+        for (final uri in _importUris(file.readAsStringSync())) {
+          if (_importsUpperLayer(uri) &&
+              (uri.contains('/widgets/') || uri.contains('/pages/'))) {
+            offenders.add('$path -> $uri');
+          }
+        }
+      }
+      expect(
+        offenders,
+        isEmpty,
+        reason:
+            'Controllers must not depend on UI/composition layers:\n${offenders.join('\n')}',
+      );
+    });
+    test('new settings and theme modules remain backend-client free', () {
+      final files = <String>['lib/widgets/settings', 'lib/widgets/theme'];
+      final offenders = <String>[];
+      for (final file in _dartFilesUnderLib()) {
+        final path = _normalise(file.path);
+        if (!files.any(path.startsWith)) continue;
+        for (final uri in _importUris(file.readAsStringSync())) {
+          if (_isBackendClientImport(uri)) offenders.add('$path -> $uri');
+        }
+      }
+      expect(
+        offenders,
+        isEmpty,
+        reason: 'Settings/theme widgets use controllers, not BackendClient.',
+      );
+    });
     test('part and part of do not return under lib/', () {
       final partPattern = RegExp(
         r'''^\s*part\s+(of\s+)?['"]''',
@@ -220,7 +252,11 @@ void main() {
           if (uri.endsWith('/$root')) offenders.add('$path -> $uri');
         }
       }
-      expect(offenders, isEmpty, reason: 'Collaborators use state and callback ports.');
+      expect(
+        offenders,
+        isEmpty,
+        reason: 'Collaborators use state and callback ports.',
+      );
     });
   });
 }

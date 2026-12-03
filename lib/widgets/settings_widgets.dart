@@ -4,6 +4,8 @@ import 'conversation_calendar_widgets.dart';
 import '../controllers/personalization_controller.dart';
 import 'personalization_widgets.dart';
 import 'screen_observation_settings.dart';
+import 'settings/dream_settings_section.dart';
+import 'settings/settings_module.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../controllers/locale_controller.dart';
@@ -223,7 +225,7 @@ class SettingsPage extends StatelessWidget {
                   tooltip: l10n.settingsEditBackendTooltip,
                 ),
               ),
-              _SettingsModule(
+              SettingsModule(
                 c: c,
                 title: l10n.settingsSystemModule,
                 icon: Icons.tune_rounded,
@@ -316,7 +318,7 @@ class SettingsPage extends StatelessWidget {
                   ScreenObservationSettings(c: c),
                 ],
               ),
-              _SettingsModule(
+              SettingsModule(
                 c: c,
                 title: l10n.settingsProfileTitle,
                 icon: Icons.badge_outlined,
@@ -369,7 +371,7 @@ class SettingsPage extends StatelessWidget {
                   if (profileContent != null) profileContent!,
                 ],
               ),
-              _SettingsModule(
+              SettingsModule(
                 c: c,
                 title: l10n.settingsAppearanceSection,
                 icon: Icons.palette_outlined,
@@ -594,168 +596,19 @@ class SettingsPage extends StatelessWidget {
                   ),
                 ],
               ),
-              _SettingsModule(
+              DreamSettingsSection(
                 c: c,
-                title: l10n.settingsDreamModule,
-                icon: Icons.cloud_outlined,
-                children: [
-                  for (final entry
-                      in <String, (String, String?, Map<String, String>)>{
-                        'memory_access': (
-                          l10n.settingsDreamMemory,
-                          dreamSettings?.memoryAccess,
-                          {
-                            'card_only': l10n.settingsDreamCardOnly,
-                            'relationship_summary':
-                                l10n.settingsDreamRelationship,
-                            'full_snapshot': l10n.settingsDreamSnapshot,
-                          },
-                        ),
-                        'boundary_level': (
-                          l10n.settingsDreamBoundary,
-                          dreamSettings?.boundaryLevel,
-                          {
-                            'vague': l10n.settingsDreamVague,
-                            'body_perceptible': l10n.settingsDreamBody,
-                            'numbers_visible': l10n.settingsDreamNumbers,
-                            'threshold_break': l10n.settingsDreamThreshold,
-                          },
-                        ),
-                        'lucid_mode': (
-                          l10n.settingsDreamLucidity,
-                          dreamSettings?.lucidMode,
-                          {
-                            'lucid_shared': l10n.settingsDreamLucid,
-                            'non_lucid': l10n.settingsDreamNonLucid,
-                          },
-                        ),
-                      }.entries)
-                    SettingsRow(
-                      c: c,
-                      title: entry.value.$1,
-                      subtitle: l10n.settingsDreamNextEntry,
-                      child: SizedBox(
-                        width: 220,
-                        child: DropdownButton<String>(
-                          isExpanded: true,
-                          value: entry.value.$2,
-                          items: [
-                            for (final option in {
-                              ...entry.value.$3,
-                              if (entry.value.$2 != null &&
-                                  !entry.value.$3.containsKey(entry.value.$2))
-                                entry.value.$2!: entry.value.$2!,
-                            }.entries)
-                              DropdownMenuItem(
-                                value: option.key,
-                                child: Text(option.value),
-                              ),
-                          ],
-                          onChanged:
-                              settingsBusy ||
-                                  dreamActive ||
-                                  dreamSettings == null
-                              ? null
-                              : (v) {
-                                  if (v != null) {
-                                    onDreamContext?.call(entry.key, v);
-                                  }
-                                },
-                        ),
-                      ),
-                    ),
-                  SettingsRow(
-                    c: c,
-                    title: l10n.settingsDreamLorebookTitle,
-                    subtitle: l10n.settingsDreamLorebookSubtitle,
-                    child: Switch(
-                      value: dreamSettings?.enableDreamLorebook ?? true,
-                      onChanged:
-                          settingsBusy || dreamActive || dreamSettings == null
-                          ? null
-                          : onDreamLorebook,
-                    ),
-                  ),
-                  SettingsRow(
-                    c: c,
-                    title: l10n.settingsDreamWorldTitle,
-                    subtitle: l10n.settingsDreamNextEntry,
-                    child: SizedBox(
-                      width: 220,
-                      child: DropdownButton<String>(
-                        isExpanded: true,
-                        value: dreamSettings?.worldLayer,
-                        items: [
-                          for (final option in {
-                            for (final o in dreamWorlds) o.id: o.label,
-                            if (dreamSettings != null &&
-                                !dreamWorlds.any(
-                                  (o) => o.id == dreamSettings!.worldLayer,
-                                ))
-                              dreamSettings!.worldLayer:
-                                  dreamSettings!.worldLayer,
-                          }.entries)
-                            DropdownMenuItem(
-                              value: option.key,
-                              child: Text(
-                                option.value,
-                                overflow: TextOverflow.ellipsis,
-                              ),
-                            ),
-                        ],
-                        onChanged:
-                            settingsBusy ||
-                                dreamActive ||
-                                dreamSettings == null ||
-                                dreamWorlds.isEmpty
-                            ? null
-                            : (v) {
-                                if (v != null) onDreamWorldLayer(v);
-                              },
-                      ),
-                    ),
-                  ),
-                  SettingsRow(
-                    c: c,
-                    title: l10n.settingsDreamJailbreakTitle,
-                    subtitle: l10n.settingsDreamNextEntry,
-                    child: PromptOptionChips(
-                      c: c,
-                      options: [
-                        for (final option in {
-                          for (final o in dreamPresets) o.id: o.label,
-                          for (final id
-                              in dreamSettings?.jailbreakPresets ?? <String>[])
-                            if (!dreamPresets.any((o) => o.id == id)) id: id,
-                        }.entries)
-                          PromptAssetOption(
-                            id: option.key,
-                            label: option.value,
-                          ),
-                      ],
-                      selected: dreamSettings?.jailbreakPresets.toSet() ?? {},
-                      disabled:
-                          settingsBusy ||
-                          dreamActive ||
-                          dreamSettings == null ||
-                          dreamPresets.isEmpty,
-                      onToggle: onDreamJailbreak,
-                    ),
-                  ),
-                  if (settingsBusy) const LinearProgressIndicator(),
-                  if (settingsError != null ||
-                      dreamSettings == null && !settingsBusy)
-                    ListTile(
-                      title: Text(
-                        settingsError ?? l10n.settingsDreamUnavailable,
-                      ),
-                      trailing: IconButton(
-                        onPressed: onRetryDream,
-                        icon: const Icon(Icons.refresh_rounded),
-                        tooltip: l10n.capabilityRefreshTooltip,
-                      ),
-                    ),
-                ],
+                dreamSettings: dreamSettings,
+                settingsBusy: settingsBusy,
+                settingsError: settingsError,
+                dreamActive: dreamActive,
+                onDreamContext: onDreamContext,
+                onDreamLorebook: onDreamLorebook,
+                onDreamWorldLayer: onDreamWorldLayer,
+                onDreamJailbreak: onDreamJailbreak,
+                dreamWorlds: dreamWorlds,
+                dreamPresets: dreamPresets,
+                onRetryDream: onRetryDream,
               ),
               Padding(
                 padding: const EdgeInsets.symmetric(
@@ -782,34 +635,4 @@ class SettingsPage extends StatelessWidget {
       ),
     );
   }
-}
-
-class _SettingsModule extends StatelessWidget {
-  const _SettingsModule({
-    required this.c,
-    required this.title,
-    required this.icon,
-    required this.children,
-  });
-  final YxPalette c;
-  final String title;
-  final IconData icon;
-  final List<Widget> children;
-  @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.fromLTRB(12, 10, 12, 0),
-    child: Material(
-      color: c.surfaceSoft,
-      borderRadius: BorderRadius.circular(18),
-      clipBehavior: Clip.antiAlias,
-      child: ExpansionTile(
-        shape: const Border(),
-        collapsedShape: const Border(),
-        leading: Icon(icon, color: c.character),
-        title: Text(title, style: _settingsSectionTitleStyle(c)),
-        childrenPadding: const EdgeInsets.only(bottom: 12),
-        children: children,
-      ),
-    ),
-  );
 }

@@ -2,6 +2,10 @@ name: android-instrumented
 
 on:
   push:
+    branches:
+      - main
+      - 'feature/**'
+  pull_request:
     branches: [main]
   schedule:
     - cron: "37 19 * * *"
