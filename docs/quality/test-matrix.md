@@ -10,7 +10,7 @@
 | Dart 单元、Widget、协议回归 | `flutter test` | 手工验收布局、系统弹窗与无障碍 |
 | 功能地图引用 | `python3 scripts/check-product-feature-map.py` | PR CI 检查路径存在性 |
 | MethodChannel 协议 | `flutter test test/method_channel_contract_test.dart` | 真机权限、系统回调及 Android/iOS 差异 |
-| Android JVM / Robolectric | CI `cd android && ./gradlew :app:testDevDebugUnitTest` | CI 上传 Gradle test artifact；本轮仅有空 binary、无 JUnit XML；本地本轮未运行 |
+| Android JVM / Robolectric | CI `cd android && ./gradlew :app:testDevDebugUnitTest`；另有仅作诊断的 `FcmPushTest` 类级隔离 workflow | 本轮完整 JVM suite 尚未通过；本地未运行；隔离诊断观察到 worker/JVM 收尾阶段停滞，见下方 run 记录 |
 | Android emulator instrumentation | CI `cd android && ./gradlew connectedDevDebugAndroidTest` | API 35 emulator 不替代实际手机/OEM 测试；本地本轮未运行 |
 | Dev APK | CI `flutter build apk --flavor dev --debug` | 真机安装、升级及启动；本地本轮未运行 |
 | 无线/推送/后台生命周期 | Flutter tests + JVM tests | 真机弱网、锁屏、杀进程、OEM 电池策略；暂未自动化 |
@@ -30,8 +30,10 @@
 - 第一次 JVM job 在依赖解析阶段遇到 Maven Central HTTP 429（Kotlin 2.0.21 相关 artifacts），当次没有启动测试。重跑后依赖解析和 Kotlin lint/format 检查均通过，但完整 `:app:testDevDebugUnitTest` 运行 1 小时后仍被 job 限时取消。
 - 重跑逐测试事件记录到 10 个测试方法通过；`FcmPushTest.onlyCurrentOptedInBackgroundInstallationPostsOneNotification` 本身通过。之后最后一条事件为 `FcmPushTest > classMethod STARTED`，没有对应完成事件，也没有后续测试事件。该现象指向 FCM 测试完成后的类级/runner 生命周期阶段卡住；已检查 FcmPushTest 与 `FcmPush` 通知实现，但尚未隔离具体阻塞代码，因此不能声称 JVM 套件通过。
 - JVM artifact 已上传，但仅含 0 字节 `test-results/testDevDebugUnitTest/binary/output.bin`，没有 JUnit XML。测试未删除、未跳过，断言和范围未缩小；完整 suite 的执行命令和测试范围保持不变。
-- 最新 feature CI run [47102707469](https://github.com/cicikat/PresenceKit-mobile/actions/runs/47102707469)，提交 `204355319894487e728757b4f7e59002faa8ff65`：`flutter`、`finance-native` 成功；`kotlin-quality` 在 1 小时 18 秒后仍因同一 `classMethod` 生命周期事件取消。对应 emulator run [47102707656](https://github.com/cicikat/PresenceKit-mobile/actions/runs/47102707656) 成功。
-- 新增 `.github/workflows/android-jvm-isolation.yml`：在相关 feature push 时，额外仅按类筛选运行完整 `FcmPushTest`，不替代或缩小 `kotlin-quality` 的全量 suite；若 `classMethod` 60 秒没有终态，将采集两份 `jcmd Thread.print -l`、Java 进程列表、进程树与完整 Gradle 日志，并上传为 artifact。该隔离运行将在 workflow 文件推送后触发，结果待回填。
+- 前一轮 feature CI run [47102707469](https://github.com/cicikat/PresenceKit-mobile/actions/runs/47102707469)，提交 `204355319894487e728757b4f7e59002faa8ff65`：`flutter`、`finance-native` 成功；`kotlin-quality` 在 1 小时 18 秒后仍因同一 `classMethod` 生命周期事件取消。对应 emulator run [47102707656](https://github.com/cicikat/PresenceKit-mobile/actions/runs/47102707656) 成功。
+- `.github/workflows/android-jvm-isolation.yml` 在提交 `24776cc0a08d4e4f07c69f4d012b99d5fb73ecfd` 上运行：[隔离 run 47113832170](https://github.com/cicikat/PresenceKit-mobile/actions/runs/47113832170) 以诊断 watchdog 的预期退出码失败（不是断言失败）；它额外仅按类运行完整 `FcmPushTest`，不会替代或缩小全量 suite。artifact 名为 `fcm-jvm-diagnostic-24776cc0a08d4e4f07c69f4d012b99d5fb73ecfd`，含完整 Gradle 日志、两份线程快照、Java 进程列表与进程树。
+- 隔离日志再次记录 `onlyCurrentOptedInBackgroundInstallationPostsOneNotification PASSED`，随后停在 `FcmPushTest > classMethod STARTED`。Test worker 随后报 `NoClassDefFoundError: Could not initialize class java.lang.StackTraceElement$HashedModules`；异常处理期间再次抛出同一错误，未留下其初始化失败的底层原因。两个相隔 17 秒的快照显示 Gradle Test Executor 1（PID 4114）仍存活，但没有 `main`/`Test worker` 线程，Robolectric `queued-work-looper` 在 `ShadowPausedMessageQueue.nativePollOnce` 等待，另有池线程在队列等待。证据将卡点缩小到异常后的 Robolectric/JVM worker 收尾与退出阶段，但尚不能安全归因到具体业务代码或直接修复；没有删除、跳过测试或弱化断言。
+- 同 SHA 的 emulator run [47113832031](https://github.com/cicikat/PresenceKit-mobile/actions/runs/47113832031) 成功。完整 CI run [47113831983](https://github.com/cicikat/PresenceKit-mobile/actions/runs/47113831983) 当时 `flutter`、`finance-native` 成功，`kotlin-quality` 仍在运行；该 required check 未通过前不得合并。YAML 解析、内嵌 Bash `bash -n` 和 `git diff --check` 通过；环境未安装 `actionlint`、`shellcheck`。
 
 ## CI 门禁与 Branch Protection
 
