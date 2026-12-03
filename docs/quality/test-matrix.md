@@ -29,11 +29,12 @@
 - CI run [47090584455](https://github.com/cicikat/PresenceKit-mobile/actions/runs/47090584455)，提交 `141b04bfbcb9891e36eb2f5df49e499826743bfc`：`flutter` 与 `finance-native` 成功；`kotlin-quality` 未通过。
 - 第一次 JVM job 在依赖解析阶段遇到 Maven Central HTTP 429（Kotlin 2.0.21 相关 artifacts），当次没有启动测试。重跑后依赖解析和 Kotlin lint/format 检查均通过，但完整 `:app:testDevDebugUnitTest` 运行 1 小时后仍被 job 限时取消。
 - 重跑逐测试事件记录到 10 个测试方法通过；`FcmPushTest.onlyCurrentOptedInBackgroundInstallationPostsOneNotification` 本身通过。之后最后一条事件为 `FcmPushTest > classMethod STARTED`，没有对应完成事件，也没有后续测试事件。该现象指向 FCM 测试完成后的类级/runner 生命周期阶段卡住；已检查 FcmPushTest 与 `FcmPush` 通知实现，但尚未隔离具体阻塞代码，因此不能声称 JVM 套件通过。
-- JVM artifact 已上传，但仅含 0 字节 `test-results/testDevDebugUnitTest/binary/output.bin`，没有 JUnit XML。测试未删除、未跳过，断言和范围未缩小；目前的诊断日志改动只增加 Gradle 测试事件输出。
-- API 35 emulator run [47090584311](https://github.com/cicikat/PresenceKit-mobile/actions/runs/47090584311)：`emulator-contract` 成功。
+- JVM artifact 已上传，但仅含 0 字节 `test-results/testDevDebugUnitTest/binary/output.bin`，没有 JUnit XML。测试未删除、未跳过，断言和范围未缩小；完整 suite 的执行命令和测试范围保持不变。
+- 最新 feature CI run [47102707469](https://github.com/cicikat/PresenceKit-mobile/actions/runs/47102707469)，提交 `204355319894487e728757b4f7e59002faa8ff65`：`flutter`、`finance-native` 成功；`kotlin-quality` 在 1 小时 18 秒后仍因同一 `classMethod` 生命周期事件取消。对应 emulator run [47102707656](https://github.com/cicikat/PresenceKit-mobile/actions/runs/47102707656) 成功。
+- 新增 `.github/workflows/android-jvm-isolation.yml`：在相关 feature push 时，额外仅按类筛选运行完整 `FcmPushTest`，不替代或缩小 `kotlin-quality` 的全量 suite；若 `classMethod` 60 秒没有终态，将采集两份 `jcmd Thread.print -l`、Java 进程列表、进程树与完整 Gradle 日志，并上传为 artifact。该隔离运行将在 workflow 文件推送后触发，结果待回填。
 
 ## CI 门禁与 Branch Protection
 
-CI workflow：`.github/workflows/ci.yml`（push `main` 与 `feature/**`、PR 到 `main`）；emulator workflow：`.github/workflows/android-instrumented.yml`（同样监听 feature push）。JVM job 当前限时 60 分钟并上传测试结果 artifact；该时限仍不足以完成本轮完整 suite。
+CI workflow：`.github/workflows/ci.yml`（push `main` 与 `feature/**`、PR 到 `main`）；emulator workflow：`.github/workflows/android-instrumented.yml`（同样监听 feature push）；定向诊断见 `.github/workflows/android-jvm-isolation.yml`。JVM job 当前限时 60 分钟并上传测试结果 artifact；该时限仍不足以完成本轮完整 suite。
 
 已在 `main` 配置并通过 GitHub API 回读验证 Required Status Checks：`flutter`、`kotlin-quality`、`finance-native`、`emulator-contract`。要求分支最新（strict），管理员强制执行；没有额外设置 PR review 数量或推送限制。由于 `kotlin-quality` 尚未成功，合并会被该 required check 阻止。代码仅推送至 `feature/frontend-hardening`，未推送 `main`、未合并或强推。

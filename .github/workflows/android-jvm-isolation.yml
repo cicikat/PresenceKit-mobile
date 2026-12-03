@@ -1,0 +1,126 @@
+name: android-jvm-isolation
+
+on:
+  push:
+    branches:
+      - 'feature/**'
+    paths:
+      - '.github/workflows/android-jvm-isolation.yml'
+      - 'android/app/src/main/kotlin/com/presencekit/mobile/FcmPush.kt'
+      - 'android/app/src/test/kotlin/com/presencekit/mobile/FcmPushTest.kt'
+      - 'android/app/build.gradle.kts'
+
+jobs:
+  fcm-push-isolation:
+    name: Isolated FcmPushTest with JVM diagnostics
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools
+      - name: Install project NDK
+        run: sdkmanager 'ndk;30.0.14904198'
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: 3.32.0
+          cache: true
+      - run: flutter pub get
+      - name: Run FcmPushTest and capture JVM state if classMethod stalls
+        working-directory: android
+        shell: bash
+        run: |
+          set -uo pipefail
+          log="$GITHUB_WORKSPACE/android/fcm-jvm-isolation.log"
+          diagnostics="$GITHUB_WORKSPACE/android/fcm-jvm-diagnostics"
+          mkdir -p "$diagnostics"
+
+          ./gradlew :app:testDevDebugUnitTest \
+            --tests com.presencekit.mobile.FcmPushTest \
+            --console=plain > "$log" 2>&1 &
+          gradle_pid=$!
+          started_at=$SECONDS
+          class_method_started_at=-1
+
+          capture_jvm_state() {
+            local label="$1"
+            {
+              echo "captured_utc=$(date -u +%FT%TZ)"
+              echo "gradle_pid=$gradle_pid"
+              ps -eo pid,ppid,stat,etime,cmd --forest
+            } > "$diagnostics/processes-$label.txt"
+
+            "$JAVA_HOME/bin/jcmd" -l > "$diagnostics/java-processes-$label.txt" 2>&1 || true
+            while read -r pid; do
+              [[ "$pid" =~ ^[0-9]+$ ]] || continue
+              "$JAVA_HOME/bin/jcmd" "$pid" VM.command_line \
+                > "$diagnostics/vm-command-$label-$pid.txt" 2>&1 || true
+              "$JAVA_HOME/bin/jcmd" "$pid" Thread.print -l \
+                > "$diagnostics/threads-$label-$pid.txt" 2>&1 || true
+            done < <(awk '/^[0-9]+ / { print $1 }' "$diagnostics/java-processes-$label.txt")
+          }
+
+          stop_gradle_after_diagnostics() {
+            kill -INT "$gradle_pid" 2>/dev/null || true
+            for _ in $(seq 1 20); do
+              kill -0 "$gradle_pid" 2>/dev/null || break
+              sleep 1
+            done
+            kill -TERM "$gradle_pid" 2>/dev/null || true
+            wait "$gradle_pid" 2>/dev/null || true
+          }
+
+          while kill -0 "$gradle_pid" 2>/dev/null; do
+            if (( class_method_started_at == -1 )) &&
+              grep -qF 'FcmPushTest > classMethod STARTED' "$log"; then
+              class_method_started_at=$SECONDS
+              echo 'Observed FcmPushTest classMethod STARTED; monitoring for 60 seconds.'
+            fi
+
+            if (( class_method_started_at >= 0 )); then
+              if grep -qE 'FcmPushTest > classMethod (PASSED|SKIPPED|FAILED)' "$log"; then
+                echo 'FcmPushTest classMethod emitted a terminal event.'
+                class_method_started_at=-2
+              elif (( SECONDS - class_method_started_at >= 60 )); then
+                echo 'classMethod has no terminal event after 60 seconds; capturing two JVM snapshots.'
+                capture_jvm_state first
+                sleep 15
+                capture_jvm_state second
+                tail -200 "$log"
+                stop_gradle_after_diagnostics
+                exit 124
+              fi
+            fi
+
+            if (( SECONDS - started_at >= 900 )); then
+              echo 'Diagnostic run exceeded 15 minutes; capturing JVM state.'
+              capture_jvm_state overall-timeout
+              tail -200 "$log"
+              stop_gradle_after_diagnostics
+              exit 124
+            fi
+            sleep 5
+          done
+
+          set +e
+          wait "$gradle_pid"
+          result=$?
+          set -e
+          cat "$log"
+          exit "$result"
+      - name: Upload isolated JVM diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: fcm-jvm-diagnostic-${{ github.sha }}
+          path: |
+            android/fcm-jvm-isolation.log
+            android/fcm-jvm-diagnostics/
+            build/app/test-results/testDevDebugUnitTest/
+            build/app/reports/tests/testDevDebugUnitTest/
+          if-no-files-found: warn
