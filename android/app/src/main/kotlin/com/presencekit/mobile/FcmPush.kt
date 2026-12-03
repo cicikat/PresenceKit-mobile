@@ -35,6 +35,7 @@ internal object FcmPush {
     private const val NOTIFICATION_ID = 317
     private val lock = Any()
     private val io = Executors.newSingleThreadExecutor()
+
     @Volatile var foreground = false
 
     private data class Binding(
@@ -44,7 +45,12 @@ internal object FcmPush {
         val character: String,
     )
 
-    internal data class Wake(val id: String, val seq: Long, val installation: String, val generation: Long) {
+    internal data class Wake(
+        val id: String,
+        val seq: Long,
+        val installation: String,
+        val generation: Long,
+    ) {
         fun traceItem() = JSONObject().put("id", id)
     }
 
@@ -62,23 +68,28 @@ internal object FcmPush {
         if (Build.VERSION.SDK_INT >= 33 &&
             context.checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) !=
             android.content.pm.PackageManager.PERMISSION_GRANTED
-        ) return false
+        ) {
+            return false
+        }
         val manager = context.getSystemService(NotificationManager::class.java)
         return (Build.VERSION.SDK_INT < 24 || manager.areNotificationsEnabled()) &&
-            (Build.VERSION.SDK_INT < 26 ||
-                manager.getNotificationChannel(NotificationChannels.MESSAGE_ID)?.importance !=
-                NotificationManager.IMPORTANCE_NONE)
+            (
+                Build.VERSION.SDK_INT < 26 ||
+                    manager.getNotificationChannel(NotificationChannels.MESSAGE_ID)?.importance !=
+                    NotificationManager.IMPORTANCE_NONE
+            )
     }
 
     fun status(context: Context): Map<String, Any> {
         val prefs = prefs(context)
-        val state = when {
-            !hasFirebase(context) -> "unconfigured"
-            !hasPlayServices(context) -> "play_services_unavailable"
-            !enabled(prefs) -> "off"
-            !canNotify(context) -> "permission_required"
-            else -> prefs.getString(STATE, "waiting") ?: "waiting"
-        }
+        val state =
+            when {
+                !hasFirebase(context) -> "unconfigured"
+                !hasPlayServices(context) -> "play_services_unavailable"
+                !enabled(prefs) -> "off"
+                !canNotify(context) -> "permission_required"
+                else -> prefs.getString(STATE, "waiting") ?: "waiting"
+            }
         return mapOf(
             "enabled" to enabled(prefs),
             "state" to state,
@@ -86,7 +97,11 @@ internal object FcmPush {
         )
     }
 
-    fun setEnabled(context: Context, enabled: Boolean, character: String?): Boolean {
+    fun setEnabled(
+        context: Context,
+        enabled: Boolean,
+        character: String?,
+    ): Boolean {
         if (!enabled) {
             disconnect(context)
             return true
@@ -94,8 +109,14 @@ internal object FcmPush {
         if (!hasFirebase(context) || !hasPlayServices(context)) return false
         val prefs = prefs(context)
         synchronized(lock) {
-            if (!prefs.edit().putBoolean(ENABLED, true)
-                    .putBoolean("backgroundNotificationsEnabled", false).commit()) return false
+            if (!prefs
+                    .edit()
+                    .putBoolean(ENABLED, true)
+                    .putBoolean("backgroundNotificationsEnabled", false)
+                    .commit()
+            ) {
+                return false
+            }
         }
         context.stopService(Intent(context, MobileNotificationService::class.java))
         MobileNotificationService.cancelScheduledFallback(context)
@@ -103,20 +124,25 @@ internal object FcmPush {
         return true
     }
 
-    private fun binding(context: Context, character: String? = null): Binding? {
+    private fun binding(
+        context: Context,
+        character: String? = null,
+    ): Binding? {
         val prefs = prefs(context)
         val origin = BackendSecurityPolicy.originFor(prefs.getString("backendBaseUrl", "").orEmpty()) ?: return null
         val url = URI(origin)
         if (url.scheme != "https" && url.host !in setOf("127.0.0.1", "localhost")) return null
         val owner = BackendSecurityPolicy.ownerUserId(prefs)
-        val selected = character?.takeIf { it.isNotBlank() }
-            ?: prefs.getString("sessionCharacterId.$origin|$owner", null) ?: return null
+        val selected =
+            character?.takeIf { it.isNotBlank() }
+                ?: prefs.getString("sessionCharacterId.$origin|$owner", null) ?: return null
         val credential = BackendSecurityPolicy.adminToken(context, prefs).takeIf { it.isNotBlank() } ?: return null
-        val installation = synchronized(lock) {
-            prefs.getString(INSTALLATION, null) ?: UUID.randomUUID().toString().also {
-                if (!prefs.edit().putString(INSTALLATION, it).commit()) return null
+        val installation =
+            synchronized(lock) {
+                prefs.getString(INSTALLATION, null) ?: UUID.randomUUID().toString().also {
+                    if (!prefs.edit().putString(INSTALLATION, it).commit()) return null
+                }
             }
-        }
         return Binding(origin, credential, installation, selected)
     }
 
@@ -125,8 +151,14 @@ internal object FcmPush {
         val prefs = prefs(app)
         val previous = if (prefs.contains(INSTALLATION)) binding(app) else null
         synchronized(lock) {
-            prefs.edit().remove(INSTALLATION).remove(GENERATION).remove(SEEN)
-                .remove("fcmLastDelayMs").putBoolean(ENABLED, false).commit()
+            prefs
+                .edit()
+                .remove(INSTALLATION)
+                .remove(GENERATION)
+                .remove(SEEN)
+                .remove("fcmLastDelayMs")
+                .putBoolean(ENABLED, false)
+                .commit()
         }
         val manager = app.getSystemService(NotificationManager::class.java)
         if (Build.VERSION.SDK_INT >= 23) {
@@ -141,16 +173,21 @@ internal object FcmPush {
             // Drop the Google registration when it cannot be revoked at our backend.
             if (previous == null) messaging.deleteToken()
         }
-        if (previous != null) io.execute {
-            runCatching {
-                request(previous, "DELETE", "/mobile/push/devices/self?installation_id=${previous.installation}")
-            }.onFailure {
-                if (!enabled(prefs) && hasFirebase(app)) FirebaseMessaging.getInstance().deleteToken()
+        if (previous != null) {
+            io.execute {
+                runCatching {
+                    request(previous, "DELETE", "/mobile/push/devices/self?installation_id=${previous.installation}")
+                }.onFailure {
+                    if (!enabled(prefs) && hasFirebase(app)) FirebaseMessaging.getInstance().deleteToken()
+                }
             }
         }
     }
 
-    fun refresh(context: Context, character: String? = null) {
+    fun refresh(
+        context: Context,
+        character: String? = null,
+    ) {
         val app = context.applicationContext
         if (!enabled(prefs(app)) || !hasFirebase(app) || !hasPlayServices(app)) return
         NotificationChannels.ensure(app)
@@ -160,16 +197,23 @@ internal object FcmPush {
         }
         val binding = binding(app, character) ?: return
         val sdk = FirebaseMessaging.getInstance()
-        if (sdk.isAutoInitEnabled && prefs(app).getLong(GENERATION, -1) >= 0 &&
+        if (sdk.isAutoInitEnabled &&
+            prefs(app).getLong(GENERATION, -1) >= 0 &&
             System.currentTimeMillis() - prefs(app).getLong("fcmRegisteredAt", 0) < 3600_000L
-        ) return
+        ) {
+            return
+        }
         // Request the current token only after local permission and explicit consent.
         sdk.isAutoInitEnabled = true
-        sdk.token.addOnSuccessListener { token -> register(app, binding, token) }
+        sdk.token
+            .addOnSuccessListener { token -> register(app, binding, token) }
             .addOnFailureListener { prefs(app).edit().putString(STATE, "waiting").apply() }
     }
 
-    fun newToken(context: Context, token: String) {
+    fun newToken(
+        context: Context,
+        token: String,
+    ) {
         if (!enabled(prefs(context)) || !canNotify(context)) return
         val binding = binding(context) ?: return
         register(context.applicationContext, binding, token)
@@ -180,29 +224,47 @@ internal object FcmPush {
         val previous = binding(context) ?: return
         prefs.edit().remove(GENERATION).commit()
         if (hasFirebase(context)) FirebaseMessaging.getInstance().isAutoInitEnabled = false
-        io.execute { runCatching {
-            request(previous, "DELETE", "/mobile/push/devices/self?installation_id=${previous.installation}")
-        } }
+        io.execute {
+            runCatching {
+                request(previous, "DELETE", "/mobile/push/devices/self?installation_id=${previous.installation}")
+            }
+        }
     }
 
-    private fun register(context: Context, binding: Binding, token: String) = io.execute {
+    private fun register(
+        context: Context,
+        binding: Binding,
+        token: String,
+    ) = io.execute {
         val prefs = prefs(context)
         if (!enabled(prefs) || !canNotify(context) || binding(context) != binding) return@execute
         try {
-            val session = request(
-                binding, "POST", "/v1/sessions",
-                JSONObject().put("char_id", binding.character).put("domain", "reality"),
-            ).getString("session_id")
-            val registration = request(
-                binding, "PUT", "/mobile/push/devices/self",
-                JSONObject().put("installation_id", binding.installation)
-                    .put("registration", token).put("consent", true),
-                session,
-            )
+            val session =
+                request(
+                    binding,
+                    "POST",
+                    "/v1/sessions",
+                    JSONObject().put("char_id", binding.character).put("domain", "reality"),
+                ).getString("session_id")
+            val registration =
+                request(
+                    binding,
+                    "PUT",
+                    "/mobile/push/devices/self",
+                    JSONObject()
+                        .put("installation_id", binding.installation)
+                        .put("registration", token)
+                        .put("consent", true),
+                    session,
+                )
             synchronized(lock) {
                 if (enabled(prefs) && binding(context) == binding && canNotify(context)) {
-                    prefs.edit().putLong(GENERATION, registration.getLong("generation"))
-                        .putString(STATE, "registered").putLong("fcmRegisteredAt", System.currentTimeMillis()).commit()
+                    prefs
+                        .edit()
+                        .putLong(GENERATION, registration.getLong("generation"))
+                        .putString(STATE, "registered")
+                        .putLong("fcmRegisteredAt", System.currentTimeMillis())
+                        .commit()
                 }
             }
         } catch (_: Exception) {
@@ -210,19 +272,26 @@ internal object FcmPush {
         }
     }
 
-    private fun request(binding: Binding, method: String, path: String, body: JSONObject? = null, session: String? = null): JSONObject {
-        val connection = (URL(binding.origin + path).openConnection() as HttpURLConnection).apply {
-            requestMethod = method
-            connectTimeout = 4000
-            readTimeout = 4000
-            instanceFollowRedirects = false
-            setRequestProperty("Authorization", "Bearer ${binding.credential}")
-            if (session != null) setRequestProperty("X-Presence-Session", session)
-            if (body != null) {
-                doOutput = true
-                setRequestProperty("Content-Type", "application/json")
+    private fun request(
+        binding: Binding,
+        method: String,
+        path: String,
+        body: JSONObject? = null,
+        session: String? = null,
+    ): JSONObject {
+        val connection =
+            (URL(binding.origin + path).openConnection() as HttpURLConnection).apply {
+                requestMethod = method
+                connectTimeout = 4000
+                readTimeout = 4000
+                instanceFollowRedirects = false
+                setRequestProperty("Authorization", "Bearer ${binding.credential}")
+                if (session != null) setRequestProperty("X-Presence-Session", session)
+                if (body != null) {
+                    doOutput = true
+                    setRequestProperty("Content-Type", "application/json")
+                }
             }
-        }
         try {
             if (body != null) connection.outputStream.use { it.write(body.toString().toByteArray(Charsets.UTF_8)) }
             if (connection.responseCode !in 200..299) throw java.io.IOException("Push request failed")
@@ -241,19 +310,30 @@ internal object FcmPush {
         return Wake(id, seq, installation, generation)
     }
 
-    private fun eligible(context: Context, wake: Wake): Boolean {
+    private fun eligible(
+        context: Context,
+        wake: Wake,
+    ): Boolean {
         val prefs = prefs(context)
-        return enabled(prefs) && !foreground &&
+        return enabled(prefs) &&
+            !foreground &&
             prefs.getString(INSTALLATION, null) == wake.installation &&
-            prefs.getLong(GENERATION, -1) == wake.generation && canNotify(context)
+            prefs.getLong(GENERATION, -1) == wake.generation &&
+            canNotify(context)
     }
 
-    fun receive(context: Context, data: Map<String, String>) {
+    fun receive(
+        context: Context,
+        data: Map<String, String>,
+    ) {
         val wake = notifyIfEligible(context, data) ?: return
         scheduleReconciliation(context, wake)
     }
 
-    internal fun notifyIfEligible(context: Context, data: Map<String, String>): Wake? {
+    internal fun notifyIfEligible(
+        context: Context,
+        data: Map<String, String>,
+    ): Wake? {
         val wake = parse(data) ?: return null
         val prefs = prefs(context)
         synchronized(lock) {
@@ -278,65 +358,109 @@ internal object FcmPush {
         return wake
     }
 
-    private fun scheduleReconciliation(context: Context, wake: Wake) {
-        val work = OneTimeWorkRequestBuilder<FcmReconcileWorker>()
-            .setInputData(workDataOf(
-                "id" to wake.id, "seq" to wake.seq, "installation" to wake.installation,
-                "generation" to wake.generation,
-            ))
-            .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
+    private fun scheduleReconciliation(
+        context: Context,
+        wake: Wake,
+    ) {
+        val work =
+            OneTimeWorkRequestBuilder<FcmReconcileWorker>()
+                .setInputData(
+                    workDataOf(
+                        "id" to wake.id,
+                        "seq" to wake.seq,
+                        "installation" to wake.installation,
+                        "generation" to wake.generation,
+                    ),
+                ).setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
         // On older Android, expedited work can start a foreground service.
         if (Build.VERSION.SDK_INT >= 31) work.setExpedited(OutOfQuotaPolicy.RUN_AS_NON_EXPEDITED_WORK_REQUEST)
         WorkManager.getInstance(context).enqueueUniqueWork(
-            "fcm-message-${wake.id}", ExistingWorkPolicy.KEEP, work.build(),
+            "fcm-message-${wake.id}",
+            ExistingWorkPolicy.KEEP,
+            work.build(),
         )
     }
 
-    fun reconcile(context: Context, wake: Wake) {
+    fun reconcile(
+        context: Context,
+        wake: Wake,
+    ) {
         val binding = binding(context) ?: return
         if (!eligible(context, wake)) return
-        val row = request(binding, "GET", "/mobile/push/message?installation_id=${wake.installation}" +
-            "&generation=${wake.generation}&seq=${wake.seq}&message_id=${wake.id}")
+        val row =
+            request(
+                binding,
+                "GET",
+                "/mobile/push/message?installation_id=${wake.installation}" +
+                    "&generation=${wake.generation}&seq=${wake.seq}&message_id=${wake.id}",
+            )
         val prefs = prefs(context)
         synchronized(lock) {
             if (!eligible(context, wake) || binding(context) != binding) return
-            if (row.optString("id") != wake.id || row.optLong("seq") != wake.seq ||
-                row.optString("char_id") != binding.character) return
+            if (row.optString("id") != wake.id ||
+                row.optLong("seq") != wake.seq ||
+                row.optString("char_id") != binding.character
+            ) {
+                return
+            }
             val store = MobileDeliveryStateStore.of(prefs)
             val stored = store.acceptIncoming(row, binding.origin, row.optString("user_id"))
             if (!stored) return
             MobileDeliveryTrace.mark(prefs, wake.traceItem(), "full_body_reconciled")
             val manager = context.getSystemService(NotificationManager::class.java)
-            if (Build.VERSION.SDK_INT >= 23 && manager.activeNotifications.any {
-                it.id == NOTIFICATION_ID && it.tag == wake.id
-            }) {
-                post(context, wake, row.optString("content").lineSequence().firstOrNull()?.take(120))
+            if (Build.VERSION.SDK_INT >= 23 &&
+                manager.activeNotifications.any {
+                    it.id == NOTIFICATION_ID && it.tag == wake.id
+                }
+            ) {
+                post(
+                    context,
+                    wake,
+                    row
+                        .optString("content")
+                        .lineSequence()
+                        .firstOrNull()
+                        ?.take(120),
+                )
             }
         }
     }
 
-    private fun newNotificationBuilder(context: Context): Notification.Builder {
-        return if (Build.VERSION.SDK_INT >= 26) {
+    private fun newNotificationBuilder(context: Context): Notification.Builder =
+        if (Build.VERSION.SDK_INT >= 26) {
             Notification.Builder(context, NotificationChannels.MESSAGE_ID)
         } else {
             @Suppress("DEPRECATION")
             Notification.Builder(context)
         }
-    }
 
-    private fun post(context: Context, wake: Wake, preview: String?) {
-        val intent = Intent(context, MainActivity::class.java).apply {
-            flags = Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP
-            action = MobileNotificationService.openLatestMessageAction
-        }
+    private fun post(
+        context: Context,
+        wake: Wake,
+        preview: String?,
+    ) {
+        val intent =
+            Intent(context, MainActivity::class.java).apply {
+                flags = Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP
+                action = MobileNotificationService.openLatestMessageAction
+            }
         val pending = PendingIntent.getActivity(context, 0, intent, PendingIntent.FLAG_IMMUTABLE)
         val generic = context.getString(R.string.fcm_new_message)
-        val publicNotification = newNotificationBuilder(context).setSmallIcon(android.R.drawable.ic_dialog_email)
-            .setContentTitle(context.getString(R.string.app_name)).setContentText(generic).build()
-        val notification = newNotificationBuilder(context)
-            .setContentText(preview?.takeIf { it.isNotBlank() } ?: generic)
-            .setVisibility(Notification.VISIBILITY_PRIVATE).setPublicVersion(publicNotification)
-            .setContentIntent(pending).setAutoCancel(true).setOnlyAlertOnce(preview != null).build()
+        val publicNotification =
+            newNotificationBuilder(context)
+                .setSmallIcon(android.R.drawable.ic_dialog_email)
+                .setContentTitle(context.getString(R.string.app_name))
+                .setContentText(generic)
+                .build()
+        val notification =
+            newNotificationBuilder(context)
+                .setContentText(preview?.takeIf { it.isNotBlank() } ?: generic)
+                .setVisibility(Notification.VISIBILITY_PRIVATE)
+                .setPublicVersion(publicNotification)
+                .setContentIntent(pending)
+                .setAutoCancel(true)
+                .setOnlyAlertOnce(preview != null)
+                .build()
         context.getSystemService(NotificationManager::class.java).notify(wake.id, NOTIFICATION_ID, notification)
     }
 }
