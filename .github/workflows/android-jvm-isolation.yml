@@ -39,10 +39,12 @@ jobs:
           log="$GITHUB_WORKSPACE/android/fcm-jvm-isolation.log"
           diagnostics="$GITHUB_WORKSPACE/android/fcm-jvm-diagnostics"
           mkdir -p "$diagnostics"
+          export JAVA_TOOL_OPTIONS="${JAVA_TOOL_OPTIONS:+$JAVA_TOOL_OPTIONS }-Xlog:exceptions=trace:file=$diagnostics/exceptions-%p.log:time,level,tags"
+          echo 'Enabled per-process JVM exception tracing for the isolated test.'
 
           ./gradlew :app:testDevDebugUnitTest \
             --tests com.presencekit.mobile.FcmPushTest \
-            --console=plain > "$log" 2>&1 &
+            --console=plain --stacktrace > "$log" 2>&1 &
           gradle_pid=$!
           started_at=$SECONDS
           class_method_started_at=-1
