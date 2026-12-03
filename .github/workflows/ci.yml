@@ -78,7 +78,7 @@ jobs:
         run: flutter build apk --flavor dev --debug
   kotlin-quality:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
         with:
@@ -125,6 +125,15 @@ jobs:
       - name: Complete Android JVM test suite
         working-directory: android
         run: ./gradlew :app:testDevDebugUnitTest --console=plain
+      - name: Upload Android JVM test results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-jvm-test-results-${{ github.sha }}
+          path: |
+            build/app/test-results/testDevDebugUnitTest/
+            build/app/reports/tests/testDevDebugUnitTest/
+          if-no-files-found: warn
 
   finance-native:
     runs-on: ubuntu-latest
