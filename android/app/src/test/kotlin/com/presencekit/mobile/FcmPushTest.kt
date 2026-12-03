@@ -1,5 +1,6 @@
 package com.presencekit.mobile
 
+import android.app.Notification
 import android.app.NotificationManager
 import android.content.Context
 import org.junit.Assert.assertEquals
@@ -37,6 +38,10 @@ class FcmPushTest {
             assertNotNull(FcmPush.notifyIfEligible(context, data))
             assertNull(FcmPush.notifyIfEligible(context, data))
             val shown = notifications.activeNotifications.single()
+            val publicVersion = shown.notification.publicVersion
+            assertEquals(Notification.VISIBILITY_PRIVATE, shown.notification.visibility)
+            assertNotNull(publicVersion)
+            assertNull(publicVersion?.publicVersion)
             assertEquals("test-message", shown.tag)
             assertNotNull(shown.notification.contentIntent)
             FcmPush.disconnect(context)

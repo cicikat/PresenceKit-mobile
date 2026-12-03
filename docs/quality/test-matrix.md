@@ -10,7 +10,7 @@
 | Dart 单元、Widget、协议回归 | `flutter test` | 手工验收布局、系统弹窗与无障碍 |
 | 功能地图引用 | `python3 scripts/check-product-feature-map.py` | PR CI 检查路径存在性 |
 | MethodChannel 协议 | `flutter test test/method_channel_contract_test.dart` | 真机权限、系统回调及 Android/iOS 差异 |
-| Android JVM / Robolectric | CI `cd android && ./gradlew :app:testDevDebugUnitTest`；另有仅作诊断的 `FcmPushTest` 类级隔离 workflow | 本轮完整 JVM suite 尚未通过；本地未运行；隔离诊断观察到 worker/JVM 收尾阶段停滞，见下方 run 记录 |
+| Android JVM / Robolectric | CI `cd android && ./gradlew :app:testDevDebugUnitTest`；另有仅作诊断的 `FcmPushTest` 类级隔离 workflow | 修复后的完整 JVM suite 等待 CI；本地未运行（sandbox 未配置 Android SDK）；API 28 通知版本递归已定位，见下方 run 记录 |
 | Android emulator instrumentation | CI `cd android && ./gradlew connectedDevDebugAndroidTest` | API 35 emulator 不替代实际手机/OEM 测试；本地本轮未运行 |
 | Dev APK | CI `flutter build apk --flavor dev --debug` | 真机安装、升级及启动；本地本轮未运行 |
 | 无线/推送/后台生命周期 | Flutter tests + JVM tests | 真机弱网、锁屏、杀进程、OEM 电池策略；暂未自动化 |
@@ -34,6 +34,8 @@
 - `.github/workflows/android-jvm-isolation.yml` 在提交 `24776cc0a08d4e4f07c69f4d012b99d5fb73ecfd` 上运行：[隔离 run 47113832170](https://github.com/cicikat/PresenceKit-mobile/actions/runs/47113832170) 以诊断 watchdog 的预期退出码失败（不是断言失败）；它额外仅按类运行完整 `FcmPushTest`，不会替代或缩小全量 suite。artifact 名为 `fcm-jvm-diagnostic-24776cc0a08d4e4f07c69f4d012b99d5fb73ecfd`，含完整 Gradle 日志、两份线程快照、Java 进程列表与进程树。
 - 隔离日志再次记录 `onlyCurrentOptedInBackgroundInstallationPostsOneNotification PASSED`，随后停在 `FcmPushTest > classMethod STARTED`。Test worker 随后报 `NoClassDefFoundError: Could not initialize class java.lang.StackTraceElement$HashedModules`；异常处理期间再次抛出同一错误，未留下其初始化失败的底层原因。两个相隔 17 秒的快照显示 Gradle Test Executor 1（PID 4114）仍存活，但没有 `main`/`Test worker` 线程，Robolectric `queued-work-looper` 在 `ShadowPausedMessageQueue.nativePollOnce` 等待，另有池线程在队列等待。证据将卡点缩小到异常后的 Robolectric/JVM worker 收尾与退出阶段，但尚不能安全归因到具体业务代码或直接修复；没有删除、跳过测试或弱化断言。
 - 同 SHA 的 emulator run [47113832031](https://github.com/cicikat/PresenceKit-mobile/actions/runs/47113832031) 成功。完整 CI run [47113831983](https://github.com/cicikat/PresenceKit-mobile/actions/runs/47113831983) 当时 `flutter`、`finance-native` 成功，`kotlin-quality` 仍在运行；该 required check 未通过前不得合并。YAML 解析、内嵌 Bash `bash -n` 和 `git diff --check` 通过；环境未安装 `actionlint`、`shellcheck`。
+- JFR 隔离 run [47121511503](https://github.com/cicikat/PresenceKit-mobile/actions/runs/47121511503) 的 profile 执行采样在 API 28 `SDK 28 Main Thread` 捕获连续重复的 `Notification.cloneInto` 与 Robolectric instrumented `cloneInto` 帧；HotSpot 异常日志于 14:03:13.336 UTC 记录 `StackOverflowError` 抛自 `android.util.ArrayMap.allocArrays`。这与 [AOSP Android 9 Notification.java](https://github.com/aosp-mirror/platform_frameworks_base/blob/android-9.0.0_r1/core/java/android/app/Notification.java#L2313) 的递归 `publicVersion` 克隆实现吻合：API 28 `Builder.build()` 返回内部 `mN`，`setPublicVersion()` 先挂接子通知再克隆参数；原 `FcmPush.post()` 复用同一个 Builder，使参数与目标别名并形成递归 `publicVersion` 链。`StackTraceElement$HashedModules` 是随后 Robolectric 栈清理阶段的次生异常。
+- 已修复为 public/private 通知分别创建 Builder，并在 `FcmPushTest` 增加 private visibility 与 publicVersion 非递归断言；未删测、跳测或减弱断言。修复后的完整 JVM CI 等待本次 push 验证。修复前 CI [47121511447](https://github.com/cicikat/PresenceKit-mobile/actions/runs/47121511447) 当时 `flutter`、`finance-native` 成功而 `kotlin-quality` 仍运行；emulator run [47121511508](https://github.com/cicikat/PresenceKit-mobile/actions/runs/47121511508) 成功。
 
 ## CI 门禁与 Branch Protection
 

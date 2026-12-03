@@ -315,22 +315,25 @@ internal object FcmPush {
         }
     }
 
+    private fun newNotificationBuilder(context: Context): Notification.Builder {
+        return if (Build.VERSION.SDK_INT >= 26) {
+            Notification.Builder(context, NotificationChannels.MESSAGE_ID)
+        } else {
+            @Suppress("DEPRECATION")
+            Notification.Builder(context)
+        }
+    }
+
     private fun post(context: Context, wake: Wake, preview: String?) {
         val intent = Intent(context, MainActivity::class.java).apply {
             flags = Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP
             action = MobileNotificationService.openLatestMessageAction
         }
         val pending = PendingIntent.getActivity(context, 0, intent, PendingIntent.FLAG_IMMUTABLE)
-        val builder = if (Build.VERSION.SDK_INT >= 26) {
-            Notification.Builder(context, NotificationChannels.MESSAGE_ID)
-        } else {
-            @Suppress("DEPRECATION")
-            Notification.Builder(context)
-        }
         val generic = context.getString(R.string.fcm_new_message)
-        val publicNotification = builder.setSmallIcon(android.R.drawable.ic_dialog_email)
+        val publicNotification = newNotificationBuilder(context).setSmallIcon(android.R.drawable.ic_dialog_email)
             .setContentTitle(context.getString(R.string.app_name)).setContentText(generic).build()
-        val notification = builder
+        val notification = newNotificationBuilder(context)
             .setContentText(preview?.takeIf { it.isNotBlank() } ?: generic)
             .setVisibility(Notification.VISIBILITY_PRIVATE).setPublicVersion(publicNotification)
             .setContentIntent(pending).setAutoCancel(true).setOnlyAlertOnce(preview != null).build()
