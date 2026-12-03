@@ -10,7 +10,7 @@
 | Dart 单元、Widget、协议回归 | `flutter test` | 手工验收布局、系统弹窗与无障碍 |
 | 功能地图引用 | `python3 scripts/check-product-feature-map.py` | PR CI 检查路径存在性 |
 | MethodChannel 协议 | `flutter test test/method_channel_contract_test.dart` | 真机权限、系统回调及 Android/iOS 差异 |
-| Android JVM / Robolectric | CI `cd android && ./gradlew :app:testDevDebugUnitTest` | 报告及 XML 作为 CI artifact；本地本轮未运行 |
+| Android JVM / Robolectric | CI `cd android && ./gradlew :app:testDevDebugUnitTest` | CI 上传 Gradle test artifact；本轮仅有空 binary、无 JUnit XML；本地本轮未运行 |
 | Android emulator instrumentation | CI `cd android && ./gradlew connectedDevDebugAndroidTest` | API 35 emulator 不替代实际手机/OEM 测试；本地本轮未运行 |
 | Dev APK | CI `flutter build apk --flavor dev --debug` | 真机安装、升级及启动；本地本轮未运行 |
 | 无线/推送/后台生命周期 | Flutter tests + JVM tests | 真机弱网、锁屏、杀进程、OEM 电池策略；暂未自动化 |
@@ -23,6 +23,17 @@
 - 全仓 `flutter analyze --no-pub` **未通过**：245 条现存诊断（3 errors、51 warnings、191 infos）。门禁规则没有关闭；全仓回归脚本逐 severity/rule 比较该基线，当前 `python3 scripts/check-dart-analysis-baseline.py` 通过，未增加诊断。该结果不是“全仓静态分析零问题”。
 - `flutter test`：529 项全部通过。产品功能地图检查通过，42 个 Dart 路径引用均存在。
 - `flutter doctor -v` 显示 Android SDK 未安装；因此本地 Gradle/JVM、ktlint、emulator instrumented tests 与 Dev APK 均未执行。Flutter SDK 位于临时目录，不随仓库提交。
-- GitHub Actions 结果需以本轮 feature 分支 push 后的实际运行记录为准；Branch Protection / Required Status Checks 尚未配置。
 
-CI workflow：`.github/workflows/ci.yml`（push `main` 与 `feature/**`、PR 到 `main`）；emulator workflow：`.github/workflows/android-instrumented.yml`（同样监听 feature push）。仓库管理员仍需在 GitHub 配置 Required Status Checks；workflow 文件本身不构成保护规则。
+## 本轮 GitHub Actions 与 JVM 诊断（2026-12-03）
+
+- CI run [47090584455](https://github.com/cicikat/PresenceKit-mobile/actions/runs/47090584455)，提交 `141b04bfbcb9891e36eb2f5df49e499826743bfc`：`flutter` 与 `finance-native` 成功；`kotlin-quality` 未通过。
+- 第一次 JVM job 在依赖解析阶段遇到 Maven Central HTTP 429（Kotlin 2.0.21 相关 artifacts），当次没有启动测试。重跑后依赖解析和 Kotlin lint/format 检查均通过，但完整 `:app:testDevDebugUnitTest` 运行 1 小时后仍被 job 限时取消。
+- 重跑逐测试事件记录到 10 个测试方法通过；`FcmPushTest.onlyCurrentOptedInBackgroundInstallationPostsOneNotification` 本身通过。之后最后一条事件为 `FcmPushTest > classMethod STARTED`，没有对应完成事件，也没有后续测试事件。该现象指向 FCM 测试完成后的类级/runner 生命周期阶段卡住；已检查 FcmPushTest 与 `FcmPush` 通知实现，但尚未隔离具体阻塞代码，因此不能声称 JVM 套件通过。
+- JVM artifact 已上传，但仅含 0 字节 `test-results/testDevDebugUnitTest/binary/output.bin`，没有 JUnit XML。测试未删除、未跳过，断言和范围未缩小；目前的诊断日志改动只增加 Gradle 测试事件输出。
+- API 35 emulator run [47090584311](https://github.com/cicikat/PresenceKit-mobile/actions/runs/47090584311)：`emulator-contract` 成功。
+
+## CI 门禁与 Branch Protection
+
+CI workflow：`.github/workflows/ci.yml`（push `main` 与 `feature/**`、PR 到 `main`）；emulator workflow：`.github/workflows/android-instrumented.yml`（同样监听 feature push）。JVM job 当前限时 60 分钟并上传测试结果 artifact；该时限仍不足以完成本轮完整 suite。
+
+已在 `main` 配置并通过 GitHub API 回读验证 Required Status Checks：`flutter`、`kotlin-quality`、`finance-native`、`emulator-contract`。要求分支最新（strict），管理员强制执行；没有额外设置 PR review 数量或推送限制。由于 `kotlin-quality` 尚未成功，合并会被该 required check 阻止。代码仅推送至 `feature/frontend-hardening`，未推送 `main`、未合并或强推。
