@@ -51,6 +51,11 @@ Android 侧：Kotlin 按能力拆分（`MainActivity.kt`、`MobileNotificationSe
 
 页面直接监听各自 controller：`ChatScene` 通过 `AnimatedBuilder` 监听 ChatController；`DreamPage`、`GardenPage`、`DiaryPage`、`LifeRecordsPage` 同理；app shell 不展开传递领域状态、加载标记和刷新回调。controller 通过构造注入获取 BackendClient、token getter 和设备门面，不反向依赖 app shell。
 
+现实聊天草稿由 `ChatController` 的 `ChatDraftController` 协作者持有，输入框仅绑定对应编辑器。
+草稿按节点、owner、凭据摘要、角色及 realm 分槽，传输 grant 续签不清空逻辑对话草稿；Dream 输入不共用现实编辑器。
+切空间/生活等页面不销毁草稿，保留文字与选择位置，不恢复旧输入法 composing 范围。成功入发送队列后仅清理未再编辑的版本，
+失败保留；离开组件取消录音，迟到转写仍受现有 VoiceInputScope 约束。仅在本次 App 生命周期保留，不落盘、不自动补发。
+
 连接状态呈现：五种聊天布局共用 `ChatConnectionAvatar`，头像右下角红绿点直接读 `mobileActive && mobileError == null`（绿 = mobile channel 已激活且当前无收件错误），点击头像进入投递详情；顶栏不另放状态文字或浮块（原工单 51，现行行为）。
 
 ## 生活记录状态模型

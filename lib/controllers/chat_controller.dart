@@ -14,6 +14,7 @@ import '../services/network_status_service.dart';
 import '../services/mobile_outbox_store.dart';
 import 'mobile_realtime_controller.dart';
 import 'chat_scroll_controller.dart';
+import 'chat_draft_controller.dart';
 import 'conversation_control.dart';
 export 'chat/chat_turn_ordering.dart';
 
@@ -28,6 +29,13 @@ import 'chat/chat_receive.dart';
 import 'chat/chat_runtime_state.dart';
 
 class ChatController extends ChangeNotifier {
+  final _drafts = ChatDraftController();
+  ChatDraft get draft => _drafts.select(
+    origin: runtime.deliveryOrigin() ?? runtime.backend().baseUrl,
+    owner: runtime.deliveryOwner(),
+    character: runtime.deliveryCharId(),
+    credential: runtime.accessToken,
+  );
   ChatController({
     required BackendClient Function() backend,
     required String? Function() token,
@@ -603,6 +611,7 @@ class ChatController extends ChangeNotifier {
 
   @override
   void dispose() {
+    _drafts.dispose();
     runtime.session.markDisposed();
     runtime.queueExpiryTimer?.cancel();
     for (final stop in runtime.preDispatchStops.values) {

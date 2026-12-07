@@ -573,7 +573,8 @@ class ChatScene extends StatelessWidget {
                 onCancel: controller.clearReplyTarget,
               ),
             Composer(
-              key: const ValueKey('daily-composer'),
+              key: ValueKey(controller.draft),
+              draft: controller.draft,
               replyPreview: messenger && controller.replyTarget != null
                   ? MessengerReplyPreview(
                       c: c,

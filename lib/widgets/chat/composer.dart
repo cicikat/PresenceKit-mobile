@@ -9,6 +9,8 @@ import 'wujian_flow.dart';
 import 'dart:async';
 import 'package:flutter/material.dart';
 import '../../controllers/voice_input_controller.dart';
+import '../../controllers/chat_draft_controller.dart';
+import 'draft_composer_state.dart';
 import '../../l10n/l10n.dart';
 import '../../models/app_models.dart';
 import '../../widgets/common_widgets.dart';
@@ -29,6 +31,7 @@ class Composer extends StatefulWidget {
     this.generating = false,
     this.onStopGeneration,
     this.characterName = '',
+    this.draft,
   });
 
   final Widget? replyPreview;
@@ -41,6 +44,7 @@ class Composer extends StatefulWidget {
   /// Character display name for the named composer placeholder
   /// ("Say something to {name}…"); comes from session/profile data.
   final String characterName;
+  final ChatDraft? draft;
   final YxPalette c;
   final double bubbleOpacity;
   final double fontSize;
@@ -61,12 +65,11 @@ class Composer extends StatefulWidget {
   State<Composer> createState() => _ComposerState();
 }
 
-class _ComposerState extends State<Composer> {
-  final TextEditingController _controller = TextEditingController();
-  final ValueNotifier<String> _draft = ValueNotifier<String>('');
+class _ComposerState extends DraftComposerState<Composer> {
+  @override
+  ChatDraft? get providedDraft => widget.draft;
   bool _recording = false;
   bool _transcribing = false;
-  bool _persistingDraft = false;
   String? _voiceError;
 
   Future<void> _handleRecordStart() async {
@@ -97,13 +100,13 @@ class _ComposerState extends State<Composer> {
     final text = result.text;
     if (result.isSuccess && text != null && text.trim().isNotEmpty) {
       final trimmed = text.trim();
-      _controller.text = _controller.text.isEmpty
+      editor.text = editor.text.isEmpty
           ? trimmed
-          : '${_controller.text}$trimmed';
-      _controller.selection = TextSelection.collapsed(
-        offset: _controller.text.length,
+          : '${editor.text}$trimmed';
+      editor.selection = TextSelection.collapsed(
+        offset: editor.text.length,
       );
-      _draft.value = _controller.text;
+      draftText.value = editor.text;
     }
   }
 
@@ -118,24 +121,11 @@ class _ComposerState extends State<Composer> {
 
   @override
   void dispose() {
-    _draft.dispose();
-    _controller.dispose();
+    if (_recording) widget.onVoiceRecordCancel();
     super.dispose();
   }
 
-  Future<void> _submitDraft() async {
-    final text = _controller.text;
-    if (_persistingDraft || text.trim().isEmpty) return;
-    _persistingDraft = true;
-    try {
-      if (await widget.onSend(text) && mounted && _controller.text == text) {
-        _controller.clear();
-        _draft.value = '';
-      }
-    } finally {
-      _persistingDraft = false;
-    }
-  }
+  Future<void> _submitDraft() => submitDraft(widget.onSend);
 
   Widget _messengerComposer(BuildContext context) {
     final c = widget.c;
@@ -213,7 +203,7 @@ class _ComposerState extends State<Composer> {
                                 vertical: 9,
                               ),
                               child: TextField(
-                                controller: _controller,
+                                controller: editor,
                                 minLines: 1,
                                 maxLines: 3,
                                 style: messengerContentText(
@@ -224,7 +214,7 @@ class _ComposerState extends State<Composer> {
                                 decoration: const InputDecoration.collapsed(
                                   hintText: '',
                                 ),
-                                onChanged: (value) => _draft.value = value,
+                                onChanged: (value) => draftText.value = value,
                               ),
                             ),
                           ),
@@ -252,18 +242,18 @@ class _ComposerState extends State<Composer> {
                   PopupMenuButton<String>(
                     tooltip: l.composerEmojiTooltip,
                     onSelected: (emoji) {
-                      final selection = _controller.selection;
+                      final selection = editor.selection;
                       final start = selection.isValid
                           ? selection.start
-                          : _controller.text.length;
+                          : editor.text.length;
                       final end = selection.isValid ? selection.end : start;
-                      _controller.value = TextEditingValue(
-                        text: _controller.text.replaceRange(start, end, emoji),
+                      editor.value = TextEditingValue(
+                        text: editor.text.replaceRange(start, end, emoji),
                         selection: TextSelection.collapsed(
                           offset: start + emoji.length,
                         ),
                       );
-                      _draft.value = _controller.text;
+                      draftText.value = editor.text;
                     },
                     itemBuilder: (_) => ['😊', '😄', '🥰', '😂', '🥺', '❤️']
                         .map(
@@ -282,7 +272,7 @@ class _ComposerState extends State<Composer> {
                   ),
                   const SizedBox(width: 5),
                   ValueListenableBuilder<String>(
-                    valueListenable: _draft,
+                    valueListenable: draftText,
                     builder: (context, draft, _) => draft.trim().isEmpty
                         ? IconButton(
                             tooltip: l.attachmentTooltip,
@@ -376,7 +366,7 @@ class _ComposerState extends State<Composer> {
             // multi-line growth still bottom-aligns per the work order.
             padding: const EdgeInsets.fromLTRB(6, 10, 6, 10),
             child: TextField(
-              controller: _controller,
+              controller: editor,
               minLines: 1,
               maxLines: 3,
               style: inputStyle,
@@ -384,7 +374,7 @@ class _ComposerState extends State<Composer> {
                 hintText: placeholder,
                 hintStyle: referenceUiText(c, widget.fontSize, color: c.ink3),
               ),
-              onChanged: (value) => _draft.value = value,
+              onChanged: (value) => draftText.value = value,
             ),
           ),
         ),
@@ -401,7 +391,7 @@ class _ComposerState extends State<Composer> {
             ),
           ),
         ValueListenableBuilder<String>(
-          valueListenable: _draft,
+          valueListenable: draftText,
           builder: (context, draft, _) {
             final generating =
                 widget.generating && widget.onStopGeneration != null;
@@ -485,7 +475,7 @@ class _ComposerState extends State<Composer> {
               borderRadius: BorderRadius.circular(4),
             ),
             child: TextField(
-              controller: _controller,
+              controller: editor,
               minLines: 1,
               maxLines: 3,
               style: inputStyle,
@@ -499,13 +489,13 @@ class _ComposerState extends State<Composer> {
                       )
                     : serif(widget.c, widget.fontSize, color: widget.c.ink3),
               ),
-              onChanged: (value) => _draft.value = value,
+              onChanged: (value) => draftText.value = value,
             ),
           ),
         ),
         const SizedBox(width: 8),
         ValueListenableBuilder<String>(
-          valueListenable: _draft,
+          valueListenable: draftText,
           builder: (context, draft, _) {
             if (draft.trim().isEmpty) {
               if (_transcribing) {
@@ -667,7 +657,7 @@ class _ComposerState extends State<Composer> {
             const SizedBox(height: 4),
           ],
           ValueListenableBuilder<String>(
-            valueListenable: _draft,
+            valueListenable: draftText,
             builder: (context, draft, _) =>
                 draft.isEmpty || layout == DailyLayout.messenger || reference
                 ? const SizedBox.shrink()
