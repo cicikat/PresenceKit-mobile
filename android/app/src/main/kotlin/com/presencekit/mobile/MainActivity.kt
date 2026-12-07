@@ -81,6 +81,8 @@ class MainActivity : FlutterActivity() {
     ) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
         FcmPush.refresh(this)
+        // Flutter notification settings re-read the native consent on resume;
+        // denying system permission does not erase the saved reception choice.
     }
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {

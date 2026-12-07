@@ -25,6 +25,7 @@ class SettingsPage extends StatelessWidget {
     this.onDailyLayout,
     this.onDreamLayout,
     this.profileContent,
+    this.notificationControls,
     required this.c,
     required this.language,
     required this.dark,
@@ -87,6 +88,7 @@ class SettingsPage extends StatelessWidget {
   final ValueChanged<DailyLayout>? onDailyLayout;
   final ValueChanged<DreamLayout>? onDreamLayout;
   final Widget? profileContent;
+  final Widget? notificationControls;
   final PersonalizationController? personalization;
   final YxPalette c;
   final AppLanguage language;
@@ -263,7 +265,7 @@ class SettingsPage extends StatelessWidget {
                       ),
                     ),
                   ),
-                  SettingsRow(
+                  if (notificationControls == null) SettingsRow(
                     c: c,
                     title: l10n.settingsBackgroundNotificationsTitle,
                     subtitle: l10n.settingsBackgroundNotificationsSubtitle,
@@ -272,7 +274,7 @@ class SettingsPage extends StatelessWidget {
                       onChanged: onBackgroundNotifications,
                     ),
                   ),
-                  SettingsRow(
+                  if (notificationControls == null) SettingsRow(
                     c: c,
                     title: l10n.settingsRelayTitle,
                     subtitle: l10n.settingsRelaySubtitle,
@@ -318,6 +320,7 @@ class SettingsPage extends StatelessWidget {
                   ScreenObservationSettings(c: c),
                 ],
               ),
+              if (notificationControls != null) notificationControls!,
               SettingsModule(
                 c: c,
                 title: l10n.settingsProfileTitle,

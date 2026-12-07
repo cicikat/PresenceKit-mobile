@@ -8,10 +8,8 @@ import '../../controllers/capability_diagnostics_controller.dart';
 import 'dart:async';
 import 'package:flutter/material.dart';
 import '../screen_observation_settings.dart';
-import '../fcm_push_settings.dart';
 import '../ambient_permissions.dart';
 import '../phone_ambient_settings.dart';
-import '../settings_editor_widgets.dart';
 import '../../app_constants.dart';
 import '../../models/app_models.dart';
 import '../../models/background_status.dart';
@@ -360,35 +358,11 @@ class _CapabilitySheetState extends State<CapabilitySheet>
                       onChanged: (value) =>
                           setState(() => _developerDiagnostics = value),
                     ),
-                  if (widget.controlsOnly && widget.pushCharacter != null) ...[
-                    FcmPushSettings(
-                      c: c,
-                      key: ValueKey(status.backgroundNotificationsEnabled),
-                      character: widget.pushCharacter!,
-                      onChanged: (enabled) =>
-                          enabled && status.backgroundNotificationsEnabled
-                          ? _run(
-                              () =>
-                                  widget.onToggleBackgroundNotifications(false),
-                            )
-                          : _run(() async {}),
+                  if (widget.controlsOnly)
+                    Padding(
+                      padding: const EdgeInsets.all(16),
+                      child: Text(context.l10n.notificationSettingsLocation),
                     ),
-                    SettingsRow(
-                      c: c,
-                      title: context.l10n.fcmCompatibilityTitle,
-                      subtitle: context.l10n.fcmCompatibilityDescription,
-                      child: Switch(
-                        value: status.backgroundNotificationsEnabled,
-                        onChanged: _acting
-                            ? null
-                            : (value) => _run(
-                                () => widget.onToggleBackgroundNotifications(
-                                  value,
-                                ),
-                              ),
-                      ),
-                    ),
-                  ],
                   if (widget.controlsOnly && _developerDiagnostics) ...[
                     ScreenContextDebugCard(
                       c: c,

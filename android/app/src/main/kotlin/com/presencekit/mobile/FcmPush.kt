@@ -58,17 +58,7 @@ internal object FcmPush {
     private fun hasPlayServices(context: Context) =
         GoogleApiAvailability.getInstance().isGooglePlayServicesAvailable(context) == ConnectionResult.SUCCESS
 
-    private fun canNotify(context: Context): Boolean {
-        if (Build.VERSION.SDK_INT >= 33 &&
-            context.checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) !=
-            android.content.pm.PackageManager.PERMISSION_GRANTED
-        ) return false
-        val manager = context.getSystemService(NotificationManager::class.java)
-        return (Build.VERSION.SDK_INT < 24 || manager.areNotificationsEnabled()) &&
-            (Build.VERSION.SDK_INT < 26 ||
-                manager.getNotificationChannel(NotificationChannels.MESSAGE_ID)?.importance !=
-                NotificationManager.IMPORTANCE_NONE)
-    }
+    private fun canNotify(context: Context): Boolean = NotificationChannels.canShowMessages(context)
 
     fun status(context: Context): Map<String, Any> {
         val prefs = prefs(context)

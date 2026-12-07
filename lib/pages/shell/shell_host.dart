@@ -82,6 +82,7 @@ abstract interface class SessionHost extends ShellCoreHost {
 }
 
 abstract interface class SettingsHost extends ShellCoreHost {
+  String? get currentCharacterId;
   ConnectionController get connectionController;
   String get backendBaseUrl;
   bool get hasAdminToken;

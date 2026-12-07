@@ -59,6 +59,7 @@ class _FcmPushSettingsState extends State<FcmPushSettings>
         'permission_required' => l.fcmPermissionRequired,
         'registered' => l.fcmRegistered,
         'off' => l.fcmOff,
+        'error' => l.notificationSettingsFailed,
         _ => l.fcmWaiting,
       };
       final c =

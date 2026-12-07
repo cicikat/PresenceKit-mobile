@@ -26,7 +26,7 @@ class FcmPushController extends ChangeNotifier {
       final delay = status['lastDelayMs'];
       lastDelayMs = delay is int && delay >= 0 ? delay : null;
     } catch (_) {
-      state = 'waiting';
+      state = 'error';
     }
     if (!_disposed) notifyListeners();
   }
@@ -42,7 +42,7 @@ class FcmPushController extends ChangeNotifier {
       });
       await refresh();
     } catch (_) {
-      state = 'waiting';
+      state = 'error';
     } finally {
       busy = false;
       if (!_disposed) notifyListeners();

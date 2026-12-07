@@ -114,7 +114,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get fcmCompatibilityDescription => '开启后，接收消息时会显示一条常驻通知。';
 
   @override
-  String get fcmTitle => '系统消息提醒（推荐）';
+  String get fcmTitle => '系统推送（需服务支持）';
 
   @override
   String get fcmUnconfigured => '当前版本未配置系统提醒，可以在下方开启兼容接收。';
@@ -2124,7 +2124,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get capabilityDeviceAdminSubtitle => '授权后才能执行 lockNow，每次仍由界面确认。';
 
   @override
-  String get capabilityBackgroundServiceTitle => '后台通知服务';
+  String get capabilityBackgroundServiceTitle => '兼容接收状态';
 
   @override
   String get switchEnabledStatus => '开关已开';
@@ -3470,4 +3470,42 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get lifeMemorySourceEpisodic => '长期记忆';
+
+  @override
+  String get notificationSettingsTitle => '消息通知';
+
+  @override
+  String get notificationSettingsUnknown => '暂时无法读取通知设置，请重试。';
+
+  @override
+  String get notificationSettingsOff => '已关闭后台提醒，打开应用仍可收取消息。';
+
+  @override
+  String get notificationSettingsCredential => '已开启提醒；请先设置后端地址和访问凭据。';
+
+  @override
+  String get notificationSettingsPermission => '已开启提醒；还需要在系统设置中允许消息通知。';
+
+  @override
+  String get notificationSettingsSystem => '已选择系统推送；连接状态可在下方高级设置查看。';
+
+  @override
+  String get notificationSettingsCompatibility => '已开启；离开应用后在后台收取消息，无需悬浮窗。';
+
+  @override
+  String get notificationSettingsFailed => '未能读取或保存通知设置，请重试。';
+
+  @override
+  String get notificationSettingsHint =>
+      '先开启消息通知并允许系统通知即可。无需配置中继，也无需打开悬浮窗；不使用系统推送时，后台会显示常驻通知，并定期收取消息，可能稍有延迟。';
+
+  @override
+  String get notificationSettingsAdvanced => '高级：接收方式';
+
+  @override
+  String get notificationSettingsRelay => '可选。配置后可加快兼容接收；不配置仍会定期检查消息。';
+
+  @override
+  String get notificationSettingsLocation =>
+      '消息通知统一在「设置 → 消息通知」调整。这里显示系统权限和运行状态。';
 }

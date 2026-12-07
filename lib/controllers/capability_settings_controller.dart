@@ -69,9 +69,9 @@ class CapabilitySettingsController extends ChangeNotifier {
   }
 
   Future<void> setBackgroundNotifications(bool enabled) async {
+    await _settings.saveBackgroundNotificationsEnabled(enabled);
     backgroundNotifications = enabled;
     notifyListeners();
-    await _settings.saveBackgroundNotificationsEnabled(enabled);
     if (enabled) {
       await _device.requestNotificationPermission();
     } else {
@@ -80,15 +80,15 @@ class CapabilitySettingsController extends ChangeNotifier {
   }
 
   Future<void> setStickerEnabled(bool enabled) async {
+    await _settings.saveStickerEnabled(enabled);
     stickerEnabled = enabled;
     notifyListeners();
-    await _settings.saveStickerEnabled(enabled);
   }
 
   Future<void> setAutoPlayVoice(bool enabled) async {
+    await _settings.saveAutoPlayVoice(enabled);
     autoPlayVoice = enabled;
     notifyListeners();
-    await _settings.saveAutoPlayVoice(enabled);
   }
 
   Future<void> setScreenContextUploadEnabled(bool enabled) async {
@@ -114,6 +114,7 @@ class CapabilitySettingsController extends ChangeNotifier {
       _relay.loadNotificationGateStatus(),
       _device.isIgnoringBatteryOptimizations(),
       _device.loadLastOverlayError(),
+      _settings.loadBackgroundNotificationsEnabled(),
     ]);
     final chat = _chat();
     final garden = _garden();
@@ -123,7 +124,7 @@ class CapabilitySettingsController extends ChangeNotifier {
       accessibilityEnabled: results[2] as bool,
       deviceAdminEnabled: results[3] as bool,
       activityRecognitionEnabled: results[4] as bool,
-      backgroundNotificationsEnabled: backgroundNotifications,
+      backgroundNotificationsEnabled: results[11] as bool,
       backgroundServiceRunning: results[5] as bool,
       backgroundPollStatus: results[6] as BackgroundPollStatus,
       relayConnectionStatus: results[7] as RelayConnectionStatus,

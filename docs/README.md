@@ -17,6 +17,7 @@
 | `mobile/localization.md` | lib/l10n | Flutter 中英文、本地化键和语言偏好持久化契约 |
 | `mobile/color-mods.md` | controllers（theme） | 多颜色预设、浏览器导出和 `mods/` 打包契约 |
 | `mobile/background-notification-design.md` | 原生通知 | 后台通知与前台服务的设计说明（协议以 mobile-channel 为准） |
+| `mobile/settings-and-notifications.md` | 设置/原生通知 | 设置消费者与作用域盘点、通知最短开启方式及中继/FCM 依赖 |
 | `mobile/dream-wake-and-reveal.md` | controllers（dream） | Dream 退出判定与分段展示 |
 | `mobile/dream-flow-appearance.md` | widgets（dream） | 梦境流体外观（Shader）与预设结构 |
 | `mobile/messenger-visual-reference.md` | widgets（chat） | 微信风格布局的视觉换算数据 |

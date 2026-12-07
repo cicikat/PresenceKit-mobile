@@ -192,16 +192,6 @@ class SettingsAppearanceSection extends StatelessWidget {
                         ),
                         SettingsRow(
                           c: c,
-                          title: l10n.settingsInfoStripTitle,
-                          subtitle: l10n.settingsInfoStripSubtitle,
-                          child: Switch(
-                            value: prefs.infoStrip,
-                            onChanged: (value) =>
-                                onPrefs(prefs.copyWith(infoStrip: value)),
-                          ),
-                        ),
-                        SettingsRow(
-                          c: c,
                           title: l10n.settingsFontSizeTitle,
                           subtitle: l10n.settingsFontSizeSubtitle(
                             prefs.fontSize.round(),

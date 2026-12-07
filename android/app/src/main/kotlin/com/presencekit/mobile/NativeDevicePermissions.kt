@@ -130,18 +130,8 @@ import org.json.JSONObject
         }
     }
 
-    internal fun NativeActivityRuntime.areNotificationsEnabled(): Boolean {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
-            checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
-        ) {
-            return false
-        }
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
-            val manager = getSystemService(NotificationManager::class.java)
-            return manager.areNotificationsEnabled()
-        }
-        return true
-    }
+    internal fun NativeActivityRuntime.areNotificationsEnabled(): Boolean =
+        NotificationChannels.canShowMessages(this)
 
     internal fun NativeActivityRuntime.openNotificationSettings() {
         val intent = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {

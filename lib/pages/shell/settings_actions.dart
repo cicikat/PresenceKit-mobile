@@ -11,6 +11,7 @@ import '../../models/background_status.dart';
 import '../../l10n/l10n.dart';
 import '../../widgets/settings_editor_widgets.dart';
 import '../../widgets/settings_widgets.dart';
+import '../../widgets/notification_settings.dart';
 import '../../widgets/upload_feedback_widgets.dart';
 
 import 'shell_host.dart';
@@ -72,6 +73,13 @@ class ShellSettingsActions {
               }
 
               return SettingsPage(
+                notificationControls: NotificationSettings(
+                  c: host.c,
+                  hasCredential: host.hasAdminToken,
+                  characterId: host.currentCharacterId,
+                  onEditRelay: host.openRelaySettings,
+                  onChanged: host.capabilitySettings.restore,
+                ),
                 profileContent: host.buildProfile(
                   onChanged: () {
                     if (context.mounted) sheetSetState(() {});

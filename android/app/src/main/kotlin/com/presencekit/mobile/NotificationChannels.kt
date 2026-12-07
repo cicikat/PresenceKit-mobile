@@ -3,6 +3,7 @@ package com.presencekit.mobile
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.content.Context
+import android.content.pm.PackageManager
 import android.os.Build
 
 /** Idempotent notification-channel creation shared by the service and tests. */
@@ -13,6 +14,17 @@ object NotificationChannels {
     const val MESSAGE_ID = "yexuan_mobile_messages"
     private const val CHANNEL_VERSION_KEY = "notificationChannelVersion"
     private const val CHANNEL_VERSION = 6
+
+    fun canShowMessages(context: Context): Boolean {
+        if (Build.VERSION.SDK_INT >= 33 &&
+            context.checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) !=
+                PackageManager.PERMISSION_GRANTED
+        ) return false
+        val manager = context.getSystemService(NotificationManager::class.java) ?: return false
+        if (Build.VERSION.SDK_INT >= 24 && !manager.areNotificationsEnabled()) return false
+        return Build.VERSION.SDK_INT < 26 ||
+            manager.getNotificationChannel(MESSAGE_ID)?.importance != NotificationManager.IMPORTANCE_NONE
+    }
 
     fun ensure(context: Context) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return

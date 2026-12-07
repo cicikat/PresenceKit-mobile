@@ -36,26 +36,19 @@ mixin CapabilityStateSettings {
 
   Future<bool> loadBackgroundNotificationsEnabled() async {
     if (!channelAvailableInternal) return false;
-    try {
-      return await PlatformSettingsChannel.channel.invokeMethod<bool>(
-            'getBackgroundNotificationsEnabled',
-          ) ??
-          false;
-    } on PlatformException {
-      return false;
-    }
+    final value = await PlatformSettingsChannel.deliveryCall<bool>(
+      'getBackgroundNotificationsEnabled',
+    );
+    if (value == null) throw const FormatException('missing notification setting');
+    return value;
   }
 
   Future<void> saveBackgroundNotificationsEnabled(bool value) async {
     if (!channelAvailableInternal) return;
-    try {
-      await PlatformSettingsChannel.channel.invokeMethod<void>(
-        'setBackgroundNotificationsEnabled',
-        {'value': value},
-      );
-    } on PlatformException {
-      // Background notifications are optional; foreground polling still works.
-    }
+    await PlatformSettingsChannel.channel.invokeMethod<void>(
+      'setBackgroundNotificationsEnabled',
+      {'value': value},
+    );
   }
 
   Future<void> startBackgroundNotifications() async {

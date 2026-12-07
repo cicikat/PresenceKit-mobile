@@ -128,7 +128,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'Keeps a persistent notification while receiving messages.';
 
   @override
-  String get fcmTitle => 'System message alerts (recommended)';
+  String get fcmTitle => 'System push (requires service setup)';
 
   @override
   String get fcmUnconfigured =>
@@ -2251,7 +2251,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get capabilityBackgroundServiceTitle =>
-      'Background notification service';
+      'Compatibility reception status';
 
   @override
   String get switchEnabledStatus => 'Switch on';
@@ -3649,4 +3649,50 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get lifeMemorySourceEpisodic => 'Long-term';
+
+  @override
+  String get notificationSettingsTitle => 'Message notifications';
+
+  @override
+  String get notificationSettingsUnknown =>
+      'Notification settings could not be read. Try again.';
+
+  @override
+  String get notificationSettingsOff =>
+      'Background alerts are off. Messages still arrive while the app is open.';
+
+  @override
+  String get notificationSettingsCredential =>
+      'Alerts are selected. Set up your server address and access token first.';
+
+  @override
+  String get notificationSettingsPermission =>
+      'Alerts are selected. Allow message notifications in Android settings.';
+
+  @override
+  String get notificationSettingsSystem =>
+      'System push is selected. See its connection state under Advanced.';
+
+  @override
+  String get notificationSettingsCompatibility =>
+      'Enabled. Receive messages in the background without a floating window.';
+
+  @override
+  String get notificationSettingsFailed =>
+      'Could not read or save notification settings. Try again.';
+
+  @override
+  String get notificationSettingsHint =>
+      'Turn on message notifications and allow Android notifications. No relay or floating window is required. Without system push, background reception uses an ongoing notification and periodic checks, so alerts may be delayed.';
+
+  @override
+  String get notificationSettingsAdvanced => 'Advanced: delivery options';
+
+  @override
+  String get notificationSettingsRelay =>
+      'Optional. Speeds up compatibility reception; periodic checks also work without it.';
+
+  @override
+  String get notificationSettingsLocation =>
+      'Manage message notifications under Settings → Message notifications. This page shows permissions and runtime status.';
 }

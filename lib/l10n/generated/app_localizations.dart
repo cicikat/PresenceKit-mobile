@@ -299,7 +299,7 @@ abstract class AppLocalizations {
   /// No description provided for @fcmTitle.
   ///
   /// In zh, this message translates to:
-  /// **'系统消息提醒（推荐）'**
+  /// **'系统推送（需服务支持）'**
   String get fcmTitle;
 
   /// No description provided for @fcmUnconfigured.
@@ -4030,7 +4030,7 @@ abstract class AppLocalizations {
   /// No description provided for @capabilityBackgroundServiceTitle.
   ///
   /// In zh, this message translates to:
-  /// **'后台通知服务'**
+  /// **'兼容接收状态'**
   String get capabilityBackgroundServiceTitle;
 
   /// No description provided for @switchEnabledStatus.
@@ -6570,6 +6570,78 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'长期记忆'**
   String get lifeMemorySourceEpisodic;
+
+  /// No description provided for @notificationSettingsTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'消息通知'**
+  String get notificationSettingsTitle;
+
+  /// No description provided for @notificationSettingsUnknown.
+  ///
+  /// In zh, this message translates to:
+  /// **'暂时无法读取通知设置，请重试。'**
+  String get notificationSettingsUnknown;
+
+  /// No description provided for @notificationSettingsOff.
+  ///
+  /// In zh, this message translates to:
+  /// **'已关闭后台提醒，打开应用仍可收取消息。'**
+  String get notificationSettingsOff;
+
+  /// No description provided for @notificationSettingsCredential.
+  ///
+  /// In zh, this message translates to:
+  /// **'已开启提醒；请先设置后端地址和访问凭据。'**
+  String get notificationSettingsCredential;
+
+  /// No description provided for @notificationSettingsPermission.
+  ///
+  /// In zh, this message translates to:
+  /// **'已开启提醒；还需要在系统设置中允许消息通知。'**
+  String get notificationSettingsPermission;
+
+  /// No description provided for @notificationSettingsSystem.
+  ///
+  /// In zh, this message translates to:
+  /// **'已选择系统推送；连接状态可在下方高级设置查看。'**
+  String get notificationSettingsSystem;
+
+  /// No description provided for @notificationSettingsCompatibility.
+  ///
+  /// In zh, this message translates to:
+  /// **'已开启；离开应用后在后台收取消息，无需悬浮窗。'**
+  String get notificationSettingsCompatibility;
+
+  /// No description provided for @notificationSettingsFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'未能读取或保存通知设置，请重试。'**
+  String get notificationSettingsFailed;
+
+  /// No description provided for @notificationSettingsHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'先开启消息通知并允许系统通知即可。无需配置中继，也无需打开悬浮窗；不使用系统推送时，后台会显示常驻通知，并定期收取消息，可能稍有延迟。'**
+  String get notificationSettingsHint;
+
+  /// No description provided for @notificationSettingsAdvanced.
+  ///
+  /// In zh, this message translates to:
+  /// **'高级：接收方式'**
+  String get notificationSettingsAdvanced;
+
+  /// No description provided for @notificationSettingsRelay.
+  ///
+  /// In zh, this message translates to:
+  /// **'可选。配置后可加快兼容接收；不配置仍会定期检查消息。'**
+  String get notificationSettingsRelay;
+
+  /// No description provided for @notificationSettingsLocation.
+  ///
+  /// In zh, this message translates to:
+  /// **'消息通知统一在「设置 → 消息通知」调整。这里显示系统权限和运行状态。'**
+  String get notificationSettingsLocation;
 }
 
 class _AppLocalizationsDelegate

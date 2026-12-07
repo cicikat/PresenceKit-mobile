@@ -10,6 +10,7 @@ import 'package:presencekit_mobile/services/backend_client.dart';
 import 'package:presencekit_mobile/services/device_services.dart';
 
 class _Store extends AppSettingsStore {
+  bool failSave = false;
   bool backgroundNotifications = true;
   bool stickerEnabled = false;
   bool autoPlayVoice = false;
@@ -42,6 +43,7 @@ class _Store extends AppSettingsStore {
 
   @override
   Future<void> saveBackgroundNotificationsEnabled(bool value) async {
+    if (failSave) throw StateError('save failed');
     backgroundNotifications = value;
   }
 
@@ -150,13 +152,14 @@ void main() {
       settings: settings,
       relay: RelayStatusService(store),
       deliveryCharId: () => 'char-a',
-      resolvePresenceSession: ({required String charId, bool force = false}) async =>
-          PresenceSessionGrant(
-            sessionId: 'sess-$charId',
-            charId: charId,
-            ownerId: 'owner',
-            domain: 'reality',
-          ),
+      resolvePresenceSession:
+          ({required String charId, bool force = false}) async =>
+              PresenceSessionGrant(
+                sessionId: 'sess-$charId',
+                charId: charId,
+                ownerId: 'owner',
+                domain: 'reality',
+              ),
     );
     garden = GardenController(
       backend: () =>
@@ -205,6 +208,21 @@ void main() {
     await controller.setNotificationTestMode(true);
     expect(store.lastNotificationTestMode, isTrue);
   });
+
+  test(
+    'failed notification save preserves the last confirmed selection',
+    () async {
+      store.backgroundNotifications = false;
+      await controller.restore();
+      store.failSave = true;
+      await expectLater(
+        controller.setBackgroundNotifications(true),
+        throwsStateError,
+      );
+      expect(controller.backgroundNotifications, isFalse);
+      expect(store.notificationPermissionCalls, 0);
+    },
+  );
 
   test(
     'capability snapshot reads existing controllers and device flags',

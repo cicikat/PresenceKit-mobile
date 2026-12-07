@@ -79,8 +79,11 @@ internal fun NativeActivityRuntime.dispatchProfileSettingsMethods(call: MethodCa
                     }
                     "setBackgroundNotificationsEnabled" -> {
                         val value = call.argument<Boolean>("value") ?: true
+                        if (!prefs.edit().putBoolean("backgroundNotificationsEnabled", value).commit()) {
+                            result.error("save_failed", "Notification preference was not saved", null)
+                            return true
+                        }
                         if (value && FcmPush.enabled(prefs)) FcmPush.disconnect(this)
-                        prefs.edit().putBoolean("backgroundNotificationsEnabled", value).apply()
                         if (!value) {
                             stopService(Intent(this, MobileNotificationService::class.java))
                             MobileNotificationService.cancelScheduledFallback(this)
