@@ -557,11 +557,8 @@ class ChatOutbox {
 
   void internalRequestOutboxDrain() {
     if (runtime.session.disposed || runtime.accessToken == null) return;
-    if (runtime.session.initialSync != null ||
-        runtime.session.refresh != null) {
-      runtime.drainRequested = true;
-      return;
-    }
+    // Sending resolves its own live grant. History, activation and inbound
+    // long polls must not delay an already persisted outgoing message.
     runtime.drainRequested = true;
     if (runtime.drainGeneration != null) return;
     unawaited(

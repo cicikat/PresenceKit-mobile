@@ -1,5 +1,7 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
+
 import '../../models/app_models.dart';
 import '../../models/chat_artifact.dart';
 import '../../models/session_scope.dart';
@@ -174,14 +176,32 @@ class ChatDispatch {
     callbacks.notifyListeners();
     runtime.lastBackendReply = response;
     if (callbacks.internalShouldAppendSynchronousReply(response)) {
-      await callbacks.internalAppendReply(
-        response.reply,
-        displayText: response.displayText,
-        turnId: response.turnId,
-      );
-      await callbacks.internalAppendArtifacts(
-        response.artifacts,
-        turnId: response.turnId,
+      unawaited(internalPresentReply(response));
+    }
+  }
+
+  /// Queue text and artifacts in order, then let reveal timers run separately
+  /// from the durable sending slot. A display failure cannot replay a send.
+  Future<void> internalPresentReply(BackendChatResponse response) async {
+    try {
+      await Future.wait<void>([
+        callbacks.internalAppendReply(
+          response.reply,
+          displayText: response.displayText,
+          turnId: response.turnId,
+        ),
+        callbacks.internalAppendArtifacts(
+          response.artifacts,
+          turnId: response.turnId,
+        ),
+      ]);
+    } catch (error, stack) {
+      FlutterError.reportError(
+        FlutterErrorDetails(
+          exception: error,
+          stack: stack,
+          library: 'chat reply presentation',
+        ),
       );
     }
   }
@@ -208,7 +228,7 @@ class ChatDispatch {
     );
     runtime.sent.add(anchor);
     runtime.sending = true;
-    runtime.himTyping = false;
+    if (!runtime.session.playingSegments) runtime.himTyping = false;
     callbacks.internalBeginLocalWait(row.requestId, generation);
     runtime.backendError = null;
     runtime.replyClocks[row.requestId] = Stopwatch()..start();
@@ -331,10 +351,7 @@ class ChatDispatch {
         runtime.onSessionInvalidated?.call();
       }
       final status = error is BackendException ? error.statusCode : null;
-      final state = outboxStateForDispatchError(
-        error,
-        dispatched: dispatched,
-      );
+      final state = outboxStateForDispatchError(error, dispatched: dispatched);
       bool changed;
       try {
         changed = await runtime.outbox.setState(row, state, statusCode: status);
@@ -366,7 +383,7 @@ class ChatDispatch {
         if (runtime.pollingEnabled) {
           callbacks.internalBeginNextQueuedWait(scope);
         }
-        runtime.himTyping = false;
+        if (!runtime.session.playingSegments) runtime.himTyping = false;
         callbacks.notifyListeners();
         unawaited(
           callbacks.loadHistory(reconcileLocal: true, backgroundRefresh: true),

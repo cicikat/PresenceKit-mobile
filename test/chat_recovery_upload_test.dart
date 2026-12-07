@@ -298,6 +298,79 @@ void main() {
     }
   }
 
+  testWidgets('69: ready sends need no scheduling timer within 10ms', (
+    tester,
+  ) async {
+    controller.dispose();
+    controller = buildController();
+    backend.offline = false;
+    backend.gate = Completer<void>();
+    final starting = controller.start();
+    await tester.pump();
+    await controller.send('first\nsecond\nthird');
+    await tester.pump(const Duration(milliseconds: 9));
+    expect(backend.chats, 1);
+    expect(controller.runtime.session.playingSegments, isTrue);
+    expect(controller.himTyping, isTrue);
+    await controller.send('next input');
+    await tester.pump();
+    expect(
+      backend.chats,
+      2,
+      reason: 'Activation and reveal must not add a send scheduling timer',
+    );
+    backend.gate!.complete();
+    await tester.pump();
+    unawaited(starting);
+    controller.pausePolling();
+    controller.skipReveal();
+    await tester.pump(const Duration(seconds: 6));
+  });
+  test('69: reply animation does not delay the next HTTP send', () async {
+    backend.offline = false;
+    await controller.start();
+    await controller.send('first\nsecond\nthird');
+    await settle();
+    expect(backend.chats, 1);
+    expect(controller.runtime.session.playingSegments, isTrue);
+    expect(controller.himTyping, isTrue);
+    await controller.send('next input');
+    await settle();
+    expect(backend.chats, 2, reason: 'Sending must not await reveal timers');
+    controller.skipReveal();
+    await settle();
+    final replies = controller.sent
+        .where((row) => row.role == 'him')
+        .map((row) => row.text);
+    expect(replies, ['echo:first', 'second', 'third', 'echo:next input']);
+  });
+
+  test('69: sending bypasses refresh waiting for an idle live poll', () async {
+    backend.offline = false;
+    await controller.start();
+    backend.pollGate = Completer<void>();
+
+    final livePoll = controller.pollIfBackgroundUnavailable();
+    await settle();
+    expect(backend.wait, 25);
+    var refreshed = false;
+    final refresh = controller.refreshConnection().then(
+      (_) => refreshed = true,
+    );
+    await controller.send('after refresh');
+    await settle();
+    try {
+      expect(refreshed, isFalse);
+      expect(backend.chats, 1);
+    } finally {
+      final pending = backend.pollGate;
+      backend.pollGate = null;
+      if (pending != null && !pending.isCompleted) pending.complete();
+      await livePoll;
+      await refresh;
+      await settle();
+    }
+  });
   test(
     'persisted queued voice stays in A and resumes with a fresh A grant',
     () async {
@@ -616,10 +689,13 @@ void main() {
   );
 
   test(
-    '57: waiting starts while initial activation still holds the queue',
+    '57: waiting starts while session preparation still holds the queue',
     () async {
       backend.offline = false;
       backend.gate = Completer<void>();
+      final grantGate = Completer<void>();
+      controller.dispose();
+      controller = buildController(beforeGrant: () => grantGate.future);
       final starting = controller.start();
       await settle();
       await controller.send('queued now');
@@ -631,6 +707,7 @@ void main() {
       await settle();
       expect(controller.himTyping, isFalse);
       backend.gate!.complete();
+      grantGate.complete();
       await starting;
       await settle();
       expect(backend.chats, 0);
