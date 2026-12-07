@@ -1,4 +1,5 @@
 import 'reference_typography.dart';
+import 'life_section_shell.dart';
 import 'conversation_presentation.dart';
 import 'reverie_scene.dart';
 import 'package:flutter/material.dart';
@@ -18,7 +19,9 @@ class ReferenceCollectionTitle extends StatelessWidget {
   final String title;
   final Widget? action;
   @override
-  Widget build(BuildContext context) => Padding(
+  Widget build(BuildContext context) => LifeSectionShell.isEmbedded(context)
+      ? Align(alignment: Alignment.centerRight, child: action ?? const SizedBox.shrink())
+      : Padding(
     padding: const EdgeInsets.fromLTRB(24, 25, 20, 16),
     child: Row(
       crossAxisAlignment: CrossAxisAlignment.start,

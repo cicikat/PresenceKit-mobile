@@ -5,6 +5,7 @@ import 'package:presencekit_mobile/main.dart';
 import 'package:presencekit_mobile/controllers/dream_controller.dart';
 import 'package:presencekit_mobile/services/app_settings_store.dart';
 import 'package:presencekit_mobile/services/backend_client.dart';
+import 'package:presencekit_mobile/widgets/wujian_bottom_nav.dart';
 
 void main() {
   test('prompt assets parses the Emerald-client response shape', () {
@@ -74,7 +75,7 @@ void main() {
   });
 
   testWidgets(
-    'composer hugs the system inset and keyboard without a fake navigation row',
+    'composer stays adjacent to navigation above the system inset and keyboard',
     (tester) async {
       tester.view.physicalSize = const Size(400, 800);
       tester.view.devicePixelRatio = 1;
@@ -84,6 +85,9 @@ void main() {
       addTearDown(tester.view.resetViewPadding);
       addTearDown(tester.view.resetViewInsets);
       await tester.pumpWidget(const MyApp());
+      await tester.pumpAndSettle();
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
       final emptyHeight = tester.getSize(find.byType(Composer)).height;
       for (final inset in [0.0, 24.0, 48.0]) {
         tester.view.padding = FakeViewPadding(bottom: inset);
@@ -94,8 +98,9 @@ void main() {
         expect(tester.widget<BottomSystemInset>(footer).color, Colors.black);
         expect(
           tester.getRect(find.byType(Composer)).bottom,
-          closeTo(800 - inset, .01),
+          closeTo(tester.getRect(find.byType(WujianBottomNav)).top, .01),
         );
+        expect(tester.getRect(find.byType(WujianBottomNav)).bottom, closeTo(800 - inset, .01));
         expect(
           tester.getSize(find.byType(Composer)).height,
           closeTo(emptyHeight, .01),
@@ -105,10 +110,11 @@ void main() {
       tester.view.padding = FakeViewPadding.zero;
       await tester.pump();
       expect(tester.getSize(find.byType(BottomSystemInset)).height, 0);
-      expect(tester.getRect(find.byType(Composer)).bottom, closeTo(500, .01));
+      expect(tester.getRect(find.byType(WujianBottomNav)).bottom, closeTo(500, .01));
+      expect(tester.getRect(find.byType(Composer)).bottom, closeTo(tester.getRect(find.byType(WujianBottomNav)).top, .01));
       await tester.enterText(find.byType(TextField).first, 'hello');
       await tester.pump();
-      expect(tester.getRect(find.byType(Composer)).bottom, closeTo(500, .01));
+      expect(tester.getRect(find.byType(Composer)).bottom, closeTo(tester.getRect(find.byType(WujianBottomNav)).top, .01));
       await tester.enterText(find.byType(TextField).first, '');
       await tester.pump();
       expect(

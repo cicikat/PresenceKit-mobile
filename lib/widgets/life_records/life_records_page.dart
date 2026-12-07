@@ -13,6 +13,7 @@ import '../../l10n/l10n.dart';
 import '../../models/app_models.dart';
 import '../../models/life_record.dart';
 import '../common_widgets.dart';
+import '../life_section_shell.dart';
 import '../../controllers/finance_controller.dart';
 import '../finance_widgets.dart';
 import 'life_record_editor.dart';
@@ -256,7 +257,7 @@ class _LifeRecordsPageState extends State<LifeRecordsPage> {
           style: serif(widget.c, 14).copyWith(height: 1.4),
           child: Column(
             children: [
-              PageHeader(
+              if (!LifeSectionShell.isEmbedded(context)) PageHeader(
                 c: widget.c,
                 title: l.lifeTitle,
                 eyebrow: l.lifeSubtitle,
@@ -267,6 +268,8 @@ class _LifeRecordsPageState extends State<LifeRecordsPage> {
                 child: ListView(
                   padding: const EdgeInsets.all(16),
                   children: [
+                    if (LifeSectionShell.isEmbedded(context) && controller.pendingCount > 0)
+                      Text(l.lifePendingCount(controller.pendingCount)),
                     ListTile(
                       leading: const Icon(
                         Icons.account_balance_wallet_outlined,

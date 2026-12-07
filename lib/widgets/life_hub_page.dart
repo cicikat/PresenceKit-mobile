@@ -7,10 +7,10 @@ import '../l10n/l10n.dart';
 import '../models/app_models.dart';
 import '../models/memory_models.dart';
 import 'common_widgets.dart';
+import 'life_section_shell.dart';
 
-/// Life hub (Phase 2 + Memory integration): fixed 5-way top navigation,
-/// displaying real memory summaries, today's moments, and diary excerpt
-/// via [MemoryController], while the other four entries route to their pages.
+/// Memory content of the life section. The shared shell owns navigation;
+/// standalone usage keeps the same five-way bar.
 class LifeHubPage extends StatefulWidget {
   const LifeHubPage({
     super.key,
@@ -57,63 +57,10 @@ class _LifeHubPageState extends State<LifeHubPage> {
 
   @override
   Widget build(BuildContext context) {
-    final l10n = context.l10n;
-    final c = widget.c;
-    final entries = <(IconData, String, AppRoute?)>[
-      (Icons.auto_awesome_outlined, l10n.lifeMemoryTab, null),
-      (
-        Icons.schedule_outlined,
-        l10n.lifeCalendarTab,
-        AppRoute.conversationCalendar,
-      ),
-      (Icons.receipt_long_outlined, l10n.lifeRecordsTab, AppRoute.lifeRecords),
-      (Icons.menu_book_outlined, l10n.lifeDiaryTab, AppRoute.diary),
-      (Icons.local_florist_outlined, l10n.lifeGardenTab, AppRoute.garden),
-    ];
     return Column(
       children: [
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-          decoration: BoxDecoration(
-            color: c.surface,
-            border: Border(bottom: BorderSide(color: c.surfaceEdge)),
-          ),
-          child: Row(
-            children: [
-              for (final entry in entries)
-                Expanded(
-                  child: InkWell(
-                    onTap: entry.$3 == null ? null : () => onRouteTap(entry.$3!),
-                    borderRadius: BorderRadius.circular(10),
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 6),
-                      child: Column(
-                        children: [
-                          Icon(
-                            entry.$1,
-                            size: 19,
-                            color: entry.$3 == null ? c.character : c.ink2,
-                          ),
-                          const SizedBox(height: 4),
-                          Text(
-                            entry.$2,
-                            style: mono(
-                              c,
-                              10,
-                              color: entry.$3 == null ? c.character : c.ink2,
-                              weight: entry.$3 == null
-                                  ? FontWeight.w600
-                                  : FontWeight.w400,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
-            ],
-          ),
-        ),
+        if (!LifeSectionShell.isEmbedded(context))
+          LifeNavigationBar(c: widget.c, route: AppRoute.lifeHub, onRoute: widget.onRoute),
         Expanded(
           child: widget.memoryController == null
               ? _fallbackBody(context)
@@ -128,8 +75,6 @@ class _LifeHubPageState extends State<LifeHubPage> {
       ],
     );
   }
-
-  void onRouteTap(AppRoute route) => widget.onRoute(route);
 
   Widget _fallbackBody(BuildContext context) {
     final l10n = context.l10n;

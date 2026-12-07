@@ -13,6 +13,8 @@ import 'package:presencekit_mobile/models/app_models.dart';
 import 'package:presencekit_mobile/models/life_record.dart';
 import 'package:presencekit_mobile/services/life_records_service.dart';
 import 'package:presencekit_mobile/widgets/life_records_widgets.dart';
+import 'package:presencekit_mobile/widgets/life_section_shell.dart';
+import 'package:presencekit_mobile/widgets/common_widgets.dart';
 
 Map<String, dynamic> conflictRow({
   required String id,
@@ -396,6 +398,31 @@ void main() {
     supportedLocales: AppLocalizations.supportedLocales,
     home: Scaffold(body: child),
   );
+
+  testWidgets('embedded records retain rows and queue actions without a second header', (tester) async {
+    service.rows = [row('one', pending: true)];
+    await controller.reload();
+    await tester.pumpWidget(app(LifeSectionShell(
+      c: YxPalette.light,
+      route: AppRoute.lifeRecords,
+      onRoute: (_) {},
+      child: LifeRecordsPage(c: YxPalette.light, controller: controller, onBack: () {}),
+    )));
+    await tester.pumpAndSettle();
+    expect(find.byType(PageHeader), findsNothing);
+    expect(find.byType(LifeNavigationBar), findsOneWidget);
+    expect(find.text('Record one'), findsOneWidget);
+    final l = lookupAppLocalizations(const Locale('zh'));
+    expect(find.byTooltip(l.lifeQueue), findsOneWidget);
+    expect(find.byTooltip(l.lifeSync), findsOneWidget);
+    await tester.tap(find.byTooltip(l.lifeQueue));
+    await tester.pumpAndSettle();
+    expect(find.byType(AlertDialog), findsOneWidget);
+    await tester.tap(find.text(l.lifeClose));
+    await tester.pumpAndSettle();
+    expect(find.byType(LifeNavigationBar), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
 
   test('image descriptions participate in offline search', () async {
     service.rows = [

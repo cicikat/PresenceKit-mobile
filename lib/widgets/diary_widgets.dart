@@ -1,4 +1,5 @@
 import 'reference_layout_shell.dart';
+import 'life_section_shell.dart';
 import 'reference_collection_widgets.dart';
 import 'conversation_presentation.dart';
 import '../models/ui_layout.dart';
@@ -91,7 +92,7 @@ class _DiaryPageState extends State<DiaryPage> {
               icon: Icon(Icons.search, color: widget.c.ink3),
             ),
           )
-        else
+        else if (!LifeSectionShell.isEmbedded(context))
           PageHeader(
             c: widget.c,
             title: l10n.diaryTitle,

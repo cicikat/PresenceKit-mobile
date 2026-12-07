@@ -13,6 +13,7 @@ import 'package:presencekit_mobile/widgets/conversation_presentation.dart';
 import 'package:presencekit_mobile/controllers/dream_controller.dart';
 import 'package:presencekit_mobile/widgets/dream_scene.dart';
 import 'package:presencekit_mobile/widgets/moonlit_scene.dart';
+import 'package:presencekit_mobile/widgets/wujian_bottom_nav.dart';
 
 void main() {
   testWidgets('dream layout changes keep the active session and draft', (
@@ -87,7 +88,7 @@ void main() {
       localizationsDelegates: AppLocalizations.localizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
       home: Scaffold(
-        body: ChatScene(
+        body: Column(children: [Expanded(child: ChatScene(
           c: dailyLayoutPalette(layout, YxPalette.light),
           layout: layout,
           dark: false,
@@ -111,7 +112,7 @@ void main() {
           onVoiceRecordStop: () async =>
               const VoiceInputResult(text: '', error: null),
           onVoiceRecordCancel: () {},
-        ),
+        )), WujianBottomNav(c: YxPalette.light, route: AppRoute.chat, onRoute: (value) => routed = value)]),
       ),
     );
     await tester.pumpWidget(page(DailyLayout.classic));
@@ -119,8 +120,8 @@ void main() {
     await tester.pumpWidget(page(DailyLayout.letter));
     await tester.pump();
     expect(find.text('keep this draft'), findsOneWidget);
-    await tester.tap(find.text('Diary'));
-    expect(routed, AppRoute.diary);
+    await tester.tap(find.text('Life'));
+    expect(routed, AppRoute.lifeHub);
     expect(tester.takeException(), isNull);
     await tester.pumpWidget(page(DailyLayout.classic));
     expect(find.text('keep this draft'), findsOneWidget);

@@ -1,4 +1,5 @@
 import 'reference_typography.dart';
+import 'common_widgets.dart';
 import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import '../l10n/l10n.dart';
@@ -162,29 +163,13 @@ class ReferenceHeader extends StatelessWidget {
               ),
             ),
             const SizedBox(width: 11),
-            // Character avatar: photo when available, otherwise a
-            // first-character placeholder disc — never an empty slot.
-            GestureDetector(
-              onTap: onDetails,
-              child: CircleAvatar(
-                radius: 17,
-                backgroundColor: c.characterSoft,
-                backgroundImage: avatarBytes == null
-                    ? null
-                    : MemoryImage(avatarBytes!),
-                child: avatarBytes == null
-                    ? Text(
-                        name.trim().isEmpty
-                            ? ''
-                            : name.trim().characters.first,
-                        style: referenceSerif(
-                          c,
-                          15,
-                          color: c.character,
-                        ).copyWith(fontWeight: FontWeight.w600),
-                      )
-                    : null,
-              ),
+            ChatConnectionAvatar(
+              c: c,
+              size: 34,
+              imageBytes: avatarBytes,
+              name: name,
+              connected: connected,
+              onDetails: onDetails ?? onSettings,
             ),
             const SizedBox(width: 11),
             Expanded(
@@ -202,24 +187,7 @@ class ReferenceHeader extends StatelessWidget {
                       color: c.ink1,
                     ).copyWith(fontWeight: FontWeight.w600, height: 1.2),
                   ),
-                  const SizedBox(height: 2),
-                  Row(
-                    children: [
-                      Container(
-                        width: 6,
-                        height: 6,
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          color: connected ? c.ok : c.ink3,
-                        ),
-                      ),
-                      const SizedBox(width: 5),
-                      Text(
-                        connected ? l.topBarPresent : l.topBarAway,
-                        style: referenceUiText(c, 11, color: c.ink3),
-                      ),
-                    ],
-                  ),
+
                 ],
               ),
             ),

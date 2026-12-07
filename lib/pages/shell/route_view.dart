@@ -26,6 +26,7 @@ import '../../controllers/studio_controller.dart';
 import '../../controllers/capability_status_controller.dart';
 import '../../controllers/memory_controller.dart';
 import '../../widgets/life_hub_page.dart';
+import '../../widgets/life_section_shell.dart';
 import '../../widgets/personalization_widgets.dart';
 import '../../widgets/studio/studio_hub_page.dart';
 import '../../widgets/wujian_bottom_nav.dart';
@@ -137,7 +138,17 @@ class ShellRouteView {
     onToggleTheme: () => unawaited(host.themeController.toggleMode()),
     dark: host.themeController.isDark,
     onMenu: () => host.scaffoldKey.currentState?.openDrawer(),
-    child: buildRouteContent(),
+    child: LifeSectionShell.contains(host.route)
+        ? LifeSectionShell(
+            c: host.c,
+            route: host.route,
+            onRoute: host.pickRoute,
+            child: KeyedSubtree(
+              key: PageStorageKey((host.backend.baseUrl, host.ownerUserId, host.currentCharacterId, host.route)),
+              child: buildRouteContent(),
+            ),
+          )
+        : buildRouteContent(),
   );
 
   Widget buildRouteContent() {

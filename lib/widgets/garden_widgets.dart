@@ -1,4 +1,5 @@
 import 'reference_layout_shell.dart';
+import 'life_section_shell.dart';
 import 'reference_collection_widgets.dart';
 import 'conversation_presentation.dart';
 import 'dart:async';
@@ -61,166 +62,189 @@ class GardenPage extends StatelessWidget {
       color: c.characterDeep,
       child: Column(
         children: [
-          PageHeader(
-            c: c,
-            title: l10n.gardenTitle,
-            eyebrow: l10n.gardenEyebrow(profileDisplayName),
-            onBack: onBack,
-            darkHeader: true,
-            trailing: loading
-                ? l10n.syncingStatus
-                : hasLiveData
-                ? l10n.syncedStatus
-                : l10n.gardenShortTitle,
-          ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 16, 16, 18),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  loading
-                      ? l10n.gardenLoadingDescription
-                      : error != null
-                      ? l10n.gardenErrorDescription
-                      : hasLiveData
-                      ? l10n.gardenLoadedDescription
-                      : l10n.gardenNotLoadedDescription,
-                  style: serif(
-                    c,
-                    13,
-                    color: c.characterOn.withValues(alpha: 0.72),
-                  ).copyWith(fontStyle: FontStyle.italic),
-                ),
-                const SizedBox(height: 14),
-                Container(
-                  padding: const EdgeInsets.all(14),
-                  decoration: BoxDecoration(
-                    color: c.characterOn.withValues(alpha: 0.06),
-                    border: Border.all(
-                      color: c.characterOn.withValues(alpha: 0.15),
+          if (!LifeSectionShell.isEmbedded(context))
+            PageHeader(
+              c: c,
+              title: l10n.gardenTitle,
+              eyebrow: l10n.gardenEyebrow(profileDisplayName),
+              onBack: onBack,
+              darkHeader: true,
+              trailing: loading
+                  ? l10n.syncingStatus
+                  : hasLiveData
+                  ? l10n.syncedStatus
+                  : l10n.gardenShortTitle,
+            ),
+          Expanded(
+            child: CustomScrollView(
+              slivers: [
+                SliverToBoxAdapter(
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 16, 16, 18),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          loading
+                              ? l10n.gardenLoadingDescription
+                              : error != null
+                              ? l10n.gardenErrorDescription
+                              : hasLiveData
+                              ? l10n.gardenLoadedDescription
+                              : l10n.gardenNotLoadedDescription,
+                          style: serif(
+                            c,
+                            13,
+                            color: c.characterOn.withValues(alpha: 0.72),
+                          ).copyWith(fontStyle: FontStyle.italic),
+                        ),
+                        const SizedBox(height: 14),
+                        Container(
+                          padding: const EdgeInsets.all(14),
+                          decoration: BoxDecoration(
+                            color: c.characterOn.withValues(alpha: 0.06),
+                            border: Border.all(
+                              color: c.characterOn.withValues(alpha: 0.15),
+                            ),
+                          ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                l10n.gardenDominantMood,
+                                style: mono(
+                                  c,
+                                  10,
+                                  color: c.characterOn.withValues(alpha: 0.55),
+                                ),
+                              ),
+                              const SizedBox(height: 8),
+                              Row(
+                                children: [
+                                  YxTag(
+                                    c: c,
+                                    text:
+                                        activePlant?.mood ?? l10n.waitingStatus,
+                                    variant: 'warm',
+                                  ),
+                                  const SizedBox(width: 10),
+                                  Expanded(
+                                    child: Text(
+                                      hasLiveData
+                                          ? '${activePlant!.name} · ${activePlant.stage}'
+                                          : l10n.gardenWaitingData,
+                                      style: serif(
+                                        c,
+                                        18,
+                                        color: c.characterOn,
+                                        weight: FontWeight.w500,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              const SizedBox(height: 8),
+                              Text(
+                                _gardenSummary(
+                                  l10n: l10n,
+                                  live: hasLiveData,
+                                  state: gardenState,
+                                  plant: activePlant,
+                                  error: error,
+                                ),
+                                style: mono(
+                                  c,
+                                  11,
+                                  color: c.characterOn.withValues(alpha: 0.6),
+                                ),
+                              ),
+                              const SizedBox(height: 8),
+                              Row(
+                                children: [
+                                  LiveDot(
+                                    color: error != null
+                                        ? c.danger
+                                        : loading
+                                        ? c.warn
+                                        : c.characterOn,
+                                  ),
+                                  const SizedBox(width: 6),
+                                  Expanded(
+                                    child: Text(
+                                      loading
+                                          ? l10n.gardenSyncing
+                                          : error != null
+                                          ? l10n.syncFailedStatus
+                                          : hasLiveData
+                                          ? l10n.gardenAutoRefresh
+                                          : l10n.notSyncedStatus,
+                                      style: mono(
+                                        c,
+                                        10,
+                                        color: c.characterOn.withValues(
+                                          alpha: 0.7,
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                  YxIconButton(
+                                    c: c,
+                                    icon: Icons.refresh_rounded,
+                                    onPressed: () =>
+                                        unawaited(onRefresh(silent: false)),
+                                    onDark: true,
+                                    tooltip: l10n.gardenRefreshTooltip,
+                                  ),
+                                ],
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
                     ),
                   ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        l10n.gardenDominantMood,
-                        style: mono(
-                          c,
-                          10,
-                          color: c.characterOn.withValues(alpha: 0.55),
-                        ),
-                      ),
-                      const SizedBox(height: 8),
-                      Row(
-                        children: [
-                          YxTag(
-                            c: c,
-                            text: activePlant?.mood ?? l10n.waitingStatus,
-                            variant: 'warm',
-                          ),
-                          const SizedBox(width: 10),
-                          Expanded(
-                            child: Text(
-                              hasLiveData
-                                  ? '${activePlant!.name} · ${activePlant.stage}'
-                                  : l10n.gardenWaitingData,
-                              style: serif(
-                                c,
-                                18,
-                                color: c.characterOn,
-                                weight: FontWeight.w500,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 8),
-                      Text(
-                        _gardenSummary(
-                          l10n: l10n,
-                          live: hasLiveData,
-                          state: gardenState,
-                          plant: activePlant,
-                          error: error,
-                        ),
-                        style: mono(
-                          c,
-                          11,
-                          color: c.characterOn.withValues(alpha: 0.6),
-                        ),
-                      ),
-                      const SizedBox(height: 8),
-                      Row(
-                        children: [
-                          LiveDot(
-                            color: error != null
-                                ? c.danger
-                                : loading
-                                ? c.warn
-                                : c.characterOn,
-                          ),
-                          const SizedBox(width: 6),
-                          Text(
-                            loading
-                                ? l10n.gardenSyncing
-                                : error != null
-                                ? l10n.syncFailedStatus
-                                : hasLiveData
-                                ? l10n.gardenAutoRefresh
-                                : l10n.notSyncedStatus,
-                            style: mono(
-                              c,
-                              10,
-                              color: c.characterOn.withValues(alpha: 0.7),
-                            ),
-                          ),
-                          const Spacer(),
-                          YxIconButton(
-                            c: c,
-                            icon: Icons.refresh_rounded,
-                            onPressed: () =>
-                                unawaited(onRefresh(silent: false)),
-                            onDark: true,
-                            tooltip: l10n.gardenRefreshTooltip,
-                          ),
-                        ],
-                      ),
-                    ],
-                  ),
                 ),
-              ],
-            ),
-          ),
-          Expanded(
-            child: plants.isEmpty
-                ? Center(
-                    child: Padding(
-                      padding: const EdgeInsets.all(24),
-                      child: Text(
-                        loading ? l10n.gardenSyncingMessage : l10n.gardenEmpty,
-                        style: serif(
-                          c,
-                          16,
-                          color: c.characterOn.withValues(alpha: 0.62),
+                if (plants.isEmpty)
+                  SliverFillRemaining(
+                    hasScrollBody: false,
+                    child: Center(
+                      child: Padding(
+                        padding: const EdgeInsets.all(24),
+                        child: Text(
+                          loading
+                              ? l10n.gardenSyncingMessage
+                              : l10n.gardenEmpty,
+                          style: serif(
+                            c,
+                            16,
+                            color: c.characterOn.withValues(alpha: 0.62),
+                          ),
                         ),
                       ),
                     ),
                   )
-                : GridView.builder(
+                else
+                  SliverPadding(
                     padding: const EdgeInsets.fromLTRB(12, 0, 12, 24),
-                    gridDelegate:
-                        const SliverGridDelegateWithFixedCrossAxisCount(
-                          crossAxisCount: 2,
-                          crossAxisSpacing: 10,
-                          mainAxisSpacing: 10,
-                          childAspectRatio: 1.04,
-                        ),
-                    itemCount: plants.length,
-                    itemBuilder: (context, i) =>
-                        PlantCard(c: c, plant: plants[i]),
+                    sliver: SliverGrid(
+                      gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                        crossAxisCount: 2,
+                        crossAxisSpacing: 10,
+                        mainAxisSpacing: 10,
+                        childAspectRatio:
+                            1.04 /
+                            MediaQuery.textScalerOf(
+                              context,
+                            ).scale(1).clamp(1, 2),
+                      ),
+                      delegate: SliverChildBuilderDelegate(
+                        (context, i) => PlantCard(c: c, plant: plants[i]),
+                        childCount: plants.length,
+                      ),
+                    ),
                   ),
+              ],
+            ),
           ),
         ],
       ),
@@ -338,7 +362,9 @@ class PlantCard extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 8),
-          Row(
+          Wrap(
+            spacing: 5,
+            runSpacing: 3,
             children: [
               Text(
                 plant.mood,
@@ -350,14 +376,9 @@ class PlantCard extends StatelessWidget {
                 ),
               ),
               Text(
-                ' · ',
-                style: mono(c, 9, color: c.characterOn.withValues(alpha: 0.45)),
-              ),
-              Text(
                 plant.stage,
                 style: mono(c, 9, color: c.characterOn.withValues(alpha: 0.55)),
               ),
-              const Spacer(),
               Text(
                 '${(plant.percent * 100).round()}%',
                 style: mono(c, 9, color: c.characterOn.withValues(alpha: 0.55)),

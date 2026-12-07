@@ -5,6 +5,7 @@ import '../l10n/l10n.dart';
 import '../models/app_models.dart';
 
 import 'common_widgets.dart';
+import 'life_section_shell.dart';
 import 'conversation_presentation.dart';
 import '../models/ui_layout.dart';
 import 'letter_usage_summary.dart';
@@ -157,7 +158,7 @@ class _ConversationCalendarPageState extends State<ConversationCalendarPage> {
           ];
           return Column(
             children: [
-              if (!paper)
+              if (!paper && !LifeSectionShell.isEmbedded(context))
                 PageHeader(
                   c: c,
                   title: l.calendarTitle,
