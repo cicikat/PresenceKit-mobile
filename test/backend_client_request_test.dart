@@ -769,6 +769,17 @@ void main() {
       expect(grant.charId, 'char-b');
     });
 
+    test('createPresenceSession without char_id fails loud and sends nothing', () async {
+      // 附带工单 B：没带 char_id 的建会话在客户端就拦下并回 character_unavailable
+      // 真因，绝不发出注定被后端拒绝的请求，更不许退化成笼统的「连不上」。
+      await expectLater(
+        backend.createPresenceSession(token: 'fixture-token', charId: '  '),
+        throwsA(isA<BackendException>()
+            .having((e) => e.message, 'message', 'character_unavailable')),
+      );
+      expect(fakeClient.requestedUri, isNull);
+    });
+
     test('scoped chat attaches session header and request_id', () async {
       fakeClient.responseBody = jsonEncode({
         'reply': 'ok',
