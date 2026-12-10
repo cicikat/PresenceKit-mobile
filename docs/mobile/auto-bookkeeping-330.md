@@ -1,3 +1,3 @@
-# 自动记账（已更名）
+# 自动记账（已退役，指针）
 
-本文件已更名为 [auto-bookkeeping.md](auto-bookkeeping.md)（2026-12-04 文档整理：去掉工单号文件名）。指针为过渡件，下一轮文档清理可删。
+2026-12-10 工单 D 删除：自动记账 finance_ingest 已跨后端/手机/桌面核查删除。原文见 docs/archive/auto-bookkeeping-removed-2026-12-10.md。

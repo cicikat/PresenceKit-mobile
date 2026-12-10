@@ -21,8 +21,8 @@
 | `mobile/dream-wake-and-reveal.md` | controllers（dream） | Dream 退出判定与分段展示 |
 | `mobile/dream-flow-appearance.md` | widgets（dream） | 梦境流体外观（Shader）与预设结构 |
 | `mobile/messenger-visual-reference.md` | widgets（chat） | 微信风格布局的视觉换算数据 |
-| `mobile/auto-bookkeeping.md` | finance（Dart+原生） | 自动记账实现、队列与恢复（原 330 文档） |
-| `mobile/auto-bookkeeping-open-source-review.md` | finance | 330 选型固定版本审计（决策记录） |
+| `mobile/auto-bookkeeping.md` | finance（已删除） | 自动记账已于 2026-12-10 工单 D 删除，原文见 docs/archive/auto-bookkeeping-removed-2026-12-10.md |
+| `mobile/auto-bookkeeping-open-source-review.md` | finance（已删除功能的决策记录） | 330 选型固定版本审计（决策记录，功能已于 2026-12-10 工单 D 删除） |
 | `android/native-capabilities.md` | android 原生 | Android 原生权限、MethodChannel、服务和安全边界 |
 | `android/device-lifecycle-matrix.md` | android 原生 | 真机生命周期验收矩阵（+ 同目录 JSON，测试守格式） |
 | `android/instrumented-testing.md` | android 测试 | 模拟器 instrumented 测试范围与证据边界 |

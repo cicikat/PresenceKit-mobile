@@ -90,7 +90,7 @@ Token 明文只在创建/轮换时返回一次；吊销、轮换均走后端 `/a
 | 记忆与动向 | `GET /memory/{user_id}/mid-term`、`GET /memory/{user_id}/episodic`、`GET /moments/today` | MemoryController（`services/api/memory_api.dart`） |
 | 传感器 | `POST /sensor/realtime`、`POST /sensor/push`、`GET /sensor/behavior/status`、可选独立 `POST /sensor/ambient` | DeviceController / 原生服务；ambient 字段见 [sensor-event-protocol.md](../protocols/sensor-event-protocol.md) |
 | 生活记录 | `GET /life-records/capabilities`、`POST /life-records/sync`、列表/详情、`GET /life-records/observability` | LifeRecordsService → native channel；契约见后端 life-records 文档 |
-| 财务 | `/finance/capabilities`、`/finance/candidates[/sync|/{id}]`（`finance_ingest` scope） | FinanceService；合同见 [auto-bookkeeping.md](../mobile/auto-bookkeeping.md) 与后端 finance-ingest 文档 |
+| 财务 | — | （2026-12-10 工单 D 已删除） |
 | 手机自动化 | `POST /phone_control/step`、`GET /phone_control/status`、`POST /phone_control/debug/start` | PhoneControlService / 能力检查页；契约见 [phone-control-protocol.md](../protocols/phone-control-protocol.md) |
 | 推送设备 | `/mobile/push/devices/self`（PUT/DELETE）、`/mobile/push/devices/status`、`/mobile/push/message`（精确 ID/seq 读取，不推进共享 ACK cursor） | FCM 接入；见 [mobile-channel.md](../protocols/mobile-channel.md) |
 | 密码保险箱 | `GET/POST /vault/credentials`、`POST /vault/credentials/{id}/reveal`、`PATCH/DELETE /vault/credentials/{id}`、`GET /vault/requests/pending`、`POST /vault/requests/{id}/cancel`（全部要求 `admin` scope） | `services/api/vault_api.dart` → VaultController / 设置页「密码保险箱」；契约见后端 `docs/contracts/three-repo/credential-vault.md` |

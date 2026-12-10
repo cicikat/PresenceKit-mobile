@@ -253,7 +253,9 @@ Flutter 不在页面中直接调用平台通道：`SettingsStore`、`VoiceServic
 
 315/317：新安装默认关闭后台常驻接收，已保存开关继续生效，可在能力设置开启兼容接收。系统提醒走 Firebase receiver（auto-init 关闭，待用户同意与通知权限后启用）；Flavor-local google-services.json 被 Git 忽略。FCM 向后端注册与正文恢复使用 HTTPS 或 loopback。
 
-# 330 自动记账
+# 330 自动记账（已退役）
+
+2026-12-10 工单 D 删除：自动记账 finance_ingest 已跨后端/手机/桌面核查删除；以下为历史记录。
 
 独立 `finance.PaymentNotificationListenerService`，不复用主动通知/无障碍服务。通知读取需要系统专用授权；默认关闭，本地开关按可信后端 origin + owner 隔离。精确包名范围：微信、支付宝、工商银行、建设银行、招商银行；不扫描应用列表，不读取短信。只处理开启后的新通知；汇总通知跳过，不在重连枚举旧通知。
 

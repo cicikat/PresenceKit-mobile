@@ -14,8 +14,6 @@ import '../../models/app_models.dart';
 import '../../models/life_record.dart';
 import '../common_widgets.dart';
 import '../life_section_shell.dart';
-import '../../controllers/finance_controller.dart';
-import '../finance_widgets.dart';
 import 'life_record_editor.dart';
 import 'life_record_thumbnail.dart';
 import 'life_records_common.dart';
@@ -270,28 +268,6 @@ class _LifeRecordsPageState extends State<LifeRecordsPage> {
                   children: [
                     if (LifeSectionShell.isEmbedded(context) && controller.pendingCount > 0)
                       Text(l.lifePendingCount(controller.pendingCount)),
-                    ListTile(
-                      leading: const Icon(
-                        Icons.account_balance_wallet_outlined,
-                      ),
-                      title: Text(l.financeTitle),
-                      subtitle: Text(l.financeEntryHint),
-                      trailing: const Icon(Icons.chevron_right),
-                      onTap: () => Navigator.of(context).push(
-                        MaterialPageRoute<void>(
-                          builder: (_) => Theme(
-                            data: themed,
-                            child: FinancePage(
-                              c: widget.c,
-                              controller: FinanceController(
-                                origin: controller.origin,
-                                owner: controller.owner,
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
                     Row(
                       children: [
                         Expanded(
