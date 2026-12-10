@@ -345,12 +345,22 @@ class ShellRouteView {
                         child: buildRoute(),
                       ),
                     ),
-                    if (WujianBottomNav.showsFor(host.route))
-                      WujianBottomNav(
-                        c: c,
-                        route: host.route,
-                        onRoute: host.pickRoute,
-                      ),
+                    // Work order H: while the keyboard is open the bottom
+                    // navigation collapses away so only the composer sits
+                    // above the keyboard; it grows back when it closes.
+                    AnimatedSize(
+                      duration: const Duration(milliseconds: 200),
+                      alignment: Alignment.topCenter,
+                      child:
+                          WujianBottomNav.showsFor(host.route) &&
+                              MediaQuery.viewInsetsOf(context).bottom == 0
+                          ? WujianBottomNav(
+                              c: c,
+                              route: host.route,
+                              onRoute: host.pickRoute,
+                            )
+                          : const SizedBox(width: double.infinity, height: 0),
+                    ),
                     BottomSystemInset(
                       color: conversation ? Colors.black : c.surface,
                     ),

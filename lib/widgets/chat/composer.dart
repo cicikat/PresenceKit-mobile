@@ -331,7 +331,10 @@ class _ComposerState extends DraftComposerState<Composer> {
     final c = widget.c;
     final l10n = context.l10n;
     return Row(
-      crossAxisAlignment: CrossAxisAlignment.end,
+      // Work order H: centre alignment puts the text slot, the 36px icon
+      // slots and the 40px send disc on one shared centre line; the old
+      // bottom alignment left each element centred on a different line.
+      crossAxisAlignment: CrossAxisAlignment.center,
       children: [
         YxIconButton(
           c: c,
@@ -360,16 +363,19 @@ class _ComposerState extends DraftComposerState<Composer> {
           ),
         ),
         Expanded(
-          child: Padding(
-            // Vertical padding lifts the single-line text onto the same
-            // centre line as the 36px icon slots and the 40px send disc;
-            // multi-line growth still bottom-aligns per the work order.
-            padding: const EdgeInsets.fromLTRB(6, 10, 6, 10),
+          child: Container(
+            // Work order H: the field lives in a 40px slot — the send
+            // disc's height — with the text centred inside it, instead of
+            // the old asymmetric fix of padding a shorter field upward.
+            constraints: const BoxConstraints(minHeight: 40),
+            alignment: Alignment.center,
+            padding: const EdgeInsets.symmetric(horizontal: 6),
             child: TextField(
               controller: editor,
               minLines: 1,
               maxLines: 3,
               style: inputStyle,
+              textAlignVertical: TextAlignVertical.center,
               decoration: InputDecoration.collapsed(
                 hintText: placeholder,
                 hintStyle: referenceUiText(c, widget.fontSize, color: c.ink3),
@@ -634,6 +640,10 @@ class _ComposerState extends DraftComposerState<Composer> {
           if (letter)
             Container(
               constraints: const BoxConstraints(minHeight: 56),
+              // Work order H: centre the row when the 56px minimum leaves
+              // slack; without this the row hugged the top padding and the
+              // whole capsule content sat high.
+              alignment: Alignment.center,
               padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 5),
               decoration: BoxDecoration(
                 color: wujianCardColor(widget.c),

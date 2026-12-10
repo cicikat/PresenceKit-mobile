@@ -132,13 +132,15 @@ class ReferenceHeader extends StatelessWidget {
               color: Colors.transparent,
               child: InkWell(
                 onTap: onMenu,
-                borderRadius: BorderRadius.circular(11),
+                customBorder: const CircleBorder(),
                 child: Container(
                   width: 34,
                   height: 34,
                   decoration: BoxDecoration(
                     color: c.characterSoft,
-                    borderRadius: BorderRadius.circular(11),
+                    // Work order H: round like the companion avatar beside
+                    // it (same 34px slot), not a rounded square.
+                    shape: BoxShape.circle,
                     border: Border.all(color: c.ink4),
                     image: userAvatarBytes == null
                         ? null

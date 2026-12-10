@@ -75,7 +75,7 @@ void main() {
   });
 
   testWidgets(
-    'composer stays adjacent to navigation above the system inset and keyboard',
+    'composer stays adjacent to navigation above the system inset; navigation hides while the keyboard is open',
     (tester) async {
       tester.view.physicalSize = const Size(400, 800);
       tester.view.devicePixelRatio = 1;
@@ -108,13 +108,15 @@ void main() {
       }
       tester.view.viewInsets = const FakeViewPadding(bottom: 300);
       tester.view.padding = FakeViewPadding.zero;
-      await tester.pump();
+      await tester.pumpAndSettle();
       expect(tester.getSize(find.byType(BottomSystemInset)).height, 0);
-      expect(tester.getRect(find.byType(WujianBottomNav)).bottom, closeTo(500, .01));
-      expect(tester.getRect(find.byType(Composer)).bottom, closeTo(tester.getRect(find.byType(WujianBottomNav)).top, .01));
+      // Work order H: with the keyboard open the bottom navigation is
+      // gone and the composer sits directly above the keyboard.
+      expect(find.byType(WujianBottomNav), findsNothing);
+      expect(tester.getRect(find.byType(Composer)).bottom, closeTo(500, .01));
       await tester.enterText(find.byType(TextField).first, 'hello');
       await tester.pump();
-      expect(tester.getRect(find.byType(Composer)).bottom, closeTo(tester.getRect(find.byType(WujianBottomNav)).top, .01));
+      expect(tester.getRect(find.byType(Composer)).bottom, closeTo(500, .01));
       await tester.enterText(find.byType(TextField).first, '');
       await tester.pump();
       expect(
