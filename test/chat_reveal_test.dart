@@ -10,7 +10,7 @@ import 'package:presencekit_mobile/widgets/chat_widgets.dart';
 import 'package:presencekit_mobile/widgets/anchored_chat_list.dart';
 
 void main() {
-  testWidgets('skip exposes every remaining segment and releases sending', (
+  testWidgets('skip exposes every remaining segment after sending release', (
     tester,
   ) async {
     const store = AppSettingsStore();
@@ -34,7 +34,10 @@ void main() {
     controller.send('hello');
     await tester.pump();
     expect(controller.sent.where((m) => m.role == 'him').length, 1);
-    expect(controller.sending, isTrue);
+    // 发送槽在回复确认后即释放（77da374），分段 reveal 独立播放，
+    // 期间只有 himTyping 维持 true，下一条发送不再被动画阻塞。
+    expect(controller.sending, isFalse);
+    expect(controller.himTyping, isTrue);
     controller.skipReveal();
     await tester.pump();
     expect(controller.sent.where((m) => m.role == 'him').length, 3);
