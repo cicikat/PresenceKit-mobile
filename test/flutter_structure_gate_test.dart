@@ -136,6 +136,27 @@ void main() {
       },
     );
 
+    test('controllers do not import page or widget implementations', () {
+      final offenders = <String>[];
+      for (final file in _dartFilesUnderLib()) {
+        final path = _normalise(file.path);
+        if (!path.startsWith('lib/controllers/')) continue;
+        for (final uri in _importUris(file.readAsStringSync())) {
+          if (_importsUpperLayer(uri) &&
+              (uri.contains('/widgets/') || uri.contains('/pages/'))) {
+            offenders.add('$path -> $uri');
+          }
+        }
+      }
+      expect(
+        offenders,
+        isEmpty,
+        reason:
+            'Controllers must not depend on UI/composition layers:\n'
+            '${offenders.join('\n')}',
+      );
+    });
+
     test('part and part of do not return under lib/', () {
       final partPattern = RegExp(
         r'''^\s*part\s+(of\s+)?['"]''',
