@@ -70,15 +70,44 @@ mixin BackendStudioApi on BackendTransportCore {
     }
   }
 
+  Future<Map<String, dynamic>> fetchStudioFilePage({
+    required String token,
+    required String spaceId,
+    required String itemId,
+    String? charId,
+    int offset = 0,
+  }) async {
+    final q = Uri(
+      queryParameters: {
+        if (charId != null && charId.trim().isNotEmpty) 'char_id': charId,
+        'offset': offset.toString(),
+      },
+    ).query;
+    return requestInternal(
+      '/spaces/${Uri.encodeComponent(spaceId)}/items/${Uri.encodeComponent(itemId)}/file?$q',
+      token: token,
+    );
+  }
+
   Future<StudioSelfItemContent> fetchStudioSelfItem({
     required String token,
     required String path,
     String? charId,
+  }) =>
+      fetchStudioSelfPage(token: token, path: path, charId: charId, offset: 0);
+
+  Future<StudioSelfItemContent> fetchStudioSelfPage({
+    required String token,
+    required String path,
+    String? charId,
+    required int offset,
   }) async {
     final query = Uri(
       queryParameters: {
         'path': path,
-        if (charId != null && charId.trim().isNotEmpty) 'char_id': charId.trim(),
+        if (offset > 0) 'offset': offset.toString(),
+        if (charId != null && charId.trim().isNotEmpty)
+          'char_id': charId.trim(),
       },
     ).query;
     final result = await requestInternal(

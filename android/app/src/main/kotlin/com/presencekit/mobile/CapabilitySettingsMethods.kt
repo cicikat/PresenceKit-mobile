@@ -159,10 +159,11 @@ internal fun NativeActivityRuntime.dispatchCapabilitySettingsMethods(call: Metho
                         prefs.edit().putBoolean("autoPlayVoice", call.argument<Boolean>("value") ?: false).apply()
                         result.success(null)
                     }
-                    "saveChatImage" -> {
+                    "saveChatImage", "exportArtifactBytes" -> {
+                        val imageOnly = call.method == "saveChatImage"
                         val bytes = call.argument<ByteArray>("bytes")
                         val mime = call.argument<String>("mime").orEmpty()
-                        if (pendingThemeExport != null || bytes == null || bytes.isEmpty() || bytes.size > 25 * 1024 * 1024 || mime !in setOf("image/png", "image/jpeg", "image/webp")) {
+                        if (pendingThemeExport != null || bytes == null || bytes.size > 25 * 1024 * 1024 || (imageOnly && (bytes.isEmpty() || mime !in setOf("image/png", "image/jpeg", "image/webp")))) {
                             result.success(false)
                         } else {
                             pendingThemeExport = result
@@ -170,7 +171,7 @@ internal fun NativeActivityRuntime.dispatchCapabilitySettingsMethods(call: Metho
                             try {
                                 activity.startActivityForResult(Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
                                     addCategory(Intent.CATEGORY_OPENABLE)
-                                    type = mime
+                                    type = if (mime.matches(Regex("[a-zA-Z0-9.+-]+/[a-zA-Z0-9.+-]+"))) mime else "application/octet-stream"
                                     putExtra(Intent.EXTRA_TITLE, File(call.argument<String>("name") ?: "generated.png").name)
                                 }, exportThemeRequest)
                             } catch (_: Exception) {

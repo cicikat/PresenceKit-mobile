@@ -8,6 +8,9 @@ import '../../l10n/l10n.dart';
 import '../../models/app_models.dart';
 import '../../models/studio_models.dart';
 import '../chat_image.dart';
+import '../artifact_reader.dart';
+import '../../models/artifact_preview.dart';
+import '../../services/chat_artifact_saver.dart';
 import '../common_widgets.dart';
 
 /// Shared read-only item card for Studio spaces and the library tab.
@@ -17,18 +20,18 @@ class StudioItemCard extends StatelessWidget {
     required this.c,
     required this.controller,
     required this.item,
+    this.saver = const ChatArtifactSaver(),
   });
 
   final YxPalette c;
   final StudioController controller;
   final StudioItem item;
+  final ChatArtifactSaver saver;
 
   String _typeLabel(AppLocalizations l10n) => switch (item.kind) {
     'note' => l10n.studioTypeNote,
     'widget' =>
-      item.widgetKind == 'html_artifact'
-          ? 'HTML'
-          : l10n.studioTypeWidget,
+      item.widgetKind == 'html_artifact' ? 'HTML' : l10n.studioTypeWidget,
     'artifact_ref' => (item.data['mime'] ?? l10n.studioTypeArtifact).toString(),
     'self_ref' => l10n.studioTypeSelf,
     'diary_ref' => l10n.studioTypeDiary,
@@ -50,14 +53,89 @@ class StudioItemCard extends StatelessWidget {
   };
 
   Future<void> _openSelfItem(BuildContext context) async {
-    final l10n = context.l10n;
-    await _showTextReaderDialog(
-      context,
-      title: item.title.isNotEmpty ? item.title : item.ref,
-      load: () async {
-        final content = await controller.loadSelfItem(item.ref);
-        return content.content.isEmpty ? l10n.studioItemsEmpty : content.content;
-      },
+    final isFile = item.kind == 'file';
+    final name =
+        item.data['filename']?.toString() ??
+        (item.ref.isEmpty ? item.title : item.ref.split('/').last);
+    final kind = previewKind(
+      item.data['preview_v1'],
+      name,
+      'application/octet-stream',
+    );
+    final loader = isFile
+        ? controller.loadSpaceFile(item)
+        : controller.loadSelfItem(item.ref);
+    await showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(item.title),
+        content: SizedBox(
+          width: double.maxFinite,
+          child: FutureBuilder<StudioSelfItemContent>(
+            future: loader,
+            builder: (ctx, s) {
+              if (s.hasError)
+                return Text(context.l10n.studioPreviewUnavailable);
+              if (!s.hasData) return const CircularProgressIndicator();
+              final x = s.requireData;
+              return SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    ArtifactReader(
+                      kind: kind,
+                      text: x.content,
+                      truncated: x.truncated,
+                    ),
+                    if (isFile && !x.truncated)
+                      TextButton(
+                        key: const ValueKey('space-original'),
+                        onPressed: () async {
+                          final l10n = context.l10n;
+                          if (!saver.available) {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(
+                                content: Text(l10n.artifactSaveUnavailable),
+                              ),
+                            );
+                            return;
+                          }
+                          final ok = await saver.saveBytes(
+                            filename: name,
+                            mime: 'application/octet-stream',
+                            bytes: utf8.encode(x.content),
+                          );
+                          if (ctx.mounted) Navigator.pop(ctx);
+                          if (context.mounted)
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(
+                                content: Text(
+                                  ok
+                                      ? l10n.artifactSaved
+                                      : l10n.artifactSaveCancelled,
+                                ),
+                              ),
+                            );
+                        },
+                        child: Text(
+                          Localizations.localeOf(ctx).languageCode == 'zh'
+                              ? '保存原件'
+                              : 'Save original',
+                        ),
+                      ),
+                  ],
+                ),
+              );
+            },
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: Text(MaterialLocalizations.of(ctx).closeButtonLabel),
+          ),
+        ],
+      ),
     );
   }
 
@@ -81,57 +159,81 @@ class StudioItemCard extends StatelessWidget {
 
   Future<void> _openArtifact(BuildContext context) async {
     final l10n = context.l10n;
-    final artifact = item.toArtifact();
+    final artifact = controller.resolveArtifact(item);
     if (artifact == null) return;
-    if (artifact.isImage) {
-      await showDialog<void>(
-        context: context,
-        builder: (dialogContext) => AlertDialog(
-          backgroundColor: c.surface,
-          title: Text(
-            artifact.filename,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: serif(c, 15, color: c.ink1, weight: FontWeight.w600),
-          ),
-          content: FutureBuilder<Uint8List>(
-            future: controller.fetchArtifactBytes(artifact),
-            builder: (context, snapshot) {
-              if (snapshot.connectionState != ConnectionState.done) {
-                return const SizedBox(
-                  height: 120,
-                  child: Center(child: CircularProgressIndicator()),
-                );
-              }
-              if (snapshot.hasError || snapshot.data == null) {
-                return Text(
-                  l10n.studioPreviewUnavailable,
-                  style: mono(c, 12, color: c.ink3),
-                );
-              }
-              return ChatImage(bytes: snapshot.data!);
-            },
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(dialogContext),
-              child: Text(l10n.closeTooltip),
+    final loader = controller.fetchArtifactBytes(artifact);
+    final zh = Localizations.localeOf(context).languageCode == 'zh';
+    await showDialog<void>(
+      context: context,
+      builder: (ctx) => FutureBuilder<Uint8List>(
+        future: loader,
+        builder: (ctx, s) {
+          final bytes = s.data;
+          String? body;
+          if (artifact.isTextLike && bytes != null) {
+            try {
+              body = utf8.decode(bytes);
+            } on FormatException {
+              body = null;
+            }
+          }
+          return AlertDialog(
+            title: Text(artifact.filename),
+            content: SizedBox(
+              width: double.maxFinite,
+              child: SingleChildScrollView(
+                child: s.hasError
+                    ? Text(l10n.studioPreviewUnavailable)
+                    : bytes == null
+                    ? const CircularProgressIndicator()
+                    : artifact.isImage
+                    ? ChatImage(bytes: bytes)
+                    : body == null
+                    ? Text(
+                        zh
+                            ? '此文件没有可用的内置预览，可保存原件。'
+                            : 'No built-in preview. Save the original instead.',
+                      )
+                    : ArtifactReader(text: body, kind: artifact.displayKind),
+              ),
             ),
-          ],
-        ),
-      );
-      return;
-    }
-    await _showTextReaderDialog(
-      context,
-      title: artifact.filename,
-      load: () async {
-        final bytes = await controller.fetchArtifactBytes(
-          artifact,
-          preview: artifact.previewable,
-        );
-        return utf8.decode(bytes, allowMalformed: true);
-      },
+            actions: [
+              if (bytes != null)
+                TextButton(
+                  onPressed: () async {
+                    if (!saver.available) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(content: Text(l10n.artifactSaveUnavailable)),
+                      );
+                      return;
+                    }
+                    final ok = await saver.saveBytes(
+                      filename: artifact.filename,
+                      mime: artifact.mime,
+                      bytes: bytes,
+                    );
+                    if (ctx.mounted) Navigator.pop(ctx);
+                    if (context.mounted)
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(
+                          content: Text(
+                            ok
+                                ? l10n.artifactSaved
+                                : l10n.artifactSaveCancelled,
+                          ),
+                        ),
+                      );
+                  },
+                  child: Text(zh ? '保存原件' : 'Save original'),
+                ),
+              TextButton(
+                onPressed: () => Navigator.pop(ctx),
+                child: Text(MaterialLocalizations.of(ctx).closeButtonLabel),
+              ),
+            ],
+          );
+        },
+      ),
     );
   }
 
@@ -192,7 +294,7 @@ class StudioItemCard extends StatelessWidget {
     final l10n = context.l10n;
     final checklist = item.asChecklist();
     final table = checklist == null ? item.asTable() : null;
-    final artifact = item.toArtifact();
+    final artifact = controller.resolveArtifact(item);
     final typeLabel = _typeLabel(l10n);
     final displayTitle = item.title.isNotEmpty ? item.title : typeLabel;
 
@@ -314,7 +416,8 @@ class StudioItemCard extends StatelessWidget {
               style: mono(c, 11, color: c.ink2).copyWith(height: 1.5),
             ),
           ],
-          if (item.kind == 'self_ref' && item.ref.isNotEmpty) ...[
+          if (item.kind == 'file' ||
+              (item.kind == 'self_ref' && item.ref.isNotEmpty)) ...[
             const SizedBox(height: 8),
             OutlinedButton.icon(
               onPressed: () => _openSelfItem(context),
@@ -330,8 +433,7 @@ class StudioItemCard extends StatelessWidget {
               icon: const Icon(Icons.menu_book_outlined, size: 15),
               label: Text(l10n.studioOpenContent),
             ),
-          ] else if (artifact != null &&
-              (artifact.isImage || artifact.previewable)) ...[
+          ] else if (artifact != null) ...[
             const SizedBox(height: 8),
             OutlinedButton.icon(
               onPressed: () => _openArtifact(context),

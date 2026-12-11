@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 
 import '../models/app_models.dart';
 import '../models/chat_artifact.dart';
+import 'artifact_reader.dart';
 import '../models/backend_exception.dart';
 import '../models/ui_layout.dart';
 import '../services/chat_artifact_saver.dart';
@@ -119,7 +120,7 @@ class _ArtifactCardState extends State<ArtifactCard> {
     super.initState();
     if (widget.artifact.isImage) {
       WidgetsBinding.instance.addPostFrameCallback((_) => _loadImage());
-    } else if (widget.artifact.isTextLike && widget.artifact.previewable) {
+    } else if (widget.artifact.isTextLike) {
       WidgetsBinding.instance.addPostFrameCallback((_) => _loadText());
     }
   }
@@ -133,7 +134,7 @@ class _ArtifactCardState extends State<ArtifactCard> {
       _imageEpoch++;
       if (widget.artifact.isImage) {
         WidgetsBinding.instance.addPostFrameCallback((_) => _loadImage());
-      } else if (widget.artifact.isTextLike && widget.artifact.previewable) {
+      } else if (widget.artifact.isTextLike) {
         WidgetsBinding.instance.addPostFrameCallback((_) => _loadText());
       }
     }
@@ -162,7 +163,7 @@ class _ArtifactCardState extends State<ArtifactCard> {
   /// sources are reduced to their visible text (tags stripped) so the
   /// flow shows content, not markup.
   String _previewOf(String raw) {
-    var text = raw;
+    var text = raw.length > 8192 ? raw.substring(0, 8192) : raw;
     final name = widget.artifact.filename.toLowerCase();
     final mime = widget.artifact.mime.toLowerCase();
     if (mime.contains('html') ||
@@ -240,7 +241,13 @@ class _ArtifactCardState extends State<ArtifactCard> {
       _setNotice('此类型暂不支持应用内预览，请下载后查看', error: true);
       return;
     }
-    final text = utf8.decode(bytes, allowMalformed: true);
+    String? text;
+    try {
+      text = utf8.decode(bytes);
+    } on FormatException {
+      text = null;
+    }
+    final decoded = text;
     await showDialog<void>(
       context: context,
       builder: (ctx) => AlertDialog(
@@ -252,11 +259,16 @@ class _ArtifactCardState extends State<ArtifactCard> {
         content: SizedBox(
           width: double.maxFinite,
           child: SingleChildScrollView(
-            child: SelectableText(
-              text,
-              key: const ValueKey('artifact-preview-text'),
-              style: mono(widget.c, 11.5, color: widget.c.ink1),
-            ),
+            child: decoded == null
+                ? Text(
+                    Localizations.localeOf(ctx).languageCode == "zh"
+                        ? "编码不支持，可保存原件。"
+                        : "Unsupported encoding. Save the original instead.",
+                  )
+                : ArtifactReader(
+                    text: decoded,
+                    kind: widget.artifact.displayKind,
+                  ),
           ),
         ),
         actions: [
@@ -264,7 +276,7 @@ class _ArtifactCardState extends State<ArtifactCard> {
             key: const ValueKey('artifact-download'),
             onPressed: () {
               Navigator.of(ctx).pop();
-              unawaited(_download());
+              unawaited(_download(original: bytes));
             },
             child: const Text('下载'),
           ),
@@ -277,30 +289,19 @@ class _ArtifactCardState extends State<ArtifactCard> {
     );
   }
 
-  Future<void> _download() async {
+  Future<void> _download({Uint8List? original}) async {
     final a = widget.artifact;
-    if (!a.isTextLike && !a.isImage) {
-      _setNotice(context.l10n.artifactUnsupported, error: true);
-      return;
-    }
-    final bytes = _imageBytes ?? await _load();
+    final bytes = original ?? _imageBytes ?? await _load();
     if (bytes == null || !mounted) return;
     if (!widget.saver.available) {
       _setNotice(context.l10n.artifactSaveUnavailable, error: true);
       return;
     }
-    final saved = a.isImage
-        ? await widget.saver.saveImage(
-            filename: a.filename,
-            mime: a.mime,
-            bytes: bytes,
-          )
-        : await widget.saver.saveText(
-            filename: a.filename,
-            mime: a.mime,
-            text: utf8.decode(bytes, allowMalformed: true),
-          );
-    if (!mounted) return;
+    final saved = await widget.saver.saveBytes(
+      filename: a.filename,
+      mime: a.mime,
+      bytes: bytes,
+    );
     _setNotice(
       saved ? context.l10n.artifactSaved : context.l10n.artifactSaveCancelled,
       error: !saved,
@@ -345,7 +346,10 @@ class _ArtifactCardState extends State<ArtifactCard> {
           mainAxisSize: MainAxisSize.min,
           children: [
             if (_imageBytes != null)
-              ChatImage(bytes: _imageBytes!)
+              GestureDetector(
+                onLongPress: () => _download(original: _imageBytes),
+                child: ChatImage(bytes: _imageBytes!),
+              )
             else if (_busy)
               const SizedBox(
                 width: 100,
@@ -367,7 +371,7 @@ class _ArtifactCardState extends State<ArtifactCard> {
     // inside the file bar next to its pooled mark; tapping the bar opens
     // the full-text preview.
     final preview = _text == null ? '' : _previewOf(_text!);
-    if (a.isTextLike && a.previewable && preview.isNotEmpty) {
+    if (a.isTextLike && preview.isNotEmpty) {
       return ConstrainedBox(
         constraints: BoxConstraints(maxWidth: maxWidth),
         child: Column(
@@ -406,11 +410,13 @@ class _ArtifactCardState extends State<ArtifactCard> {
             c: c,
             seed: a.id,
             inkKey: const ValueKey('artifact-download'),
-            onTap: _busy
-                ? null
-                : (a.isTextLike && a.previewable ? _preview : _download),
+            onTap: _busy ? null : (a.isTextLike ? _preview : () => _download()),
             child: Text(
-              a.filename,
+              a.isTextLike
+                  ? a.filename
+                  : (Localizations.localeOf(context).languageCode == "zh"
+                        ? "${a.filename} · 仅下载原件"
+                        : "${a.filename} · Original download only"),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: referenceUiText(c, 14.5, color: c.ink1),

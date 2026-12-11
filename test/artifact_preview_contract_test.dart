@@ -1,0 +1,282 @@
+import 'dart:convert';
+import 'dart:typed_data';
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:presencekit_mobile/controllers/studio_controller.dart';
+import 'package:presencekit_mobile/l10n/l10n.dart';
+import 'package:presencekit_mobile/models/app_models.dart';
+import 'package:presencekit_mobile/models/studio_models.dart';
+import 'package:presencekit_mobile/models/chat_artifact.dart';
+import 'package:presencekit_mobile/models/artifact_preview.dart';
+import 'package:presencekit_mobile/services/backend_client.dart';
+import 'package:presencekit_mobile/services/app_settings_store.dart';
+import 'package:presencekit_mobile/services/chat_artifact_saver.dart';
+import 'package:presencekit_mobile/widgets/studio/studio_item_card.dart';
+import 'package:presencekit_mobile/widgets/chat_artifact_widgets.dart';
+
+const id = 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa';
+const file = StudioItem(
+  id: 'item',
+  spaceId: 'space',
+  ref: 'page.html',
+  title: 'page.html',
+  kind: 'file',
+);
+
+class Server extends BackendClient {
+  Server()
+    : super(
+        baseUrl: 'http://localhost:9876',
+        settingsStore: const AppSettingsStore(),
+      );
+  final offsets = <int>[];
+  final paths = <String>[];
+  var revised = false;
+  var text = '<h1>🌙标题</h1>\r\n';
+  Uint8List body = Uint8List(0);
+  @override
+  Future<Map<String, dynamic>> fetchStudioFilePage({
+    required String token,
+    required String spaceId,
+    required String itemId,
+    String? charId,
+    int offset = 0,
+  }) async {
+    expect(spaceId, 'space');
+    expect(itemId, 'item');
+    expect(charId, 'role');
+    expect(token, 'T');
+    offsets.add(offset);
+    return {
+      'content': offset == 0 ? text : '<p>最后一段</p>',
+      'item': {'revision': revised && offset > 0 ? 3 : 2},
+      'truncated': offset == 0,
+    };
+  }
+
+  @override
+  Future<Uint8List> downloadChatArtifact(
+    String path, {
+    required String token,
+    String? sessionId,
+    void Function(int, int?)? onProgress,
+    Duration timeout = const Duration(seconds: 60),
+    int maxBytes = 2 * 1024 * 1024,
+  }) async {
+    paths.add(path);
+    expect(token, 'T');
+    expect(sessionId, 'S');
+    return body;
+  }
+
+  @override
+  Future<StudioSelfItemContent> fetchStudioSelfItem({
+    required String token,
+    required String path,
+    String? charId,
+  }) async => StudioSelfItemContent(
+    path: path,
+    content: 'authorized excerpt',
+    truncated: true,
+  );
+}
+
+class Saver extends ChatArtifactSaver {
+  Uint8List? bytes;
+  @override
+  bool get available => true;
+  @override
+  Future<bool> saveBytes({
+    required String filename,
+    required String mime,
+    required Uint8List bytes,
+  }) async {
+    this.bytes = bytes;
+    return true;
+  }
+}
+
+Widget host(Widget child) => MaterialApp(
+  localizationsDelegates: AppLocalizations.localizationsDelegates,
+  supportedLocales: AppLocalizations.supportedLocales,
+  locale: const Locale('en'),
+  home: Scaffold(body: child),
+);
+StudioController controller(Server s) => StudioController(
+  backend: () => s,
+  charId: () => 'role',
+  token: () => 'T',
+  sessionId: () async => 'S',
+);
+void main() {
+  test(
+    'contract overrides legacy metadata and unknown future descriptors fail closed',
+    () {
+      expect(
+        previewKind({'version': 1, 'kind': 'model'}, 'a.bin', 'text/plain'),
+        PreviewKind.model,
+      );
+      expect(
+        previewKind({'version': 2, 'kind': 'html'}, 'a.html', 'text/html'),
+        PreviewKind.download,
+      );
+      for (final pair in [
+        ('note.md', 'text/plain', PreviewKind.markdown),
+        ('noextension', 'application/markdown', PreviewKind.markdown),
+        ('x', 'application/yaml', PreviewKind.text),
+        ('x', 'application/javascript', PreviewKind.text),
+        ('file.obj', 'model/obj', PreviewKind.download),
+        ('file.log', '', PreviewKind.text),
+        ('file.ini', '', PreviewKind.text),
+        ('file.sh', '', PreviewKind.text),
+        ('sh', '', PreviewKind.download),
+      ]) {
+        expect(previewKind(null, pair.$1, pair.$2), pair.$3);
+      }
+      expect(
+        previewKind(null, 'a.glb', 'application/octet-stream'),
+        PreviewKind.model,
+      );
+    },
+  );
+  test('refuses mixed revisions before exposing multi-page body', () async {
+    final s = Server()..revised = true;
+    await expectLater(
+      controller(s).loadSpaceFile(file),
+      throwsA(isA<BackendException>()),
+    );
+  });
+  testWidgets(
+    'studio file fetches Unicode offsets, displays last section and exports exact CRLF',
+    (t) async {
+      final s = Server(), saver = Saver();
+      await t.pumpWidget(
+        host(
+          StudioItemCard(
+            c: YxPalette.light,
+            controller: controller(s),
+            item: file,
+            saver: saver,
+          ),
+        ),
+      );
+      await t.tap(find.byWidgetPredicate((w) => w is OutlinedButton));
+      await t.pumpAndSettle();
+      expect(s.offsets, [0, s.text.runes.length]);
+      expect(find.textContaining('最后一段'), findsOneWidget);
+      await t.tap(find.byKey(const ValueKey('space-original')));
+      await t.pumpAndSettle();
+      expect(saver.bytes, utf8.encode('${s.text}<p>最后一段</p>'));
+    },
+  );
+  testWidgets(
+    'old self endpoint explicitly labels partial authorized text and cannot export it as original',
+    (t) async {
+      final s = Server();
+      await t.pumpWidget(
+        host(
+          StudioItemCard(
+            c: YxPalette.light,
+            controller: controller(s),
+            item: const StudioItem(
+              id: 's',
+              title: 's.md',
+              kind: 'self_ref',
+              ref: 's.md',
+            ),
+          ),
+        ),
+      );
+      await t.tap(find.byWidgetPredicate((w) => w is OutlinedButton));
+      await t.pumpAndSettle();
+      expect(find.byKey(const ValueKey('preview-excerpt')), findsOneWidget);
+      expect(find.byKey(const ValueKey('space-original')), findsNothing);
+    },
+  );
+  const html =
+      '<canvas></canvas><script type="module">/* fixture only */</script><p>Tail marker</p>';
+  for (final studio in [false, true]) {
+    testWidgets(
+      'interactive HTML keeps source + tail, never executes in ${studio ? 'studio' : 'chat'}',
+      (t) async {
+        final s = Server()..body = utf8.encode(html);
+        final c = controller(s);
+        c.library = [
+          const StudioItem(
+            id: id,
+            title: 'scene.html',
+            ref: id,
+            kind: 'artifact_ref',
+            data: {'mime': 'text/html', 'previewable': true},
+          ),
+        ];
+        final a = ChatArtifact.tryParse({
+          'id': id,
+          'filename': 'scene.html',
+          'mime': 'text/html',
+          'preview_v1': {'version': 1, 'kind': 'html'},
+        })!;
+        await t.pumpWidget(
+          host(
+            studio
+                ? StudioItemCard(
+                    c: YxPalette.light,
+                    controller: c,
+                    item: const StudioItem(
+                      id: 'ref',
+                      title: 'ref',
+                      kind: 'artifact_ref',
+                      ref: id,
+                    ),
+                  )
+                : ArtifactMessage(
+                    c: YxPalette.light,
+                    artifacts: [a],
+                    fetch: (a, {onProgress}) async => s.body,
+                  ),
+          ),
+        );
+        await t.pumpAndSettle();
+        await t.tap(
+          studio
+              ? find.byWidgetPredicate((w) => w is OutlinedButton)
+              : find.byKey(const ValueKey('artifact-preview')),
+        );
+        await t.pumpAndSettle();
+        expect(find.textContaining('scripts do not run'), findsOneWidget);
+        expect(find.text(html), findsOneWidget);
+        if (studio) expect(s.paths, ['/chat/artifacts/$id']);
+      },
+    );
+  }
+  testWidgets(
+    'opaque Studio file can be exported byte-exact from authorized original, not HTML preview',
+    (t) async {
+      final server = Server()
+        ..body = Uint8List.fromList([103, 108, 84, 70, 0, 255, 13, 10]);
+      final saver = Saver();
+      await t.pumpWidget(
+        host(
+          StudioItemCard(
+            c: YxPalette.light,
+            controller: controller(server),
+            saver: saver,
+            item: const StudioItem(
+              id: 'ref',
+              title: 'model.glb',
+              ref: id,
+              kind: 'artifact_ref',
+            ),
+          ),
+        ),
+      );
+      await t.tap(find.byWidgetPredicate((w) => w is OutlinedButton));
+      await t.pumpAndSettle();
+      expect(find.textContaining('No built-in preview'), findsOneWidget);
+      await t.tap(find.text('Save original'));
+      await t.pumpAndSettle();
+      expect(saver.bytes, server.body);
+      expect(server.paths, ['/chat/artifacts/$id']);
+    },
+  );
+}

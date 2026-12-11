@@ -36,6 +36,18 @@ class _FakeSaver extends ChatArtifactSaver {
   Uint8List? savedBytes;
 
   @override
+  Future<bool> saveBytes({
+    required String filename,
+    required String mime,
+    required Uint8List bytes,
+  }) async {
+    savedName = filename;
+    savedBytes = bytes;
+    if (mime.startsWith('text/')) savedText = utf8.decode(bytes);
+    return result;
+  }
+
+  @override
   Future<bool> saveImage({
     required String filename,
     required String mime,
@@ -93,6 +105,17 @@ void main() {
         expect(result, false);
         expect(call!.method, 'saveChatImage');
         expect((call!.arguments as Map)['bytes'], bytes);
+        final raw = Uint8List.fromList([0, 255, 13, 10]);
+        expect(
+          await const ChatArtifactSaver().saveBytes(
+            filename: 'unknown.bin',
+            mime: 'application/octet-stream',
+            bytes: raw,
+          ),
+          false,
+        );
+        expect(call!.method, 'exportArtifactBytes');
+        expect((call!.arguments as Map)['bytes'], raw);
       } finally {
         messenger.setMockMethodCallHandler(
           PlatformSettingsChannel.channel,
@@ -174,54 +197,53 @@ void main() {
     },
   );
 
-  testWidgets(
-    'generated image is displayed bare and enlarged, no card chrome',
-    (tester) async {
-      final bytes = base64Decode(
-        'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=',
-      );
-      final a = ChatArtifact.tryParse({
-        ..._payload(),
-        'kind': 'image',
-        'mime': 'image/png',
-        'filename': 'generated.png',
-      })!;
-      expect(ChatArtifact.tryParse(a.toJson())!.kind, 'image');
-      final saver = _FakeSaver(true);
-      await tester.pumpWidget(
-        _host(
-          ArtifactCard(
-            c: YxPalette.light,
-            artifact: a,
-            saver: saver,
-            fetch: (a, {onProgress}) async => bytes,
-          ),
+  testWidgets('generated image is displayed bare and enlarged, no card chrome', (
+    tester,
+  ) async {
+    final bytes = base64Decode(
+      'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=',
+    );
+    final a = ChatArtifact.tryParse({
+      ..._payload(),
+      'kind': 'image',
+      'mime': 'image/png',
+      'filename': 'generated.png',
+    })!;
+    expect(ChatArtifact.tryParse(a.toJson())!.kind, 'image');
+    final saver = _FakeSaver(true);
+    await tester.pumpWidget(
+      _host(
+        ArtifactCard(
+          c: YxPalette.light,
+          artifact: a,
+          saver: saver,
+          fetch: (a, {onProgress}) async => bytes,
         ),
+      ),
+    );
+    await tester.runAsync(() async {
+      await precacheImage(
+        MemoryImage(bytes),
+        tester.element(find.byType(ArtifactCard)),
       );
-      await tester.runAsync(() async {
-        await precacheImage(
-          MemoryImage(bytes),
-          tester.element(find.byType(ArtifactCard)),
-        );
-      });
-      await tester.pumpAndSettle();
-      // New spec: the image stands on its own — no filename, no size,
-      // no preview/download buttons around it, and no file bar either:
-      // bars are for files, images stay bare.
-      expect(find.byType(ChatImage), findsOneWidget);
-      expect(find.byType(WujianFileBar), findsNothing);
-      expect(find.text('generated.png'), findsNothing);
-      expect(find.textContaining('2.0 KB'), findsNothing);
-      expect(find.byKey(const ValueKey('artifact-preview')), findsNothing);
-      expect(find.byKey(const ValueKey('artifact-download')), findsNothing);
-      await tester.tap(find.byType(ChatImage));
-      await tester.pumpAndSettle();
-      expect(find.byType(InteractiveViewer), findsOneWidget);
-      await tester.tap(find.byIcon(Icons.close));
-      await tester.pumpAndSettle();
-      expect(tester.takeException(), isNull);
-    },
-  );
+    });
+    await tester.pumpAndSettle();
+    // New spec: the image stands on its own — no filename, no size,
+    // no preview/download buttons around it, and no file bar either:
+    // bars are for files, images stay bare.
+    expect(find.byType(ChatImage), findsOneWidget);
+    expect(find.byType(WujianFileBar), findsNothing);
+    expect(find.text('generated.png'), findsNothing);
+    expect(find.textContaining('2.0 KB'), findsNothing);
+    expect(find.byKey(const ValueKey('artifact-preview')), findsNothing);
+    expect(find.byKey(const ValueKey('artifact-download')), findsNothing);
+    await tester.tap(find.byType(ChatImage));
+    await tester.pumpAndSettle();
+    expect(find.byType(InteractiveViewer), findsOneWidget);
+    await tester.tap(find.byIcon(Icons.close));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+  });
 
   testWidgets('image fetch failure shows the error and can retry', (
     tester,
@@ -309,6 +331,8 @@ void main() {
   testWidgets('pdf artifact is a tappable file bar without meta', (
     tester,
   ) async {
+    final saver = _FakeSaver(true);
+    final original = Uint8List.fromList([37, 80, 68, 70, 0, 255, 13, 10]);
     final artifact = ChatArtifact.parseList([
       {
         ..._payload(preview: false),
@@ -322,26 +346,24 @@ void main() {
         ArtifactMessage(
           c: YxPalette.light,
           artifacts: [artifact],
-          saver: _FakeSaver(true),
-          fetch: (a, {onProgress}) async => Uint8List(0),
+          saver: saver,
+          fetch: (a, {onProgress}) async => original,
         ),
       ),
     );
     await tester.pumpAndSettle();
     // New spec: the bar's left slot is the pooled mark, not a type
     // icon; the filename alone carries the file's identity.
-    expect(find.text('今晚行程单.pdf'), findsOneWidget);
+    expect(find.textContaining('今晚行程单.pdf'), findsOneWidget);
     expect(find.byType(WujianFileBar), findsOneWidget);
     expect(find.byType(WujianFileMark), findsOneWidget);
     expect(find.byIcon(Icons.picture_as_pdf_outlined), findsNothing);
     expect(find.textContaining('KB'), findsNothing);
     expect(find.textContaining('application/pdf'), findsNothing);
     expect(find.byKey(const ValueKey('artifact-preview')), findsNothing);
-    // Tapping the row runs the existing download action, which reports
-    // that PDFs cannot be saved in-app yet.
     await tester.tap(find.byKey(const ValueKey('artifact-download')));
     await tester.pumpAndSettle();
-    expect(find.text('此类型暂不支持保存到手机'), findsOneWidget);
+    expect(saver.savedBytes, original);
   });
 
   testWidgets('download failure (expired) surfaces a message', (tester) async {
@@ -447,9 +469,6 @@ void main() {
         .seed;
     expect(first, artifact.id);
     expect(second, first);
-    expect(
-      wujianFileMarkGlyphFor(first),
-      wujianFileMarkGlyphFor(second),
-    );
+    expect(wujianFileMarkGlyphFor(first), wujianFileMarkGlyphFor(second));
   });
 }

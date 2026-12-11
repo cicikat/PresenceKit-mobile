@@ -79,6 +79,7 @@ class StudioSelfItemContent {
     required this.path,
     required this.content,
     this.truncated = false,
+    this.nextOffset,
     this.size = 0,
     this.revision = 0,
   });
@@ -86,19 +87,20 @@ class StudioSelfItemContent {
   final String path;
   final String content;
   final bool truncated;
+  final int? nextOffset;
   final int size;
   final int revision;
 
-  factory StudioSelfItemContent.fromJson(Map<String, dynamic> json) =>
-      StudioSelfItemContent(
-        path: (json['path'] ?? '').toString(),
-        content: (json['content'] ?? '').toString(),
-        truncated: json['truncated'] == true,
-        size: json['size'] is num ? (json['size'] as num).toInt() : 0,
-        revision: json['revision'] is num
-            ? (json['revision'] as num).toInt()
-            : 0,
-      );
+  factory StudioSelfItemContent.fromJson(
+    Map<String, dynamic> json,
+  ) => StudioSelfItemContent(
+    path: (json['path'] ?? '').toString(),
+    content: (json['content'] ?? '').toString(),
+    truncated: json['truncated'] == true,
+    nextOffset: json['next_offset'] is int ? json['next_offset'] as int : null,
+    size: json['size'] is num ? (json['size'] as num).toInt() : 0,
+    revision: json['revision'] is num ? (json['revision'] as num).toInt() : 0,
+  );
 }
 
 class StudioItem {
@@ -144,7 +146,10 @@ class StudioItem {
       if (!ChatArtifact.idPattern.hasMatch(artifactId)) return null;
       return ChatArtifact(
         id: artifactId,
-        filename: title.isNotEmpty ? title : artifactId,
+        filename:
+            data['filename']?.toString() ??
+            (title.isNotEmpty ? title : artifactId),
+        previewV1: data['preview_v1'],
         mime: (data['mime'] ?? 'application/octet-stream').toString(),
         size: data['size'] is num ? (data['size'] as num).toInt() : 0,
         previewable: data['previewable'] == true,
@@ -173,7 +178,9 @@ class StudioItem {
       if (entry is! Map) return null;
       final text = entry['text'];
       if (text is! String) return null;
-      entries.add(StudioChecklistEntry(text: text, done: entry['done'] == true));
+      entries.add(
+        StudioChecklistEntry(text: text, done: entry['done'] == true),
+      );
     }
     return entries;
   }
@@ -202,9 +209,7 @@ class StudioItem {
       }
       return null;
     }
-    if (value is List &&
-        value.isNotEmpty &&
-        value.every((row) => row is Map)) {
+    if (value is List && value.isNotEmpty && value.every((row) => row is Map)) {
       final records = value.cast<Map>();
       final columns = <String>[];
       for (final rec in records) {
@@ -269,7 +274,9 @@ class StudioItem {
     final data = rawData is Map
         ? Map<String, dynamic>.from(rawData)
         : const <String, dynamic>{};
-    final explicitTitle = (json['title'] ?? json['name'] ?? '').toString().trim();
+    final explicitTitle = (json['title'] ?? json['name'] ?? '')
+        .toString()
+        .trim();
     final title = _fallbackTitle(
       explicitTitle: explicitTitle,
       kind: kind,
@@ -305,6 +312,8 @@ class StudioItem {
             kind: 'artifact_ref',
             ref: id,
             data: {
+              'preview_v1': map['preview_v1'],
+              'filename': filename,
               'mime': (map['mime'] ?? 'application/octet-stream').toString(),
               'size': map['size'] is num ? (map['size'] as num).toInt() : 0,
               'previewable': map['previewable'] == true,
@@ -345,7 +354,9 @@ class StudioItem {
         items.addAll(
           legacy
               .whereType<Map>()
-              .map((item) => StudioItem.fromJson(Map<String, dynamic>.from(item)))
+              .map(
+                (item) => StudioItem.fromJson(Map<String, dynamic>.from(item)),
+              )
               .whereType<StudioItem>(),
         );
       }

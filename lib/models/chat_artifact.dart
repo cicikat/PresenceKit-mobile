@@ -1,3 +1,5 @@
+import 'artifact_preview.dart';
+
 /// 角色发送的文件元数据，字段与后端 `chat_artifacts.public_payload` 一致，
 /// 解析规则对齐桌面端 `normalizeChatArtifacts`。只保存元数据，不含文件内容。
 class ChatArtifact {
@@ -8,6 +10,7 @@ class ChatArtifact {
     required this.size,
     this.previewable = false,
     this.kind,
+    this.previewV1,
     this.downloadUrl,
     this.previewUrl,
   });
@@ -22,13 +25,14 @@ class ChatArtifact {
   final int size;
   final bool previewable;
   final String? kind;
-  bool get isImage =>
-      kind == 'image' ||
-      const [
-        'image/png',
-        'image/jpeg',
-        'image/webp',
-      ].contains(mime.split(';').first);
+  final Object? previewV1;
+  PreviewKind get displayKind => previewKind(
+    previewV1,
+    filename,
+    kind == 'image' && previewV1 == null ? 'image/png' : mime,
+  );
+  bool get isImage => displayKind == PreviewKind.image;
+  int get fetchLimit => isTextLike ? 2 * 1024 * 1024 : 25 * 1024 * 1024;
   final String? downloadUrl;
   final String? previewUrl;
 
@@ -52,6 +56,7 @@ class ChatArtifact {
       mime: mime,
       size: size < 0 ? 0 : size,
       previewable: raw['previewable'] == true,
+      previewV1: raw['preview_v1'],
       kind: raw['kind'] == 'image' ? 'image' : null,
       downloadUrl: raw['download_url'] is String
           ? raw['download_url'] as String
@@ -80,6 +85,7 @@ class ChatArtifact {
     'mime': mime,
     'size': size,
     'previewable': previewable,
+    if (previewV1 != null) 'preview_v1': previewV1,
     if (kind != null) 'kind': kind,
     if (downloadUrl != null) 'download_url': downloadUrl,
     if (previewUrl != null) 'preview_url': previewUrl,
@@ -89,10 +95,5 @@ class ChatArtifact {
   String get downloadPath => '/chat/artifacts/$id';
   String get previewPath => '/chat/artifacts/$id/preview';
 
-  bool get isTextLike {
-    final m = mime.toLowerCase();
-    return m.startsWith('text/') ||
-        m.startsWith('application/json') ||
-        m.startsWith('application/xml');
-  }
+  bool get isTextLike => textPreview(displayKind);
 }

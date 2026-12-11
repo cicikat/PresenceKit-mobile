@@ -81,31 +81,138 @@ class StudioController extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<List<StudioItem>?> loadSpaceItems(String spaceId) => backend()
-      .fetchStudioItems(
+  Future<List<StudioItem>?> loadSpaceItems(String spaceId) =>
+      backend().fetchStudioItems(
         token: token(),
         spaceId: spaceId,
         charId: charId?.call(),
       );
 
-  Future<StudioSelfItemContent> loadSelfItem(String path) => backend()
-      .fetchStudioSelfItem(
-        token: token(),
+  Future<StudioSelfItemContent> loadSelfItem(String path) async {
+    final gen = _generation, owner = charId?.call(), access = token();
+    var page = await backend().fetchStudioSelfItem(
+      token: access,
+      charId: owner,
+      path: path,
+    );
+    final rev = page.revision, buf = StringBuffer();
+    int offset = 0;
+    for (int i = 0; ; i++) {
+      if (gen != _generation ||
+          _disposed ||
+          owner != charId?.call() ||
+          access != token() ||
+          rev != page.revision)
+        throw const BackendException('文件或会话已改变');
+      buf.write(page.content);
+      final next = page.nextOffset;
+      if (!page.truncated ||
+          next == null ||
+          i >= 63 ||
+          buf.length >= 1024 * 1024)
+        return StudioSelfItemContent(
+          path: path,
+          content: buf.toString(),
+          truncated: page.truncated,
+          revision: rev,
+        );
+      if (next <= offset || next != offset + page.content.runes.length)
+        throw const BackendException('文件分页不一致');
+      offset = next;
+      page = await backend().fetchStudioSelfPage(
+        token: access,
+        charId: owner,
         path: path,
-        charId: charId?.call(),
+        offset: offset,
       );
+    }
+  }
+
+  ChatArtifact? resolveArtifact(StudioItem item) {
+    final a = item.toArtifact();
+    if (a == null ||
+        item.kind != 'artifact_ref' ||
+        (item.data['preview_v1'] != null && item.data['filename'] != null))
+      return a;
+    // Old servers may supply a bare reference in a space. Use canonical scoped library metadata when available.
+    for (final record in library ?? const <StudioItem>[]) {
+      if (record.kind == 'artifact_ref' && record.ref == a.id)
+        return record.toArtifact() ?? a;
+    }
+    return a;
+  }
+
+  Future<StudioSelfItemContent> loadSpaceFile(StudioItem item) async {
+    final gen = _generation, owner = charId?.call(), access = token();
+    final buf = StringBuffer();
+    int offset = 0;
+    int? revision;
+    for (int page = 0; page < 64; page++) {
+      final r = await backend().fetchStudioFilePage(
+        token: access,
+        charId: owner,
+        spaceId: item.spaceId,
+        itemId: item.id,
+        offset: offset,
+      );
+      if (gen != _generation ||
+          _disposed ||
+          charId?.call() != owner ||
+          token() != access)
+        throw const BackendException('会话已改变');
+      final ri = r['item'];
+      if (ri is Map && ri['revision'] is int) {
+        final rev = ri['revision'] as int;
+        if (revision != null && revision != rev)
+          throw const BackendException('文件已更新，请重新打开');
+        revision = rev;
+      }
+      final chunk = r['content'];
+      if (chunk is! String) throw const BackendException('文件正文不可用');
+      buf.write(chunk);
+      final end = r['truncated'] != true;
+      if (end && r['chars'] is int && r['chars'] != offset + chunk.runes.length)
+        throw const BackendException('文件不完整');
+      if (end || buf.length >= 1024 * 1024 || page == 63)
+        return StudioSelfItemContent(
+          path: item.ref,
+          content: buf.toString(),
+          truncated: !end,
+        );
+      final next = r['next_offset'];
+      final advance = chunk.runes.length;
+      if (advance == 0 || (next != null && next != offset + advance))
+        throw const BackendException('文件分页不一致');
+      offset += advance;
+    }
+    throw const BackendException('文件读取失败');
+  }
 
   Future<Uint8List> fetchArtifactBytes(
     ChatArtifact artifact, {
     bool preview = false,
   }) async {
+    if (artifact.size > artifact.fetchLimit)
+      throw const BackendException('文件超过手机读取上限');
+    final gen = _generation, owner = charId?.call(), access = token();
+    void verify() {
+      if (_disposed ||
+          gen != _generation ||
+          owner != charId?.call() ||
+          access != token())
+        throw const BackendException('会话已改变');
+    }
+
     final scoped = await sessionId?.call();
-    return backend().downloadChatArtifact(
+    verify();
+    final bytes = await backend().downloadChatArtifact(
       preview ? artifact.previewPath : artifact.downloadPath,
-      token: token(),
+      token: access,
       sessionId: scoped,
-      maxBytes: artifact.isImage ? 25 * 1024 * 1024 : 2 * 1024 * 1024,
+      maxBytes: artifact.fetchLimit,
     );
+    verify();
+    return bytes;
   }
 
   Future<DiaryDetail?> openDiary(String date) async {

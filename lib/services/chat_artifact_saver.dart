@@ -30,6 +30,25 @@ class ChatArtifactSaver {
     }
   }
 
+  Future<bool> saveBytes({
+    required String filename,
+    required String mime,
+    required Uint8List bytes,
+  }) async {
+    if (!available || bytes.length > 25 * 1024 * 1024) return false;
+    try {
+      return await PlatformSettingsChannel.channel.invokeMethod<bool>(
+            'exportArtifactBytes',
+            {'name': filename, 'mime': mime.split(';').first, 'bytes': bytes},
+          ) ??
+          false;
+    } on PlatformException {
+      return false;
+    } on MissingPluginException {
+      return false;
+    }
+  }
+
   Future<bool> saveImage({
     required String filename,
     required String mime,

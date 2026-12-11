@@ -102,6 +102,8 @@ class ChatMedia {
     ChatArtifact artifact, {
     void Function(int received, int? total)? onProgress,
   }) async {
+    if (artifact.size > artifact.fetchLimit)
+      throw const BackendException('文件超过手机读取上限');
     final token = runtime.accessToken;
     if (token == null) throw const BackendException('尚未连接后端');
     final scope = internalCaptureScope(runtime.session.generation);
@@ -110,7 +112,7 @@ class ChatMedia {
       generation: scope.generation,
       call: (grant) => runtime.backend().downloadChatArtifact(
         artifact.downloadPath,
-        maxBytes: artifact.isImage ? 25 * 1024 * 1024 : 2 * 1024 * 1024,
+        maxBytes: artifact.fetchLimit,
         token: token,
         sessionId: grant.sessionId,
         onProgress: onProgress,
