@@ -500,13 +500,6 @@ class _CompanionAppState extends State<CompanionApp>
 
   @override
   Future<void> wakeFromDream() => _sessionActions.wakeFromDream();
-  Future<void> _exitDreamAndRoute(
-    AppRoute route, {
-    bool callBackendExit = true,
-  }) => _sessionActions.exitDreamAndRoute(
-    route,
-    callBackendExit: callBackendExit,
-  );
   @override
   Future<void> loadPromptAssets() => _sessionActions.loadPromptAssets();
   @override
@@ -537,7 +530,9 @@ class _CompanionAppState extends State<CompanionApp>
       _scaffoldKey.currentState?.closeDrawer();
       if (_dreamController.entering || _dreamController.transitioning) return;
       if (!_dreamController.hasSession) {
-        unawaited(_exitDreamAndRoute(route, callBackendExit: false));
+        unawaited(
+          _sessionActions.exitDreamAndRoute(route, callBackendExit: false),
+        );
       } else {
         unawaited(_sessionActions.wakeFromDream(destination: route));
       }
