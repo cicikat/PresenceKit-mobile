@@ -346,6 +346,57 @@ void main() {
     },
   );
 
+  for (final route in ['chat', 'studio']) {
+    testWidgets('320px dark long HTML scrolls to the end and closes: $route', (
+      t,
+    ) async {
+      await t.binding.setSurfaceSize(const Size(320, 568));
+      addTearDown(() => t.binding.setSurfaceSize(null));
+      final html =
+          '<style>body{color:white;background:#131620}</style>'
+          '${'<p>A long paragraph with a line break.<br>第二行。</p>' * 30}'
+          '<p>END-OF-DOCUMENT</p>';
+      final server = Server()..text = html;
+      final c = controller(server);
+      addTearDown(c.dispose);
+      final artifact = ChatArtifact.tryParse({
+        'id': id,
+        'filename': 'very-long-name-for-this-narrow-phone.html',
+        'mime': 'text/html',
+      })!;
+      await t.pumpWidget(
+        host(
+          route == 'chat'
+              ? ArtifactMessage(
+                  c: YxPalette.dark,
+                  artifacts: [artifact],
+                  fetch: (a, {onProgress}) async => utf8.encode(html),
+                )
+              : StudioItemCard(c: YxPalette.dark, controller: c, item: file),
+        ),
+      );
+      await t.pumpAndSettle();
+      await t.tap(
+        route == 'chat'
+            ? find.byKey(const ValueKey('artifact-preview'))
+            : find.byWidgetPredicate((w) => w is OutlinedButton),
+      );
+      await t.pumpAndSettle();
+      final scroll = find.byKey(const ValueKey('file-preview-scroll'));
+      final last = find.text('END-OF-DOCUMENT');
+      expect(t.getTopLeft(last).dy, greaterThan(t.getBottomLeft(scroll).dy));
+      for (var i = 0; i < 18 && last.hitTestable().evaluate().isEmpty; i++) {
+        await t.drag(scroll, const Offset(0, -330));
+        await t.pumpAndSettle();
+      }
+      expect(last.hitTestable(), findsOneWidget);
+      await t.tap(find.byKey(const ValueKey('file-preview-close')));
+      await t.pumpAndSettle();
+      expect(find.byType(FilePreviewPanel), findsNothing);
+      expect(t.takeException(), isNull);
+    });
+  }
+
   const authored = '''
     <style>:root{--ink:#ffda91} body{background:#111628;color:#e1ebff}
     .letter{padding:14px;border-radius:13px;border:1px solid #677ab3}

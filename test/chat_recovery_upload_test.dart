@@ -1,6 +1,9 @@
 import 'dart:async';
 import 'dart:convert';
+import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:presencekit_mobile/l10n/l10n.dart';
+import 'package:presencekit_mobile/widgets/chat_delivery_details.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:presencekit_mobile/controllers/chat_controller.dart';
 import 'package:presencekit_mobile/models/app_models.dart';
@@ -297,6 +300,70 @@ void main() {
       await Future<void>.delayed(Duration.zero);
     }
   }
+
+  testWidgets('first chat reports missing owner without dispatch or replay', (
+    tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(320, 568));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    controller.dispose();
+    controller = ChatController(
+      backend: () => backend,
+      token: () => 'test-token',
+      settings: SettingsStore(settings),
+      relay: RelayStatusService(settings),
+      deliveryOrigin: () => 'http://127.0.0.1:8080',
+      deliveryOwner: () => 'owner',
+      deliveryCharId: () => character,
+      resolvePresenceSession:
+          ({required String charId, bool force = false}) async => null,
+      presenceBindError: () => 'owner_scope_unavailable',
+    );
+    backend.offline = false;
+    await controller.start();
+    await controller.send('你好');
+    await tester.pump();
+    controller.pausePolling();
+    expect(backend.chats, 0);
+    expect(controller.pendingOutgoing, hasLength(1));
+    expect(controller.pendingOutgoing.single.state, OutboxState.retryableFailed);
+    expect(controller.backendError, 'owner_scope_unavailable');
+    for (final lang in ['zh', 'en']) {
+      await tester.pumpWidget(
+        MaterialApp(
+          locale: Locale(lang),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: Scaffold(
+            body: ChatConnectionBanner(
+              c: YxPalette.dark,
+              controller: controller,
+              onDetails: () {},
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final l = tester.element(find.byType(ChatConnectionBanner)).l10n;
+      expect(find.text(l.chatConnectionBannerOffline), findsNothing);
+      final message = localizeSessionScopeError(l, 'owner_scope_unavailable');
+      expect(message, contains(lang == 'zh' ? '管理员' : 'admin'));
+      expect(find.text(message), findsOneWidget);
+      final details = showChatDeliveryDetails(
+        tester.element(find.byType(ChatConnectionBanner)),
+        controller,
+      );
+      await tester.pumpAndSettle();
+      expect(find.text(message), findsNWidgets(2));
+      expect(find.text(l.chatConnectionUnstable), findsNothing);
+      Navigator.pop(tester.element(find.byType(BottomSheet)));
+      await tester.pumpAndSettle();
+      await details;
+      expect(tester.takeException(), isNull);
+    }
+    expect(backend.chats, 0);
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
 
   testWidgets('69: ready sends need no scheduling timer within 10ms', (
     tester,

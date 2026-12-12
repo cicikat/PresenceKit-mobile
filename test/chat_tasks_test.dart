@@ -600,6 +600,8 @@ void main() {
     'single task card: offline is read-only, only confirmed failure is red',
     (tester) async {
       final store = _Settings();
+      await tester.binding.setSurfaceSize(const Size(320, 568));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
       final backend = _UiBackend('http://127.0.0.1:12345', store);
       final controller = _Binding(backend, store).controller();
       addTearDown(controller.dispose);

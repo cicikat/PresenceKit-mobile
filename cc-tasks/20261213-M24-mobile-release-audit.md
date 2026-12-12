@@ -15,3 +15,11 @@
 4. P1 新用户：会话缺少 owner 的服务端明确错误，检查首发前是否被错误引导为离线及角色页露出内部码；区分角色撤销与网络故障，验证不会把原消息偷偷改投。只改经证实的手机显示/交互，不在客户端伪造开场或创建身份。
 5. P1/P2 回归：弱网、过期/重试、任务卡单例和回执；ChatScene 单等待，窄屏/暗色/长文滚动，聊天与创作空间的静态 HTML；系统通知授权返回、停用和历史偏好、托管断开/回源与使用授权撤销。先跑现有入口再补缺口。静态 HTML 不支持脚本、WebView 或 Three.js。
 6. 离线 Flutter pub get、gen-l10n、定向红/绿、全量 test 及 analyze；Android DevDebug Robolectric 合成断线、权限与服务生命周期，记录实跑项、跳过项及环境限制。提交按红测与施工分段；本地打 git bundle 并 verify。真机、华为保活、后台网络实效、真实模型与生产凭据另列未验。
+
+## 红测证据（基线 da9800b，未改产品代码）
+
+- Robolectric API 28，MobileLifecycleRegressionTest：6/6 红。点系统“停止”到框架销毁前的模拟窗口，捕获 [started, tick, tick]；关通知后触发解锁事件捕获 [started, tick]。证明会再发采样信号，不能据此推断发生真实采集或上传。
+- 已迁移并保留消息球偏好，在关闭主频道、移除登录凭据两种情况下，Sticky 重建均返回 START_STICKY，而非 START_NOT_STICKY。
+- 连接中断且已跨过 60 秒阈值，Robolectric 闹钟仍延迟 900000 ms；另一个用例中，pauseConsumer 取消后迟到的回源回调重新排了闹钟。
+- Flutter 中模拟会话绑定返回 owner_scope_unavailable，首发已入待处理、实际 /mobile/chat 调用 0 次，界面仍给出“当前连不上服务器”。本机后端 core/session_scope.py::_owner_id 确认该码对应未配置 owner；修复应只呈现可行动信息，无需改变授权或重试。
+- 原样通过：320×568 暗色下聊天和创作空间长 HTML 实际拖动到底并关闭，320px ChatScene 的查询离线→确证失败单卡显示。
