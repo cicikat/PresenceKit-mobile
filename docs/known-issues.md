@@ -23,7 +23,7 @@
 
 ## observe（实现完成，待真机/真实环境验收）
 
-- **消息通知设备验收**：设置统一入口、权限拒绝与保存失败已有 Flutter 回归；当前 ADB 无设备，真实 FCM/中继、熄屏/OEM 省电、通知点击角色定位仍待设备验收。没有中继时沿现有定期 poll，不承诺即时到达。
+- **通知栏真机边界**：Android 14+ 可手动划掉常驻条，开关反映授权及服务运行状态，不检测是否被划掉。熄屏送达、OEM 省电限制、跨网络恢复、真实中继与通知点击回聊天未真机复验。没有中继时仅定期检查，不保证即时到达。
 
 - **T4 Session Scope 真机验收**：Session 失效停止重绑重发与转写 grant 接入已完成本地合同/回归检查；真实手机对话、录音、角色/连接变化、前后台、Session 过期、后端重启、断网恢复、不重绑不重放、迟到响应隔离、owner 共享 poll/ACK 的真机证据均 NOT RUN，未发布 APK。后端强制 Session 后必须配套已迁移客户端，最终三仓 matrix 仍未验证。
 - **330 自动记账真机链路**：本地原生/真实 HTTP 后端持久化与 Flutter 确认页已完成，同签名覆盖安装已验；财务通知读取尚未授权，Android 14 真实支付通知、ROM 限制、授权往返、后台/杀进程/重启、已安装 Flutter 全链路和真实角色查询仍 NOT RUN。见 [auto-bookkeeping.md](mobile/auto-bookkeeping.md)。
@@ -31,7 +31,7 @@
 - **工单 308 真机投递验收**：待连接设备运行五连发、断网及 Wi-Fi/移动网络/VPN 切换、后台唤醒、杀进程和附件混发；需记录原 request_id 对账、状态转换、通知 inbox 与发件队列独立性。测试用例使用合成连接和数据。
 - **冷启动旧 unknown 闪现（工单 59）**：已用历史 gate 阻塞复现并修复本机 unknown 恢复投影，build83 两轮冷启动连续 10/8 帧未再捕获旧气泡；完整 OEM/弱网矩阵仍 observe。
 - **旧 user-only 历史兼容边界（工单 58）**：手机只在历史投影隐藏无关联键、无回复且含 writer 尾注的旧 user-only 块；8 条线上样本的逐页验收与 OEM 生命周期仍未完成。
-- **设备重启后后台通道不自恢复**：无 `RECEIVE_BOOT_COMPLETED` receiver，重启后 relay 服务与 AlarmManager 补偿全部消失，直到用户手动打开 App。自用阶段接受，能力页能看见失活（最近中继心跳/最近周期补偿）；根治需另开 boot receiver 工单。
+- **设备重启后的通知栏**：尚未实现通知栏开机恢复，重启或强行停止后需重新打开应用。
 - **本机 Flutter tester 回环故障（环境）**：本机多次运行 `flutter test` 时 tester 在断言前报 `HttpException: Connection closed before full header was received`（目标为随机 127.0.0.1 端口）；`flutter analyze` 与 Debug APK 构建可正常完成。新增 widget test 可静态编译，但无法在本机实际执行断言。建议排查本机回环连接、防火墙、安全软件与 Flutter SDK tester 进程；修复后重跑完整测试。此条为开发机环境问题，不是产品缺陷。
 - **Dream/STT/屏幕观察等真机矩阵**：Dream 真机 GPU/软键盘/相册/OEM/重启与功耗未验收（Shader 降级保留静态配色）；录音转写语调凭据请求层验证通过，实际麦克风与 STT 联调未验收（新 STT 默认关闭，配置在后端管理面）；按需截图的真实双设备、锁屏、OEM 后台及 VLM/消息联合验收未完成。
 

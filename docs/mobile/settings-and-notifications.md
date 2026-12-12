@@ -2,32 +2,27 @@
 
 ## 最短开启路径
 
-先在设置中填好后端节点与访问凭据，再展开「消息通知」，打开开关并允许 Android 的消息通知。
-普通通知不需要悬浮窗、无障碍或设备管理员权限。Android 若单独关闭了「消息通知」渠道，需在系统设置中重新允许。
+**登录 → 允许通知 → 通知栏已开**。新安装登录后，只需同意 Android 的通知授权。如果系统已授权，不必重复确认。打开「设置」即可查看「通知栏」，不必展开其他模块。常驻条显示当前角色的名称、已有头像与状态，点按回到聊天，不展示正文。
 
-默认开启方式使用已有兼容接收：应用打开时由前台收件，离开应用后由原生服务接收。
-没有中继时也会定期检查后端队列，可能有延迟；设备省电、系统后台限制和重启会影响可达性。
-常驻服务通知用于后台接收，不代表收到了一条新消息。
+关掉「通知栏」会同时停止常驻条、后台收信、可选悬浮球和气泡，不影响在应用里看消息。拒绝授权、停用通知渠道、未登录或服务未运行时，主开关显示未生效；点它可以进入相应系统设置、登录或重试。也可以点「取消开启」撤回尚未生效的选择。不需要悬浮窗、无障碍、设备管理员或 ADB。
 
-「高级：接收方式」保留可选中继与系统推送：
+升级时，旧系统推送或兼容接收任一已启用才保留开启选择；旧用户两者都关闭或无记录不自动开启。保存失败后回读，读不到就显示未知。能力检查只读展示已保存的选择、服务状态与收信方式；前台显示正在使用的应用内接收和离开后的预选路径，不把已有配置说成正在连接。
 
-| 方式 | 前提 | 行为 |
-|---|---|---|
-| 前台收件 | 后端、凭据和当前角色会话 | 应用内收消息，不依赖中继/FCM/悬浮窗 |
-| 兼容接收，无中继 | 通知选择开启、后端与凭据、允许后台运行 | 后台定期 poll；不承诺即时送达 |
-| 兼容接收，中继 | 上述条件，加合法 ntfy 地址、topic/必要凭据 | SSE 信号唤醒拉取；断线保留补偿轮询 |
-| 系统推送 FCM | 安装包 Firebase 配置、Google Play 服务、后端推送配置与设备注册、系统通知权限 | 后台信号触发拉取；状态在高级项展示 |
-| 悬浮窗 | 单独的系统悬浮权限 | 可选的本机显示/设备动作，与普通消息通知授权分开 |
+## 内部实现（无需手动选择）
 
-FCM 与兼容接收由现有 native 设置互斥。统一开关显示两者任一被选中；关闭会关闭两者。
-再次开启默认选兼容接收，高级项可切换 FCM。设置页不把“已选择”当成“连接成功”：权限未开、凭据缺失、
-FCM 注册/配置不足分别显示原因。保存失败会保留/回读已确认值并提示重试；恢复前台时重新读权限。
+| 场景 | 方式 |
+|---|---|
+| 应用可见 | 有权限、凭据和开启意向时提升原生服务并保留静默常驻条；原生收件暂停，仅 Flutter 前台收件。 |
+| 切入后台，已有合法中继配置 | 仍由原服务订阅 SSE 唤醒，正文走鉴权拉取。断线后退回补偿轮询。 |
+| 切入后台，无可用中继 | 立即拉取一次，之后通过系统定时补偿。目标间隔 15 分钟，不保证准时。 |
+| 已有 FCM 注册 | 保留注册信息，迁移后停用本机 FCM 提醒和补正文，避免同一消息经两条链路先后提醒。 |
+| 手动关闭 | 取消补偿、使在途轮次失效并停止服务。保留已有中继配置；本阶段没有新增配置下发。 |
 
 ## 消息悬浮球
 
-在「设置 → 消息通知」里打开「消息悬浮球」。首次授权后返回再打开。点球回到聊天，拖动松手吸附到就近边缘；常驻通知可停止。停止后不自动重开。选用此球时暂停 Android 系统会话气泡，普通消息通知仍走原通道。关闭消息通知同时关闭球。
+在「设置 → 通知栏」里打开「消息悬浮球」。首次授权后返回再打开。点球回到聊天，拖动松手吸附到就近边缘；常驻通知可停止。停止后不自动重开。选用此球时暂停 Android 系统会话气泡，普通消息通知仍走原通道。关闭通知栏同时关闭球。
 
-权限被收回或前台服务被中断时，先检查系统通知与悬浮权限，再打开应用查看「消息悬浮球」状态，必要时点重试。部分华为设备可在「应用启动管理」中允许后台活动。前台服务不替代收信链路，若消息本身未送达，球无法提前提醒。
+权限被收回或前台服务被中断时，先检查系统通知与悬浮权限，再打开应用查看「消息悬浮球」状态，必要时点重试。前台服务不替代收信链路，若消息本身未送达，球无法提前提醒。
 
 已移除开发者诊断、手动注入测试行为及试读屏幕入口。真实的「上传屏幕文字」仍由用户单独开关，不是启用悬浮球的条件。
 
@@ -45,8 +40,8 @@ FCM 注册/配置不足分别显示原因。保存失败会保留/回读已确�
 
 | 设置/入口 | 状态与作用域 | 消费者/依赖 |
 |---|---|---|
-| 节点、访问凭据、owner、中继 | 已实现，本机连接 | ConnectionController、原生 BackendSecurityPolicy；节点/身份切换走既有失效流程 |
-| 消息通知、FCM | 已实现，本设备偏好；FCM 注册绑定当前角色 | NotificationSettingsController、ProfileSettingsMethods、FcmPush、MobileNotificationService |
+| 节点、访问凭据、owner、存量中继 | 本机连接；无日常中继编辑入口 | ConnectionController、原生 BackendSecurityPolicy；节点/身份切换走既有失效流程 |
+| 通知栏 | 本机选择与实际生效分开；旧 FCM 信号停用 | NotificationSettingsController、ProfileSettingsMethods、NotificationBar、MobileNotificationService |
 | 语言、日夜主题、日常/梦境布局、颜色预设 | 已实现，本机显示 | LocaleController、ThemeController、布局场景；不改变角色权限 |
 | 个人名字/头像/签名、字体/界面字号 | 已实现，本机个人资料/显示 | PersonalizationController、共用排版与头像组件 |
 | 角色备注名/头像、日夜背景、聊天字号、时间/头像显示、工具活动/思考显示与透明度 | 已实现，本机外观 | ProfileAppearanceController、ChatScene、him/you_message；思考显示仅呈现已收到字段，不授权读取未开放的后端存档 |
@@ -65,20 +60,18 @@ FCM 注册/配置不足分别显示原因。保存失败会保留/回读已确�
 
 ## 验证边界
 
-控件与 MethodChannel 回归可验证选择回读、权限拒绝、保存失败和接收方式切换；不能证明设备熄屏、
-OEM 省电、真实中继或 FCM 注册/到达。设备重启后的后台恢复仍是已知边界，见 `../known-issues.md`。
+本地合成验证不等于熄屏、OEM 省电、真实中继或真机消息到达。设备重启后请手动打开应用。Android 14+ 可能允许用户划掉常驻条，不用 ADB 规避。参见 [已知问题](../known-issues.md)。
 
 ### Android system chat bubble (Android 11+)
 
-Under message notifications, enable **System chat bubble**, then allow bubbles for
+Under Notification bar, enable **Chat bubbles (optional)**, then allow bubbles for
 PresenceKit in Android's notification settings or from the conversation
-notification. The existing push or compatibility receiver must already be on.
+notification. The notification bar must be active.
 Android and the launcher decide whether to show, keep or dismiss the bubble.
 The fallback is a regular notification if Android doesn't display bubbles; if
 Android blocks notifications entirely, neither form can appear.
 
 The bubble only carries a generic new-message alert and one **Open chat** action.
 It does not put role names, message text, parameters or tool output into the
-shortcut. It never opens itself. **Quiet bubble updates** lets an existing bubble
-notification update without repeating its alert. Visible animations are
+shortcut. It never opens itself. New bubble opt-ins enable quiet updates together with the bubble. Visible animations are
 controlled by Android. No overlay permission is needed for this feature.
