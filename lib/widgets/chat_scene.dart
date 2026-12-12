@@ -431,6 +431,8 @@ class ChatScene extends StatelessWidget {
                           c: c,
                           artifacts: m.artifacts,
                           fetch: controller.fetchArtifactBytes,
+                          scopeChanges: controller,
+                          previewScope: () => controller.artifactPreviewScope,
                           bubbleOpacity: prefs.chatBubbleOpacity,
                           senderName: profileDisplayName,
                           senderAvatarBytes: profileAvatarBytes,

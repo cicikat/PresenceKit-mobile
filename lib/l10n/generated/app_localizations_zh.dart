@@ -380,6 +380,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get artifactUnsupported => '此类型暂不支持保存到手机';
 
   @override
+  String get artifactDownloadOriginal => '下载原件';
+
+  @override
   String get artifactSaveUnavailable => '当前平台不支持保存文件';
 
   @override

@@ -9,6 +9,7 @@ import '../../models/app_models.dart';
 import '../../models/studio_models.dart';
 import '../chat_image.dart';
 import '../artifact_reader.dart';
+import '../file_preview_panel.dart';
 import '../../models/artifact_preview.dart';
 import '../../services/chat_artifact_saver.dart';
 import '../common_widgets.dart';
@@ -76,14 +77,9 @@ class StudioItemCard extends StatelessWidget {
         listenable: controller,
         builder: (context, _) => scope == controller.identityGeneration
             ? builder(context)
-            : AlertDialog(
-                content: Text(context.l10n.studioPreviewUnavailable),
-                actions: [
-                  TextButton(
-                    onPressed: () => Navigator.pop(context),
-                    child: Text(context.l10n.closeTooltip),
-                  ),
-                ],
+            : FilePreviewPanel(
+                title: '',
+                body: Text(context.l10n.studioPreviewUnavailable),
               ),
       ),
     );
@@ -102,78 +98,37 @@ class StudioItemCard extends StatelessWidget {
     final loader = isFile
         ? controller.loadSpaceFile(item)
         : controller.loadSelfItem(item.ref);
+    final generation = controller.identityGeneration;
     await _showScopedDialog(
       context,
-      (ctx) => AlertDialog(
-        title: Text(item.title),
-        content: SizedBox(
-          width: double.maxFinite,
-          child: FutureBuilder<StudioSelfItemContent>(
-            future: loader,
-            builder: (ctx, s) {
-              if (s.hasError) {
-                return Text(context.l10n.studioPreviewUnavailable);
-              }
-              if (!s.hasData) return const CircularProgressIndicator();
-              final x = s.requireData;
-              return SingleChildScrollView(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    ArtifactReader(
-                      kind: kind,
-                      text: x.content,
-                      truncated: x.truncated,
-                    ),
-                    if (isFile && !x.truncated)
-                      TextButton(
-                        key: const ValueKey('space-original'),
-                        onPressed: () async {
-                          final l10n = context.l10n;
-                          if (!saver.available) {
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              SnackBar(
-                                content: Text(l10n.artifactSaveUnavailable),
-                              ),
-                            );
-                            return;
-                          }
-                          final ok = await saver.saveBytes(
-                            filename: name,
-                            mime: 'application/octet-stream',
-                            bytes: utf8.encode(x.content),
-                          );
-                          if (ctx.mounted) Navigator.pop(ctx);
-                          if (context.mounted) {
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              SnackBar(
-                                content: Text(
-                                  ok
-                                      ? l10n.artifactSaved
-                                      : l10n.artifactSaveCancelled,
-                                ),
-                              ),
-                            );
-                          }
-                        },
-                        child: Text(
-                          Localizations.localeOf(ctx).languageCode == 'zh'
-                              ? '保存原件'
-                              : 'Save original',
-                        ),
-                      ),
-                  ],
-                ),
-              );
-            },
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx),
-            child: Text(MaterialLocalizations.of(ctx).closeButtonLabel),
-          ),
-        ],
+      (_) => FutureBuilder<StudioSelfItemContent>(
+        future: loader,
+        builder: (ctx, snapshot) {
+          final loaded = snapshot.data;
+          return FilePreviewPanel(
+            title: item.title,
+            downloadKey: const ValueKey('space-original'),
+            onDownload: !isFile || loaded == null || loaded.truncated
+                ? null
+                : () => _saveOriginal(
+                    context,
+                    ctx,
+                    generation,
+                    name,
+                    'application/octet-stream',
+                    utf8.encode(loaded.content),
+                  ),
+            body: snapshot.hasError
+                ? Text(ctx.l10n.studioPreviewUnavailable)
+                : loaded == null
+                ? const Center(child: CircularProgressIndicator())
+                : ArtifactReader(
+                    kind: kind,
+                    text: loaded.content,
+                    truncated: loaded.truncated,
+                  ),
+          );
+        },
       ),
     );
   }
@@ -197,17 +152,16 @@ class StudioItemCard extends StatelessWidget {
   }
 
   Future<void> _openArtifact(BuildContext context) async {
-    final l10n = context.l10n;
     final artifact = controller.resolveArtifact(item);
     if (artifact == null) return;
+    final generation = controller.identityGeneration;
     final loader = controller.fetchArtifactBytes(artifact);
-    final zh = Localizations.localeOf(context).languageCode == 'zh';
     await _showScopedDialog(
       context,
-      (ctx) => FutureBuilder<Uint8List>(
+      (_) => FutureBuilder<Uint8List>(
         future: loader,
-        builder: (ctx, s) {
-          final bytes = s.data;
+        builder: (ctx, snapshot) {
+          final bytes = snapshot.data;
           String? body;
           if (artifact.isTextLike && bytes != null) {
             try {
@@ -216,65 +170,67 @@ class StudioItemCard extends StatelessWidget {
               body = null;
             }
           }
-          return AlertDialog(
-            title: Text(artifact.filename),
-            content: SizedBox(
-              width: double.maxFinite,
-              child: SingleChildScrollView(
-                child: s.hasError
-                    ? Text(l10n.studioPreviewUnavailable)
-                    : bytes == null
-                    ? const CircularProgressIndicator()
-                    : artifact.isImage
-                    ? ChatImage(bytes: bytes)
-                    : body == null
-                    ? Text(
-                        zh
-                            ? '此文件没有可用的内置预览，可保存原件。'
-                            : 'No built-in preview. Save the original instead.',
-                      )
-                    : ArtifactReader(text: body, kind: artifact.displayKind),
-              ),
-            ),
-            actions: [
-              if (bytes != null)
-                TextButton(
-                  onPressed: () async {
-                    if (!saver.available) {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(content: Text(l10n.artifactSaveUnavailable)),
-                      );
-                      return;
-                    }
-                    final ok = await saver.saveBytes(
-                      filename: artifact.filename,
-                      mime: artifact.mime,
-                      bytes: bytes,
-                    );
-                    if (ctx.mounted) Navigator.pop(ctx);
-                    if (context.mounted) {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(
-                          content: Text(
-                            ok
-                                ? l10n.artifactSaved
-                                : l10n.artifactSaveCancelled,
-                          ),
-                        ),
-                      );
-                    }
-                  },
-                  child: Text(zh ? '保存原件' : 'Save original'),
-                ),
-              TextButton(
-                onPressed: () => Navigator.pop(ctx),
-                child: Text(MaterialLocalizations.of(ctx).closeButtonLabel),
-              ),
-            ],
+          return FilePreviewPanel(
+            title: artifact.filename,
+            onDownload: bytes == null
+                ? null
+                : () => _saveOriginal(
+                    context,
+                    ctx,
+                    generation,
+                    artifact.filename,
+                    artifact.mime,
+                    bytes,
+                  ),
+            body: snapshot.hasError
+                ? Text(ctx.l10n.studioPreviewUnavailable)
+                : bytes == null
+                ? const Center(child: CircularProgressIndicator())
+                : artifact.isImage
+                ? ChatImage(bytes: bytes)
+                : body == null
+                ? Text(ctx.l10n.studioPreviewUnavailable)
+                : ArtifactReader(text: body, kind: artifact.displayKind),
           );
         },
       ),
     );
+  }
+
+  Future<void> _saveOriginal(
+    BuildContext context,
+    BuildContext dialog,
+    int generation,
+    String filename,
+    String mime,
+    Uint8List bytes,
+  ) async {
+    if (!context.mounted || generation != controller.identityGeneration) return;
+    final l10n = context.l10n;
+    final messenger = ScaffoldMessenger.of(context);
+    if (!saver.available) {
+      messenger.showSnackBar(
+        SnackBar(content: Text(l10n.artifactSaveUnavailable)),
+      );
+      return;
+    }
+    final saved = await saver.saveBytes(
+      filename: filename,
+      mime: mime,
+      bytes: bytes,
+    );
+    if (dialog.mounted && ModalRoute.of(dialog)?.isCurrent == true) {
+      Navigator.pop(dialog);
+    }
+    if (messenger.mounted && generation == controller.identityGeneration) {
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text(
+            saved ? l10n.artifactSaved : l10n.artifactSaveCancelled,
+          ),
+        ),
+      );
+    }
   }
 
   Future<void> _showTextReaderDialog(

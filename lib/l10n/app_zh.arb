@@ -126,6 +126,7 @@
   "@ambientBatteryReading": {"placeholders": {"percent": {"type": "int"}}},
   "ambientUsagePermissionMissing": "还未允许查看使用情况，可在手机设置中授权。",
   "artifactUnsupported": "此类型暂不支持保存到手机",
+  "artifactDownloadOriginal": "下载原件",
   "artifactSaveUnavailable": "当前平台不支持保存文件",
   "artifactSaved": "已保存",
   "artifactSaveCancelled": "未保存（已取消或被系统拒绝）",

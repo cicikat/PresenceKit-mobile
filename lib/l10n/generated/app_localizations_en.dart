@@ -414,6 +414,9 @@ class AppLocalizationsEn extends AppLocalizations {
       'This file type cannot be saved on this device';
 
   @override
+  String get artifactDownloadOriginal => 'Download original';
+
+  @override
   String get artifactSaveUnavailable =>
       'File saving is unavailable on this platform';
 

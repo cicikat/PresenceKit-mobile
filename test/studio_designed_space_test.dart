@@ -92,7 +92,20 @@ Map<String, dynamic> _space(Object? view) => {
 
 void main() {
   test('strict view never replaces authorized items on invalid input', () {
-    final valid = StudioSpace.fromJson(_space(_view()))!;
+    final project = {
+      'entry': 'page.html',
+      'html': '<script>unsupported</script>',
+    };
+    final valid = StudioSpace.fromJson({
+      ..._space(_view()),
+      'view_project_v1': project,
+    })!;
+    final projectOnly = StudioSpace.fromJson({
+      ..._space(null),
+      'view_project_v1': project,
+    })!;
+    expect(projectOnly.view, isNull);
+    expect(projectOnly.items.map((item) => item.id), contains('unplaced'));
     expect(valid.view?.revision, 2);
     expect(valid.revision, 3);
     expect(valid.items.map((item) => item.id), isNot(contains('other')));
@@ -257,10 +270,14 @@ void main() {
         await tester.tap(html);
         await tester.pump();
       });
-      await until(find.textContaining('HTML source'));
-      final source = find.byKey(const ValueKey('artifact-preview-text'));
-      expect(tester.widget<SelectableText>(source).data, _html);
-      await tester.tap(find.text('Close'));
+      final readerText = find.byKey(const ValueKey('artifact-preview-text'));
+      await until(readerText);
+      expect(
+        tester.widget<SelectableText>(readerText).data,
+        'Native reader final marker.',
+      );
+      expect(find.textContaining('cannot execute'), findsNothing);
+      await tester.tap(find.byKey(const ValueKey('file-preview-close')));
       await tester.pumpAndSettle();
 
       await tester.tap(find.text('All content · Original view'));

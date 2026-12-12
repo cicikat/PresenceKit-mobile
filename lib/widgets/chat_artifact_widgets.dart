@@ -7,6 +7,8 @@ import 'package:flutter/material.dart';
 import '../models/app_models.dart';
 import '../models/chat_artifact.dart';
 import 'artifact_reader.dart';
+import 'file_preview_panel.dart';
+import '../models/artifact_preview.dart';
 import '../models/backend_exception.dart';
 import '../models/ui_layout.dart';
 import '../services/chat_artifact_saver.dart';
@@ -38,6 +40,8 @@ class ArtifactMessage extends StatelessWidget {
     required this.c,
     required this.artifacts,
     required this.fetch,
+    this.scopeChanges,
+    this.previewScope,
     this.bubbleOpacity = 1,
     this.saver = const ChatArtifactSaver(),
     this.senderName,
@@ -48,6 +52,8 @@ class ArtifactMessage extends StatelessWidget {
   final YxPalette c;
   final List<ChatArtifact> artifacts;
   final ArtifactFetcher fetch;
+  final Listenable? scopeChanges;
+  final Object? Function()? previewScope;
   final double bubbleOpacity;
   final ChatArtifactSaver saver;
   final String? senderName;
@@ -82,6 +88,8 @@ class ArtifactMessage extends StatelessWidget {
                 c: c,
                 artifact: a,
                 fetch: fetch,
+                scopeChanges: scopeChanges,
+                previewScope: previewScope,
                 bubbleOpacity: bubbleOpacity,
                 saver: saver,
               ),
@@ -98,6 +106,8 @@ class ArtifactCard extends StatefulWidget {
     required this.c,
     required this.artifact,
     required this.fetch,
+    this.scopeChanges,
+    this.previewScope,
     this.bubbleOpacity = 1,
     this.saver = const ChatArtifactSaver(),
   });
@@ -105,6 +115,8 @@ class ArtifactCard extends StatefulWidget {
   final YxPalette c;
   final ChatArtifact artifact;
   final ArtifactFetcher fetch;
+  final Listenable? scopeChanges;
+  final Object? Function()? previewScope;
   final double bubbleOpacity;
   final ChatArtifactSaver saver;
 
@@ -163,29 +175,9 @@ class _ArtifactCardState extends State<ArtifactCard> {
   /// sources are reduced to their visible text (tags stripped) so the
   /// flow shows content, not markup.
   String _previewOf(String raw) {
-    var text = raw.length > 8192 ? raw.substring(0, 8192) : raw;
-    final name = widget.artifact.filename.toLowerCase();
-    final mime = widget.artifact.mime.toLowerCase();
-    if (mime.contains('html') ||
-        name.endsWith('.html') ||
-        name.endsWith('.htm')) {
-      text = text
-          .replaceAll(
-            RegExp(r'<script[\s\S]*?</script>', caseSensitive: false),
-            ' ',
-          )
-          .replaceAll(
-            RegExp(r'<style[\s\S]*?</style>', caseSensitive: false),
-            ' ',
-          )
-          .replaceAll(RegExp(r'<[^>]+>'), ' ')
-          .replaceAll('&nbsp;', ' ')
-          .replaceAll('&lt;', '<')
-          .replaceAll('&gt;', '>')
-          .replaceAll('&amp;', '&')
-          .replaceAll(RegExp(r'\s+'), ' ')
-          .trim();
-      return text;
+    final text = raw.length > 8192 ? raw.substring(0, 8192) : raw;
+    if (widget.artifact.displayKind == PreviewKind.html) {
+      return htmlReadingText(text).replaceAll(RegExp(r'\s+'), ' ').trim();
     }
     return text
         .split('\n')
@@ -235,57 +227,49 @@ class _ArtifactCardState extends State<ArtifactCard> {
   }
 
   Future<void> _preview() async {
+    final artifact = widget.artifact;
+    final scope = widget.previewScope?.call();
+    final signals = widget.scopeChanges;
+    final surface = widget.c.surface;
+    bool stillCurrent() =>
+        mounted &&
+        artifact.id == widget.artifact.id &&
+        scope == widget.previewScope?.call();
     final bytes = await _load();
-    if (bytes == null || !mounted) return;
-    if (!widget.artifact.isTextLike) {
-      _setNotice('此类型暂不支持应用内预览，请下载后查看', error: true);
-      return;
-    }
-    String? text;
+    if (!mounted || bytes == null || !stillCurrent()) return;
+    String? decoded;
     try {
-      text = utf8.decode(bytes);
+      decoded = utf8.decode(bytes);
     } on FormatException {
-      text = null;
+      decoded = null;
     }
-    final decoded = text;
+    final reading = decoded;
+    Widget panel(BuildContext context) {
+      final live = stillCurrent();
+      return FilePreviewPanel(
+        title: live ? artifact.filename : '',
+        surface: surface,
+        onDownload: !live
+            ? null
+            : () {
+                if (!stillCurrent()) return;
+                Navigator.of(context).pop();
+                unawaited(_download(original: bytes));
+              },
+        body: !live || reading == null
+            ? Text(context.l10n.studioPreviewUnavailable)
+            : ArtifactReader(text: reading, kind: artifact.displayKind),
+      );
+    }
+
     await showDialog<void>(
       context: context,
-      builder: (ctx) => AlertDialog(
-        backgroundColor: widget.c.surface,
-        title: Text(
-          widget.artifact.filename,
-          style: mono(widget.c, 12, color: widget.c.ink1),
-        ),
-        content: SizedBox(
-          width: double.maxFinite,
-          child: SingleChildScrollView(
-            child: decoded == null
-                ? Text(
-                    Localizations.localeOf(ctx).languageCode == "zh"
-                        ? "编码不支持，可保存原件。"
-                        : "Unsupported encoding. Save the original instead.",
-                  )
-                : ArtifactReader(
-                    text: decoded,
-                    kind: widget.artifact.displayKind,
-                  ),
-          ),
-        ),
-        actions: [
-          TextButton(
-            key: const ValueKey('artifact-download'),
-            onPressed: () {
-              Navigator.of(ctx).pop();
-              unawaited(_download(original: bytes));
-            },
-            child: const Text('下载'),
-          ),
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(),
-            child: const Text('关闭'),
-          ),
-        ],
-      ),
+      builder: (context) => signals == null
+          ? panel(context)
+          : ListenableBuilder(
+              listenable: signals,
+              builder: (context, _) => panel(context),
+            ),
     );
   }
 

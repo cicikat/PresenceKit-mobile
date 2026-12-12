@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:typed_data';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart' show LogicalKeyboardKey;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:presencekit_mobile/controllers/studio_controller.dart';
 import 'package:presencekit_mobile/l10n/l10n.dart';
@@ -193,11 +194,16 @@ void main() {
       expect(find.byKey(const ValueKey('space-original')), findsNothing);
     },
   );
-  const html =
-      '<canvas></canvas><script type="module">/* fixture only */</script><p>Tail marker</p>';
+  final html = [
+    '<canvas></canvas><script type="module">/* fixture only */</script>',
+    '<img src="https://invalid.example/no-image">',
+    '<p hidden>Hidden fixture</p>',
+    for (var i = 0; i < 130; i++) '<p>Letter line $i</p>',
+    '<p>Tail marker</p>',
+  ].join();
   for (final studio in [false, true]) {
     testWidgets(
-      'interactive HTML keeps source + tail, never executes in ${studio ? 'studio' : 'chat'}',
+      'interactive HTML shows static text and scrolls to tail in ${studio ? 'studio' : 'chat'}',
       (t) async {
         final s = Server()..body = utf8.encode(html);
         final c = controller(s);
@@ -243,12 +249,66 @@ void main() {
               : find.byKey(const ValueKey('artifact-preview')),
         );
         await t.pumpAndSettle();
-        expect(find.textContaining('scripts do not run'), findsOneWidget);
-        expect(find.text(html), findsOneWidget);
+        final content = find.byKey(const ValueKey('artifact-preview-text'));
+        final staticText = t.widget<SelectableText>(content).data!;
+        expect(staticText, endsWith('Tail marker'));
+        expect(staticText, isNot(contains('fixture')));
+        expect(staticText, isNot(contains('https://')));
+        expect(find.textContaining('scripts do not run'), findsNothing);
+        expect(find.byTooltip('Download original'), findsOneWidget);
+        final viewport = find.byKey(const ValueKey('file-preview-scroll'));
+        final scroll = t.widget<SingleChildScrollView>(viewport).controller!;
+        expect(scroll.position.maxScrollExtent, greaterThan(0));
+        scroll.jumpTo(scroll.position.maxScrollExtent);
+        await t.pumpAndSettle();
+        expect(scroll.offset, scroll.position.maxScrollExtent);
+        if (studio) {
+          await t.tapAt(const Offset(1, 1));
+        } else {
+          await t.sendKeyEvent(LogicalKeyboardKey.escape);
+        }
+        await t.pumpAndSettle();
+        expect(viewport, findsNothing);
         if (studio) expect(s.paths, ['/chat/artifacts/$id']);
       },
     );
   }
+
+  testWidgets('chat preview hides prior scope content and original action', (
+    t,
+  ) async {
+    final signal = ValueNotifier(0);
+    addTearDown(signal.dispose);
+    final artifact = ChatArtifact.tryParse({
+      'id': id,
+      'filename': 'letter.html',
+      'mime': 'text/html',
+      'preview_v1': {'version': 1, 'kind': 'html'},
+    })!;
+    await t.pumpWidget(
+      host(
+        ArtifactMessage(
+          c: YxPalette.light,
+          artifacts: [artifact],
+          scopeChanges: signal,
+          previewScope: () => signal.value,
+          fetch: (artifact, {onProgress}) async => utf8.encode(
+            '<canvas></canvas><script>/* no rendered content */</script>',
+          ),
+        ),
+      ),
+    );
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const ValueKey('artifact-download')));
+    await t.pumpAndSettle();
+    expect(find.text('Unable to read this item right now.'), findsOneWidget);
+    expect(find.byTooltip('Download original'), findsOneWidget);
+    signal.value++;
+    await t.pumpAndSettle();
+    expect(find.byTooltip('Download original'), findsNothing);
+    expect(find.byKey(const ValueKey('file-preview-close')), findsOneWidget);
+  });
+
   testWidgets(
     'opaque Studio file can be exported byte-exact from authorized original, not HTML preview',
     (t) async {
@@ -272,8 +332,8 @@ void main() {
       );
       await t.tap(find.byWidgetPredicate((w) => w is OutlinedButton));
       await t.pumpAndSettle();
-      expect(find.textContaining('No built-in preview'), findsOneWidget);
-      await t.tap(find.text('Save original'));
+      expect(find.text('Unable to read this item right now.'), findsOneWidget);
+      await t.tap(find.byTooltip('Download original'));
       await t.pumpAndSettle();
       expect(saver.bytes, server.body);
       expect(server.paths, ['/chat/artifacts/$id']);

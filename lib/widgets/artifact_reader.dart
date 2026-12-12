@@ -1,10 +1,81 @@
 import 'package:flutter/material.dart';
-import 'package:html/parser.dart' as html;
-import 'package:html/dom.dart' as dom;
 import 'package:flutter_markdown_plus/flutter_markdown_plus.dart';
+import 'package:html/dom.dart' as dom;
+import 'package:html/parser.dart' as html;
+
+import '../l10n/l10n.dart';
 import '../models/artifact_preview.dart';
 
-/// This reader contains no WebView, JS runtime, external link launcher or image loader.
+/// Extract only inert document text. Never instantiate resource, styling, or
+/// script-bearing nodes as Flutter widgets.
+String htmlReadingText(String source) {
+  if (source.length > 1024 * 1024) return '';
+  final root = html.parse(source).body;
+  if (root == null) return '';
+  const ignored = {
+    'script',
+    'style',
+    'noscript',
+    'template',
+    'svg',
+    'math',
+    'canvas',
+    'iframe',
+    'object',
+    'embed',
+    'audio',
+    'video',
+    'input',
+    'textarea',
+  };
+  const paragraphs = {
+    'p',
+    'h1',
+    'h2',
+    'h3',
+    'h4',
+    'h5',
+    'h6',
+    'li',
+    'div',
+    'section',
+    'br',
+    'pre',
+    'blockquote',
+    'article',
+    'header',
+    'footer',
+    'main',
+    'tr',
+  };
+  final text = StringBuffer();
+  final pending = <(dom.Node, bool)>[(root, false)];
+  while (pending.isNotEmpty) {
+    final (node, closing) = pending.removeLast();
+    if (node is dom.Text) {
+      text.write(node.data);
+      continue;
+    }
+    if (node is! dom.Element) continue;
+    final tag = node.localName;
+    if (ignored.contains(tag) ||
+        node.attributes.containsKey('hidden') ||
+        node.attributes['aria-hidden'] == 'true') {
+      continue;
+    }
+    if (paragraphs.contains(tag)) text.writeln();
+    if (closing) {
+      if (tag == 'td' || tag == 'th') text.write(' ');
+      continue;
+    }
+    pending.add((node, true));
+    for (final child in node.nodes.reversed) {
+      pending.add((child, false));
+    }
+  }
+  return text.toString().replaceAll(RegExp(r'\n[\t \n]+\n'), '\n\n').trim();
+}
+
 class ArtifactReader extends StatelessWidget {
   const ArtifactReader({
     super.key,
@@ -18,93 +89,29 @@ class ArtifactReader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final zh = Localizations.localeOf(context).languageCode == 'zh';
-    // Translate only a complete, simple semantic HTML document into inert Flutter text.
-    // Anything whose look depends on styles, graphics, forms or resources stays labeled source.
-    if (kind == PreviewKind.html && !truncated && text.length <= 65536) {
-      final doc = html.parse(text);
-      final body = doc.body;
-      const tags = {
-        'html',
-        'head',
-        'title',
-        'meta',
-        'body',
-        'p',
-        'h1',
-        'h2',
-        'h3',
-        'h4',
-        'h5',
-        'h6',
-        'br',
-        'div',
-        'span',
-        'ul',
-        'ol',
-        'li',
-        'strong',
-        'b',
-        'em',
-        'i',
-        'pre',
-        'code',
-        'article',
-        'section',
-        'main',
-        'header',
-        'footer',
-        'blockquote',
-      };
-      if (body != null &&
-          doc
-              .querySelectorAll('*')
-              .every(
-                (e) =>
-                    tags.contains(e.localName) &&
-                    !e.attributes.keys.any(
-                      (k) => k == 'style' || k.toString().startsWith('on'),
-                    ),
-              )) {
-        for (final el in body.querySelectorAll(
-          'p,h1,h2,h3,h4,h5,h6,br,li,div,section,pre,blockquote',
-        )) {
-          el.append(dom.Text('\n'));
-        }
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(zh ? 'HTML 阅读视图' : 'HTML reading view'),
-            SelectableText(
-              body.text.trim(),
-              key: const ValueKey('artifact-preview-text'),
-            ),
-          ],
-        );
-      }
-    }
-    final note = truncated
-        ? (zh ? '节选 · 未加载完整文件' : 'Excerpt · not the complete file')
-        : null;
+    final body = kind == PreviewKind.html ? htmlReadingText(text) : text;
     return Column(
       mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (note != null) Text(note, key: const ValueKey('preview-excerpt')),
-        if (kind == PreviewKind.html)
+        if (truncated)
           Text(
-            zh ? 'HTML 源码 · 此视图不运行脚本' : 'HTML source · scripts do not run here',
+            zh ? '节选 · 未载入完整文件' : 'Excerpt · not the complete file',
+            key: const ValueKey('preview-excerpt'),
           ),
-        if (kind == PreviewKind.markdown && text.length <= 65536)
+        if (kind == PreviewKind.html && body.isEmpty)
+          Text(context.l10n.studioPreviewUnavailable)
+        else if (kind == PreviewKind.markdown && body.length <= 65536)
           MarkdownBody(
             key: const ValueKey('artifact-preview-text'),
-            data: text,
+            data: body,
             selectable: true,
             imageBuilder: (uri, title, alt) => Text(
               alt?.isNotEmpty == true ? alt! : (zh ? '[图片]' : '[image]'),
             ),
           )
         else
-          SelectableText(text, key: const ValueKey('artifact-preview-text')),
+          SelectableText(body, key: const ValueKey('artifact-preview-text')),
       ],
     );
   }

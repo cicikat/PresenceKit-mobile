@@ -488,6 +488,13 @@ class ChatController extends ChangeNotifier {
   Future<String> loadReasoning(String turnId) => _media.loadReasoning(turnId);
   Future<Uint8List?> loadCanonicalMedia(ChatMediaRef ref) =>
       _media.loadCanonicalMedia(ref);
+  Object get artifactPreviewScope => (
+    runtime.session.generation,
+    runtime.deliveryOrigin(),
+    runtime.deliveryOwner(),
+    runtime.deliveryCharId(),
+  );
+
   Future<Uint8List> fetchArtifactBytes(
     ChatArtifact artifact, {
     void Function(int received, int? total)? onProgress,

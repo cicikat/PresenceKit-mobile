@@ -794,6 +794,12 @@ abstract class AppLocalizations {
   /// **'此类型暂不支持保存到手机'**
   String get artifactUnsupported;
 
+  /// No description provided for @artifactDownloadOriginal.
+  ///
+  /// In zh, this message translates to:
+  /// **'下载原件'**
+  String get artifactDownloadOriginal;
+
   /// No description provided for @artifactSaveUnavailable.
   ///
   /// In zh, this message translates to:
