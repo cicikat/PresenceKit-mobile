@@ -602,6 +602,7 @@
   "profileAvatarScopeBody": "头像保存在 App 私有目录，只作为手机端本地头像源。当前不会上传到后端，也不会同步到桌宠或其他客户端。",
   "profileRealityCardTitle": "Reality 角色卡",
   "profileRealityCardBody": "本机会话角色按节点与用户隔离；切换只影响本机，不会改其他设备或管理面的 active 角色。对话、上传、历史和媒体走服务端签发的固定会话。",
+  "sessionOwnerUnavailable": "请联系管理员配置服务端主账号。",
   "sessionScopeUnsupported": "当前服务端不支持固定会话角色，无法按本机选择发送。",
   "sessionCharacterUnavailable": "所选角色当前不可用。",
   "sessionCharacterRevoked": "所选角色授权已撤销。",

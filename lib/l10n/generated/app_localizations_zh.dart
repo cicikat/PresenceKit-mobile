@@ -1390,6 +1390,9 @@ class AppLocalizationsZh extends AppLocalizations {
       '本机会话角色按节点与用户隔离；切换只影响本机，不会改其他设备或管理面的 active 角色。对话、上传、历史和媒体走服务端签发的固定会话。';
 
   @override
+  String get sessionOwnerUnavailable => '请联系管理员配置服务端主账号。';
+
+  @override
   String get sessionScopeUnsupported => '当前服务端不支持固定会话角色，无法按本机选择发送。';
 
   @override

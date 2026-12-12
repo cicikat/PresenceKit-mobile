@@ -5,6 +5,9 @@ import 'package:presencekit_mobile/models/app_models.dart';
 import 'package:presencekit_mobile/widgets/profile_widgets.dart';
 
 void main() {
+  final selected = <String>[];
+  setUp(selected.clear);
+
   Future<void> open(WidgetTester tester, {required String name}) async {
     await tester.binding.setSurfaceSize(const Size(320, 568));
     addTearDown(() => tester.binding.setSurfaceSize(null));
@@ -29,7 +32,7 @@ void main() {
               savingPromptAssets: false,
               promptAssetsError: null,
               sessionBindError: 'owner_scope_unavailable',
-              onSelectCharacter: (_) {},
+              onSelectCharacter: selected.add,
               onReloadPromptAssets: () {},
               activityCurrent: null,
               moodState: null,
@@ -45,14 +48,15 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  testWidgets('profile explains a missing owner instead of showing an API code', (
-    tester,
-  ) async {
-    await open(tester, name: '小白');
-    expect(find.text('owner_scope_unavailable'), findsNothing);
-    expect(find.textContaining('管理员'), findsOneWidget);
-    expect(tester.takeException(), isNull);
-  });
+  testWidgets(
+    'profile explains a missing owner instead of showing an API code',
+    (tester) async {
+      await open(tester, name: '小白');
+      expect(find.text('owner_scope_unavailable'), findsNothing);
+      expect(find.textContaining('管理员'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    },
+  );
 
   testWidgets('role picker remains usable at 320px with a long imported name', (
     tester,
@@ -63,6 +67,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('第二个角色').last);
     await tester.pumpAndSettle();
+    expect(selected, ['char-b']);
     expect(tester.takeException(), isNull);
   });
 }

@@ -602,6 +602,7 @@
   "profileAvatarScopeBody": "The avatar is stored in the app's private directory and used only as a local mobile avatar. It is not uploaded to the backend or synced to other clients.",
   "profileRealityCardTitle": "Reality character card",
   "profileRealityCardBody": "This device's session character is isolated by backend node and owner. Switching only affects this phone; it does not change other devices or the admin active character. Chat, uploads, history and media use a server-issued frozen session.",
+  "sessionOwnerUnavailable": "Ask the admin to set the server owner.",
   "sessionScopeUnsupported": "This backend does not support a frozen session character, so this phone cannot send as the locally selected role.",
   "sessionCharacterUnavailable": "The selected character is currently unavailable.",
   "sessionCharacterRevoked": "Authorization for the selected character has been revoked.",

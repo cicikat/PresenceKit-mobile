@@ -31,7 +31,8 @@ class ChatConnectionBanner extends StatelessWidget {
         text.contains('429')) {
       return l10n.chatConnectionBannerAuth;
     }
-    if (text == 'session_not_found' ||
+    if (text == 'owner_scope_unavailable' ||
+        text == 'session_not_found' ||
         text == 'session_scope_unsupported' ||
         text == 'character_revoked' ||
         text == 'character_unavailable') {
@@ -147,7 +148,10 @@ Future<void> showChatDeliveryDetails(
                   case final String emotion)
                 Text(emotion),
               Text(l.chatRealtimeDetails(controller.realtime.state)),
-              if (controller.mobileError != null ||
+              if (controller.backendError == 'owner_scope_unavailable' ||
+                  controller.historyError == 'owner_scope_unavailable')
+                Text(l.sessionOwnerUnavailable)
+              else if (controller.mobileError != null ||
                   controller.historyError != null)
                 Text(l.chatConnectionUnstable),
               if (controller.outboxError != null)

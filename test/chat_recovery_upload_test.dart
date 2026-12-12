@@ -326,7 +326,10 @@ void main() {
     controller.pausePolling();
     expect(backend.chats, 0);
     expect(controller.pendingOutgoing, hasLength(1));
-    expect(controller.pendingOutgoing.single.state, OutboxState.retryableFailed);
+    expect(
+      controller.pendingOutgoing.single.state,
+      OutboxState.retryableFailed,
+    );
     expect(controller.backendError, 'owner_scope_unavailable');
     for (final lang in ['zh', 'en']) {
       await tester.pumpWidget(

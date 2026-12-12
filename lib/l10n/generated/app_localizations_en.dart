@@ -1479,6 +1479,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'This device\'s session character is isolated by backend node and owner. Switching only affects this phone; it does not change other devices or the admin active character. Chat, uploads, history and media use a server-issued frozen session.';
 
   @override
+  String get sessionOwnerUnavailable =>
+      'Ask the admin to set the server owner.';
+
+  @override
   String get sessionScopeUnsupported =>
       'This backend does not support a frozen session character, so this phone cannot send as the locally selected role.';
 

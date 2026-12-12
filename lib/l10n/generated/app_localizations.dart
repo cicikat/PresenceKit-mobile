@@ -2702,6 +2702,12 @@ abstract class AppLocalizations {
   /// **'本机会话角色按节点与用户隔离；切换只影响本机，不会改其他设备或管理面的 active 角色。对话、上传、历史和媒体走服务端签发的固定会话。'**
   String get profileRealityCardBody;
 
+  /// No description provided for @sessionOwnerUnavailable.
+  ///
+  /// In zh, this message translates to:
+  /// **'请联系管理员配置服务端主账号。'**
+  String get sessionOwnerUnavailable;
+
   /// No description provided for @sessionScopeUnsupported.
   ///
   /// In zh, this message translates to:

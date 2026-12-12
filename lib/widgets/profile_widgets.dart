@@ -199,6 +199,7 @@ class ProfileSettingsContent extends StatelessWidget {
               const SizedBox(height: 10),
               if (promptAssets != null)
                 DropdownButtonFormField<String>(
+                  isExpanded: true,
                   value:
                       promptAssets!.characters.any(
                         (item) => item.id == sessionCharacterId,
@@ -207,7 +208,14 @@ class ProfileSettingsContent extends StatelessWidget {
                       : null,
                   items: [
                     for (final item in promptAssets!.characters)
-                      DropdownMenuItem(value: item.id, child: Text(item.label)),
+                      DropdownMenuItem(
+                        value: item.id,
+                        child: Text(
+                          item.label,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
                   ],
                   onChanged:
                       savingPromptAssets ||
