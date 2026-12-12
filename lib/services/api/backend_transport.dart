@@ -88,6 +88,7 @@ abstract class BackendTransportCore {
     bool expectJson = true,
     String? sessionId,
     bool useSharedClient = true,
+    bool Function()? canDispatch,
   }) async {
     final client = newClientInternal(shared: useSharedClient);
     final shared = identical(client, transportSharedClient);
@@ -107,6 +108,11 @@ abstract class BackendTransportCore {
         'DELETE' => await budget.open(client.deleteUrl(endpoint)),
         _ => await budget.open(client.getUrl(endpoint)),
       };
+      if (canDispatch != null && !canDispatch()) {
+        request.done.ignore();
+        request.abort();
+        throw const BackendRequestCancelled();
+      }
       request.followRedirects = false;
       request.headers.set(HttpHeaders.authorizationHeader, 'Bearer $token');
       final scoped = sessionId?.trim();

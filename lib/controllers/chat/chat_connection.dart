@@ -206,6 +206,12 @@ class ChatConnection {
       final fresh = <PendingMobileEnvelope>[];
       final replayed = <String>{};
       for (final envelope in pending) {
+        if (runtime.conversationControl.hidden.contains(envelope.identity) ||
+            runtime.conversationControl.hiddenRequests.contains(
+              envelope.requestId,
+            )) {
+          continue;
+        }
         if (envelope.identity != null && !replayed.add(envelope.identity!)) {
           continue;
         }

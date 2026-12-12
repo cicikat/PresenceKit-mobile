@@ -6,8 +6,14 @@ import 'dart:typed_data';
 
 import '../../models/app_models.dart'
     show
-        BackendChatResponse, ChatLogDates, ChatLogDay, MobileActivationResult, MobilePollResult, ReplyTarget;
+        BackendChatResponse,
+        ChatLogDates,
+        ChatLogDay,
+        MobileActivationResult,
+        MobilePollResult,
+        ReplyTarget;
 import '../../models/screen_context.dart';
+import '../../models/chat_delivery_receipt.dart';
 import '../http_request_budget.dart';
 import '../mobile_realtime_socket.dart';
 import 'backend_transport.dart';
@@ -407,6 +413,25 @@ mixin BackendChatApi on BackendTransportCore {
         timeout: const Duration(seconds: 120),
         useSharedClient: false,
       ),
+    );
+  }
+
+  Future<void> acknowledgeChatDelivery(
+    MobileDeliveryReceipt receipt, {
+    required String token,
+    required String sessionId,
+    required bool Function() stillCurrent,
+  }) async {
+    if (sessionId != receipt.sessionId || !stillCurrent()) return;
+    await requestInternal(
+      '/v1/chat/delivery-receipts',
+      token: token,
+      method: 'POST',
+      sessionId: sessionId,
+      body: receipt.toJson(),
+      timeout: const Duration(seconds: 8),
+      useSharedClient: false,
+      canDispatch: stillCurrent,
     );
   }
 

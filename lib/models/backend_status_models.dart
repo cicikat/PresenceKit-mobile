@@ -4,6 +4,7 @@
 
 import '../l10n/l10n.dart';
 import 'chat_artifact.dart';
+import 'chat_delivery_receipt.dart';
 import 'model_helpers.dart';
 
 class BehaviorTestSpec {
@@ -134,6 +135,7 @@ class BackendChatResponse {
     this.artifacts = const [],
     this.criticalWritten,
     this.state,
+    this.deliveryReceipt,
   });
 
   factory BackendChatResponse.fromJson(Map<String, dynamic> json) {
@@ -155,9 +157,24 @@ class BackendChatResponse {
       msgId: toId(json['msg_id']) ?? toId(json['turn_id']),
       turnId: toId(json['turn_id']),
       artifacts: ChatArtifact.parseList(json['artifacts']),
+      deliveryReceipt: MobileDeliveryReceipt.fromFinalResponse(json),
     );
   }
 
+  BackendChatResponse withoutDeliveryReceipt() => deliveryReceipt == null
+      ? this
+      : BackendChatResponse(
+          reply: reply,
+          displayText: displayText,
+          emotion: emotion,
+          msgId: msgId,
+          turnId: turnId,
+          artifacts: artifacts,
+          criticalWritten: criticalWritten,
+          state: state,
+        );
+
+  final MobileDeliveryReceipt? deliveryReceipt;
   final List<ChatArtifact> artifacts;
   final String reply;
   final String? state;

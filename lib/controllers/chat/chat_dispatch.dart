@@ -174,7 +174,7 @@ class ChatDispatch {
     }
     callbacks.internalSettleSend(userId: userId);
     callbacks.notifyListeners();
-    runtime.lastBackendReply = response;
+    runtime.lastBackendReply = response.withoutDeliveryReceipt();
     if (callbacks.internalShouldAppendSynchronousReply(response)) {
       unawaited(internalPresentReply(response));
     }
@@ -237,6 +237,7 @@ class ChatDispatch {
     }
     callbacks.notifyListeners();
 
+    ({BackendClient backend, VoiceInputScope scope})? receiptContext;
     var dispatched = false;
     var confirmed = false;
     var expired = false;
@@ -276,6 +277,14 @@ class ChatDispatch {
           runtime.preDispatchStops.remove(row.requestId);
           dispatched = true;
           final backend = runtime.backend();
+          final snapshot = runtime.voiceScope?.call();
+          if (snapshot != null &&
+              snapshot.grant.sessionId == grant.sessionId &&
+              snapshot.grant.ownerId == grant.ownerId &&
+              snapshot.grant.charId == grant.charId &&
+              snapshot.grant.domain == grant.domain) {
+            receiptContext = (backend: backend, scope: snapshot);
+          }
           return row.files.isEmpty
               ? backend.sendChat(
                   row.text,
@@ -345,6 +354,19 @@ class ChatDispatch {
         userId: user.id,
         anchor: anchor,
       );
+      final context = receiptContext;
+      if (context != null && response.deliveryReceipt != null) {
+        unawaited(
+          _acknowledgeCanonicalReply(
+            response,
+            scope: scope,
+            requestId: row.requestId,
+            backend: context.backend,
+            token: token,
+            snapshot: context.scope,
+          ),
+        );
+      }
     } catch (error) {
       if (confirmed || runtime.session.disposed) return;
       if (error is BackendException && error.isSessionNotFound) {
@@ -390,6 +412,100 @@ class ChatDispatch {
         );
         callbacks.internalFlushHistoryRefresh();
       }
+    }
+  }
+
+  Future<void> _acknowledgeCanonicalReply(
+    BackendChatResponse response, {
+    required SessionScope scope,
+    required String requestId,
+    required BackendClient backend,
+    required String token,
+    required VoiceInputScope snapshot,
+  }) async {
+    final receipt = response.deliveryReceipt;
+    final origin = scope.origin;
+    final owner = scope.owner;
+    final charId = scope.charId;
+    if (receipt == null ||
+        origin == null ||
+        origin.isEmpty ||
+        owner == null ||
+        owner.isEmpty ||
+        charId == null ||
+        snapshot.grant.ownerId != owner ||
+        snapshot.grant.charId != charId ||
+        !receipt.matches(snapshot.grant, requestId, response.turnId)) {
+      return;
+    }
+
+    bool stillLive() =>
+        callbacks.internalScopeStillLive(scope.generation, scope) &&
+        runtime.pollingEnabled &&
+        token == runtime.accessToken &&
+        snapshot.matches(runtime.voiceScope?.call()) &&
+        receipt.matches(snapshot.grant, requestId, response.turnId) &&
+        !runtime.conversationControl.hidden.contains(receipt.turnId) &&
+        !runtime.conversationControl.hiddenRequests.contains(requestId);
+
+    try {
+      if (!stillLive()) return;
+      final content = response.reply.trim();
+      await runtime.settings.stashPendingMobileEnvelopes(
+        [
+          {
+            'id': receipt.turnId,
+            'turn_id': receipt.turnId,
+            'request_id': requestId,
+            'char_id': charId,
+            'user_id': owner,
+            'content': content,
+            if (response.displayText != null)
+              'display_text': response.displayText,
+            if (response.artifacts.isNotEmpty)
+              'artifacts': [
+                for (final artifact in response.artifacts) artifact.toJson(),
+              ],
+            'timestamp': runtime.clock().millisecondsSinceEpoch / 1000.0,
+          },
+        ],
+        origin: origin,
+        owner: owner,
+      );
+      if (!stillLive()) return;
+      // The native facade can be a no-op on platforms with no durable inbox.
+      // Require the exact committed envelope, not a returned method call.
+      final inbox = await runtime.settings.peekPendingMobileEnvelopes(
+        origin: origin,
+        owner: owner,
+        charId: charId,
+      );
+      if (!stillLive() ||
+          !inbox.any(
+            (item) =>
+                item.replayable &&
+                item.origin == origin &&
+                item.owner == owner &&
+                item.charId == charId &&
+                item.id == receipt.turnId &&
+                item.turnId == receipt.turnId &&
+                item.requestId == requestId &&
+                item.content == content &&
+                setEquals(
+                  item.artifacts.map((artifact) => artifact.id).toSet(),
+                  response.artifacts.map((artifact) => artifact.id).toSet(),
+                ),
+          )) {
+        return;
+      }
+      await backend.acknowledgeChatDelivery(
+        receipt,
+        token: token,
+        sessionId: snapshot.grant.sessionId,
+        stillCurrent: stillLive,
+      );
+    } catch (_) {
+      // A missing receipt never retries the chat or logs its proof.
     }
   }
 
