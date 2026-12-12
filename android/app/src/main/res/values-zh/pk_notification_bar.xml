@@ -1,0 +1,7 @@
+<resources>
+    <string name="pk_bar_channel">通知栏</string>
+    <string name="pk_message_channel">消息通知</string>
+    <string name="pk_bar_online">在这里</string>
+    <string name="pk_bar_connecting">连接中</string>
+    <string name="pk_bar_offline">暂时联系不上</string>
+</resources>

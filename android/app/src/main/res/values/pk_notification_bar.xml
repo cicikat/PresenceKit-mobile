@@ -1,0 +1,7 @@
+<resources>
+    <string name="pk_bar_channel">Notification bar</string>
+    <string name="pk_message_channel">Messages</string>
+    <string name="pk_bar_online">Here</string>
+    <string name="pk_bar_connecting">Connecting</string>
+    <string name="pk_bar_offline">Temporarily unreachable</string>
+</resources>
