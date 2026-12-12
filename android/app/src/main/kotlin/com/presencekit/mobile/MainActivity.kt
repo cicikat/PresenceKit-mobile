@@ -31,6 +31,7 @@ import org.json.JSONObject
 
 class MainActivity : FlutterActivity() {
     private val runtime by lazy { NativeActivityRuntime(this) }
+    private var phoneUsage: PhoneUsageBridge? = null
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         runtime.recordNotificationOpen(intent)
@@ -48,6 +49,7 @@ class MainActivity : FlutterActivity() {
         FcmPush.foreground = true
         FcmPush.refresh(this)
         runtime.ambientSensors.refresh(true)
+        phoneUsage?.foreground(true)
         val prefs = getSharedPreferences(BackendSecurityPolicy.PREFS_NAME, Context.MODE_PRIVATE)
         prefs.edit().putBoolean("mobileAppInForeground", true).apply()
         stopService(Intent(this, MobileNotificationService::class.java))
@@ -57,8 +59,15 @@ class MainActivity : FlutterActivity() {
     }
 
     override fun onPause() {
+        phoneUsage?.foreground(false)
         runtime.ambientSensors.refresh(false)
         super.onPause()
+    }
+
+    override fun cleanUpFlutterEngine(flutterEngine: FlutterEngine) {
+        phoneUsage?.dispose()
+        phoneUsage = null
+        super.cleanUpFlutterEngine(flutterEngine)
     }
 
     override fun onStop() {
@@ -87,6 +96,7 @@ class MainActivity : FlutterActivity() {
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+        phoneUsage = PhoneUsageBridge(this, flutterEngine.dartExecutor.binaryMessenger)
         LifeRecordsBridge.register(this, flutterEngine.dartExecutor.binaryMessenger)
         ScreenObservationClient.register(this, flutterEngine.dartExecutor.binaryMessenger)
         MobileNetworkObserver.register(this, flutterEngine.dartExecutor.binaryMessenger)
