@@ -23,3 +23,4 @@
 - 连接中断且已跨过 60 秒阈值，Robolectric 闹钟仍延迟 900000 ms；另一个用例中，pauseConsumer 取消后迟到的回源回调重新排了闹钟。
 - Flutter 中模拟会话绑定返回 owner_scope_unavailable，首发已入待处理、实际 /mobile/chat 调用 0 次，界面仍给出“当前连不上服务器”。本机后端 core/session_scope.py::_owner_id 确认该码对应未配置 owner；修复应只呈现可行动信息，无需改变授权或重试。
 - 原样通过：320×568 暗色下聊天和创作空间长 HTML 实际拖动到底并关闭，320px ChatScene 的查询离线→确证失败单卡显示。
+- 补查 ProfileSettingsContent：角色页直接显示 owner_scope_unavailable；在 320×568 选择较长导入角色名，测试字体下横向 RenderFlex 溢出 382 px。两项独立红测，保留点击切换与原始角色 id。
