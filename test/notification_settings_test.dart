@@ -1,4 +1,10 @@
+import 'dart:io';
+import 'dart:ui' as ui;
+import 'package:flutter/rendering.dart';
 import 'package:flutter/material.dart';
+import 'package:presencekit_mobile/main.dart'
+    show SettingsPage, AppLanguage, YxPrefs;
+
 import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -22,6 +28,10 @@ void main() {
   var permission = false;
   var failSave = false;
   var failRead = false;
+  var stopped = false;
+  var credential = true;
+  var signedIn = false;
+  final screen = GlobalKey();
   final calls = <String>[];
 
   setUp(() {
@@ -37,6 +47,9 @@ void main() {
     permission = false;
     failSave = false;
     failRead = false;
+    stopped = false;
+    credential = true;
+    signedIn = false;
     calls.clear();
     PlatformSettingsChannel.debugForceChannelAvailable = true;
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
@@ -45,9 +58,24 @@ void main() {
         ) async {
           calls.add(call.method);
           switch (call.method) {
-            case 'getBackgroundNotificationsEnabled':
+            case 'getNotificationBarStatus':
               if (failRead) throw PlatformException(code: 'read_failed');
-              return compatibility;
+              compatibility |= fcm;
+              fcm = false;
+              final state = !compatibility
+                  ? 'off'
+                  : !credential
+                  ? 'credential'
+                  : !permission
+                  ? 'permission'
+                  : stopped
+                  ? 'stopped'
+                  : 'active';
+              return {
+                'selected': compatibility,
+                'state': state,
+                'active': state == 'active',
+              };
             case 'getMessageEdgeStatus':
               return {
                 'supported': edgeSupported,
@@ -84,13 +112,12 @@ void main() {
             case 'setBackgroundNotificationsEnabled':
               if (failSave) throw PlatformException(code: 'save_failed');
               compatibility = (call.arguments as Map)['value'] == true;
-              if (compatibility) fcm = false;
+              if (compatibility) {
+                stopped = false;
+              } else {
+                edgeEnabled = bubble = quiet = false;
+              }
               return null;
-            case 'setFcmPushEnabled':
-              fcm = (call.arguments as Map)['enabled'] == true;
-              return null;
-            case 'requestNotificationPermission':
-              return null; // Denied: do not falsely turn off the saved choice.
           }
           throw PlatformException(code: 'unexpected_method');
         });
@@ -102,30 +129,68 @@ void main() {
         .setMockMethodCallHandler(PlatformSettingsChannel.channel, null);
   });
 
-  Future<void> open(WidgetTester tester) async {
+  Future<void> open(WidgetTester tester, {bool page = false}) async {
+    final controls = NotificationSettings(
+      c: YxPalette.light,
+      onSignIn: () async {
+        signedIn = true;
+      },
+      onChanged: () async {},
+    );
     await tester.pumpWidget(
-      MaterialApp(
-        locale: const Locale('zh'),
-        localizationsDelegates: const [
-          AppLocalizations.delegate,
-          ...GlobalMaterialLocalizations.delegates,
-        ],
-        supportedLocales: AppLocalizations.supportedLocales,
-        home: Scaffold(
-          body: SingleChildScrollView(
-            child: NotificationSettings(
-              c: YxPalette.light,
-              hasCredential: true,
-              characterId: 'char-a',
-              onEditRelay: () async {},
-              onChanged: () async {},
-            ),
-          ),
+      RepaintBoundary(
+        key: screen,
+        child: MaterialApp(
+          debugShowCheckedModeBanner: false,
+          theme: ThemeData(fontFamily: 'PKScreenshot'),
+          locale: const Locale('zh'),
+          localizationsDelegates: const [
+            AppLocalizations.delegate,
+            ...GlobalMaterialLocalizations.delegates,
+          ],
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: page
+              ? SettingsPage(
+                  c: YxPalette.light,
+                  language: AppLanguage.system,
+                  hasAdminToken: true,
+                  backendBaseUrl: 'http://127.0.0.1:8080',
+                  ownerUserId: '10001',
+                  dark: false,
+                  activeThemePresetName: null,
+                  themePresetCount: 0,
+                  prefs: const YxPrefs(),
+                  profileDisplayName: 'Nova',
+                  profileAvatarBytes: null,
+
+                  dreamSettings: null,
+                  settingsBusy: false,
+                  settingsError: null,
+
+                  stickerEnabled: false,
+                  autoPlayVoice: false,
+                  onTheme: (_) {},
+                  onLanguage: (_) {},
+                  onManageThemes: () {},
+                  onPrefs: (_) {},
+                  onEditProfileName: () {},
+                  onImportProfileAvatar: () {},
+                  onResetProfileAvatar: () {},
+                  onStickerEnabledChanged: (_) {},
+                  onAutoPlayVoiceChanged: (_) {},
+
+                  onDreamLorebook: (_) {},
+                  onDreamWorldLayer: (_) {},
+                  onDreamJailbreak: (_) {},
+                  onEditCredential: () {},
+                  onOpenCapabilities: () {},
+                  onEditBackend: () {},
+                  notificationControls: controls,
+                )
+              : Scaffold(body: SingleChildScrollView(child: controls)),
         ),
       ),
     );
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('消息通知').first);
     await tester.pumpAndSettle();
   }
 
@@ -168,12 +233,12 @@ void main() {
     await resume();
     await tap(edge);
     expect(tester.widget<Switch>(edge).value, isTrue);
-    expect(find.textContaining('已显示，可拖'), findsOneWidget);
+    expect(find.text('已显示'), findsOneWidget);
     expect(bubble, findsNothing);
-    expect(find.textContaining('华为手机'), findsOneWidget);
+    expect(find.textContaining('华为手机'), findsNothing);
     edgeRunning = false;
     await resume();
-    expect(find.textContaining('未运行，请检查通知权限'), findsOneWidget);
+    expect(find.textContaining('未运行，点开关重试'), findsOneWidget);
     await tap(retry);
     expect(edgeRunning, isTrue);
     await tap(edge);
@@ -199,6 +264,8 @@ void main() {
     tester,
   ) async {
     supportedBubble = true;
+    permission = true;
+    compatibility = true;
     await open(tester);
     final bubbleKey = find.byKey(const ValueKey('message-bubble'));
     final quietKey = find.byKey(const ValueKey('message-bubble-quiet'));
@@ -208,11 +275,9 @@ void main() {
     await tester.tap(bubbleKey);
     await tester.pumpAndSettle();
     expect(bubble, isTrue);
-    expect(permission, isFalse);
-    expect(compatibility, isFalse);
-    await tester.ensureVisible(quietKey);
-    await tester.tap(quietKey);
-    await tester.pumpAndSettle();
+    expect(permission, isTrue);
+    expect(compatibility, isTrue);
+    expect(quietKey, findsNothing);
     expect(quiet, isTrue);
     final settings = find.widgetWithText(TextButton, '安卓通知设置');
     await tester.ensureVisible(settings);
@@ -233,9 +298,12 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('message-notifications')));
       await tester.pumpAndSettle();
       expect(compatibility, isTrue);
-      expect(toggle(tester).value, isTrue);
-      expect(find.textContaining('还需要在系统设置中允许'), findsOneWidget);
-      expect(calls, contains('requestNotificationPermission'));
+      expect(toggle(tester).value, isFalse);
+      expect(find.textContaining('请在系统设置中允许通知'), findsOneWidget);
+      expect(find.byType(Switch), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('cancel-bar-intent')));
+      await tester.pumpAndSettle();
+      expect(compatibility, isFalse);
       expect(calls.any((call) => call.contains('Overlay')), isFalse);
     },
   );
@@ -247,7 +315,7 @@ void main() {
       permission = true;
       await open(tester);
       expect(toggle(tester).value, isTrue);
-      expect(find.text('系统推送'), findsOneWidget);
+      expect(find.text('系统推送'), findsNothing);
       await tester.tap(find.byKey(const ValueKey('message-notifications')));
       await tester.pumpAndSettle();
       expect(fcm, isFalse);
@@ -273,6 +341,7 @@ void main() {
   ) async {
     compatibility = true;
     failRead = true;
+    permission = true;
     await open(tester);
     expect(toggle(tester).onChanged, isNull);
     expect(find.text('暂时无法读取通知设置，请重试。'), findsOneWidget);
@@ -287,13 +356,110 @@ void main() {
     (tester) async {
       compatibility = true;
       await open(tester);
-      expect(find.textContaining('还需要在系统设置中允许'), findsOneWidget);
+      expect(find.textContaining('请在系统设置中允许通知'), findsOneWidget);
       tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
       permission = true;
       tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
       await tester.pumpAndSettle();
       expect(toggle(tester).value, isTrue);
-      expect(find.text('后台接收'), findsOneWidget);
+      expect(find.text('后台接收'), findsNothing);
     },
   );
+
+  testWidgets('interrupted service is not active; one switch retries', (
+    tester,
+  ) async {
+    permission = compatibility = stopped = true;
+    await open(tester);
+    expect(toggle(tester).value, isFalse);
+    expect(find.textContaining('点开关重试'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('message-notifications')));
+    await tester.pumpAndSettle();
+    expect(toggle(tester).value, isTrue);
+    failSave = true;
+    await tester.tap(find.byKey(const ValueKey('message-notifications')));
+    await tester.pumpAndSettle();
+    expect(toggle(tester).value, isTrue);
+    expect(find.text('重试'), findsOneWidget);
+  });
+
+  testWidgets('missing credentials open login and never claim enabled', (
+    tester,
+  ) async {
+    compatibility = true;
+    credential = false;
+    await open(tester);
+    expect(toggle(tester).value, isFalse);
+    await tester.tap(find.byKey(const ValueKey('message-notifications')));
+    await tester.pumpAndSettle();
+    expect(signedIn, isTrue);
+    expect(calls, isNot(contains('setBackgroundNotificationsEnabled')));
+  });
+
+  testWidgets('320px bar has one master, optional controls only while active', (
+    tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(320, 640));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    const snapshot = bool.fromEnvironment('PK_BAR_SCREENSHOT');
+    if (snapshot) {
+      await tester.runAsync(() async {
+        for (final family in [
+          'serif',
+          'monospace',
+          'PKScreenshot',
+          'ReferenceSong',
+          'MaterialIcons',
+        ]) {
+          final loader = FontLoader(family)
+            ..addFont(
+              rootBundle.load(
+                family == 'MaterialIcons'
+                    ? 'fonts/MaterialIcons-Regular.otf'
+                    : 'assets/fonts/NotoSerifCJKsc-Regular.otf',
+              ),
+            );
+          await loader.load();
+        }
+      });
+    }
+    supportedBubble = edgeSupported = permission = true;
+    await open(tester, page: true);
+    expect(find.text('通知栏'), findsOneWidget);
+    await Scrollable.ensureVisible(
+      tester.element(find.text('通知栏')),
+      alignment: 0.18,
+    );
+    await tester.pumpAndSettle();
+    expect(find.byType(Switch), findsOneWidget);
+    final toggle = find.byKey(const ValueKey('message-notifications'));
+    await tester.tap(toggle);
+    await tester.pumpAndSettle();
+    expect(find.byType(Switch), findsNWidgets(3));
+    expect(find.textContaining('可选'), findsNWidgets(2));
+    expect(
+      find.textContaining(RegExp('兼容接收|高级|ntfy|系统推送|中继|气泡更新')),
+      findsNothing,
+    );
+    expect(
+      calls.where((e) => e.contains('Fcm') || e.contains('Relay')),
+      isEmpty,
+    );
+    if (snapshot) {
+      final boundary =
+          screen.currentContext!.findRenderObject()! as RenderRepaintBoundary;
+      await tester.runAsync(() async {
+        final image = await boundary.toImage(pixelRatio: 2);
+        final png = await image.toByteData(format: ui.ImageByteFormat.png);
+        await File(
+          'build/pk23-bar.png',
+        ).writeAsBytes(png!.buffer.asUint8List());
+        image.dispose();
+      });
+    }
+    await tester.tap(toggle);
+    await tester.pumpAndSettle();
+    expect(find.byType(Switch), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
 }

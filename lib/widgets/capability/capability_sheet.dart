@@ -6,9 +6,7 @@ import 'package:flutter/material.dart';
 import '../screen_observation_settings.dart';
 import '../ambient_permissions.dart';
 import '../phone_ambient_settings.dart';
-import '../../app_constants.dart';
 import '../../models/app_models.dart';
-import '../../models/background_status.dart';
 import '../../models/capability_status.dart';
 import '../../l10n/l10n.dart';
 import '../../widgets/common_widgets.dart';
@@ -230,8 +228,6 @@ class _CapabilitySheetState extends State<CapabilitySheet>
                         : () =>
                               _run(widget.onRequestIgnoreBatteryOptimizations),
                   ),
-                  if (widget.controlsOnly)
-                    OemBackgroundGuide(c: c, appDisplayName: appDisplayName),
                   CapabilityRow(
                     c: c,
                     icon: Icons.picture_in_picture_alt_outlined,
@@ -341,7 +337,7 @@ class _CapabilitySheetState extends State<CapabilitySheet>
                     CapabilityRow(
                       c: c,
                       icon: Icons.sync_lock_outlined,
-                      title: context.l10n.capabilityBackgroundServiceTitle,
+                      title: context.l10n.notificationBarChoice,
                       subtitle: backgroundServiceSubtitle(context, status),
                       enabled: status.backgroundNotificationsEnabled,
                       actionLabel: status.backgroundNotificationsEnabled
@@ -352,20 +348,21 @@ class _CapabilitySheetState extends State<CapabilitySheet>
                     CapabilityRow(
                       c: c,
                       icon: Icons.cell_tower_outlined,
-                      title: context.l10n.capabilityRelayTitle,
-                      subtitle: relayConnectionSubtitle(context, status),
-                      enabled:
-                          status.relayConnectionStatus.displayStatus ==
-                          RelayDisplayStatus.connected,
-                      actionLabel: relayConnectionLabel(
-                        context,
-                        status.relayConnectionStatus,
-                      ),
-                      trailing: relayStatusPill(
-                        context,
-                        c,
-                        status.relayConnectionStatus,
-                      ),
+                      title: context.l10n.notificationBarRoute,
+                      subtitle: switch (status.backgroundPollStatus.transport) {
+                        'foregroundRelay' =>
+                          context.l10n.notificationBarLiveRelay,
+                        'foregroundPoll' =>
+                          context.l10n.notificationBarLivePoll,
+                        'relay' => context.l10n.notificationBarRelay,
+                        'connecting' => context.l10n.notificationBarConnecting,
+                        'poll' => context.l10n.notificationBarPoll,
+                        _ => context.l10n.notificationSettingsOff,
+                      },
+                      enabled: status.backgroundServiceRunning,
+                      actionLabel: status.backgroundServiceRunning
+                          ? context.l10n.notificationBarRunning
+                          : context.l10n.notificationBarStopped,
                     ),
                     CapabilityRow(
                       c: c,

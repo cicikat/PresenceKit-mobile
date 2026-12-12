@@ -3727,4 +3727,60 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get notificationSettingsRelay =>
       'Checks periodically when no relay is set.';
+
+  @override
+  String get notificationBarTitle => 'Notification bar';
+
+  @override
+  String get notificationBarOptionalEdge => 'Floating alerts (optional)';
+
+  @override
+  String get notificationBarOptionalBubble => 'Chat bubbles (optional)';
+
+  @override
+  String get notificationBarSignIn => 'Sign in first';
+
+  @override
+  String get notificationBarGrantAccess =>
+      'Allow notifications in system settings';
+
+  @override
+  String get notificationBarRestart => 'Not running. Tap to retry.';
+
+  @override
+  String get notificationBarEdgeActive => 'Visible';
+
+  @override
+  String get notificationBarPowerHint =>
+      'Android stopped the service. Check battery restrictions.';
+
+  @override
+  String get notificationBarCancel => 'Cancel activation';
+
+  @override
+  String get notificationBarRoute => 'Delivery mode';
+
+  @override
+  String get notificationBarLiveRelay => 'In app · background signal';
+
+  @override
+  String get notificationBarLivePoll => 'In app · periodic background checks';
+
+  @override
+  String get notificationBarRelay => 'Signal';
+
+  @override
+  String get notificationBarConnecting => 'Connecting';
+
+  @override
+  String get notificationBarPoll => 'Periodic checks';
+
+  @override
+  String get notificationBarRunning => 'Service running';
+
+  @override
+  String get notificationBarStopped => 'Service stopped';
+
+  @override
+  String get notificationBarChoice => 'Notification bar preference';
 }

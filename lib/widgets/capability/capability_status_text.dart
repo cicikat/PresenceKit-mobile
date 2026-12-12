@@ -17,8 +17,8 @@ String backgroundServiceSubtitle(
       ? context.l10n.capabilityLastErrorNone
       : context.l10n.capabilityLastError(poll.lastError!);
   final service = status.backgroundServiceRunning
-      ? context.l10n.capabilityNativeRelayRunning
-      : context.l10n.capabilityNativeRelayStopped;
+      ? context.l10n.notificationBarRunning
+      : context.l10n.notificationBarStopped;
   final pending = poll.pendingCount == null || poll.pendingLimit == null
       ? ''
       : '\n${context.l10n.capabilityPendingDelivery(poll.pendingCount!, poll.pendingLimit!)}';

@@ -6756,6 +6756,114 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'未配置时定期收取消息。'**
   String get notificationSettingsRelay;
+
+  /// No description provided for @notificationBarTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'通知栏'**
+  String get notificationBarTitle;
+
+  /// No description provided for @notificationBarOptionalEdge.
+  ///
+  /// In zh, this message translates to:
+  /// **'消息悬浮球（可选）'**
+  String get notificationBarOptionalEdge;
+
+  /// No description provided for @notificationBarOptionalBubble.
+  ///
+  /// In zh, this message translates to:
+  /// **'系统聊天气泡（可选）'**
+  String get notificationBarOptionalBubble;
+
+  /// No description provided for @notificationBarSignIn.
+  ///
+  /// In zh, this message translates to:
+  /// **'请先登录'**
+  String get notificationBarSignIn;
+
+  /// No description provided for @notificationBarGrantAccess.
+  ///
+  /// In zh, this message translates to:
+  /// **'请在系统设置中允许通知'**
+  String get notificationBarGrantAccess;
+
+  /// No description provided for @notificationBarRestart.
+  ///
+  /// In zh, this message translates to:
+  /// **'未运行，点开关重试'**
+  String get notificationBarRestart;
+
+  /// No description provided for @notificationBarEdgeActive.
+  ///
+  /// In zh, this message translates to:
+  /// **'已显示'**
+  String get notificationBarEdgeActive;
+
+  /// No description provided for @notificationBarPowerHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'系统停止了服务，请检查后台耗电限制。'**
+  String get notificationBarPowerHint;
+
+  /// No description provided for @notificationBarCancel.
+  ///
+  /// In zh, this message translates to:
+  /// **'取消开启'**
+  String get notificationBarCancel;
+
+  /// No description provided for @notificationBarRoute.
+  ///
+  /// In zh, this message translates to:
+  /// **'收信方式'**
+  String get notificationBarRoute;
+
+  /// No description provided for @notificationBarLiveRelay.
+  ///
+  /// In zh, this message translates to:
+  /// **'前台接收 · 后台信号唤醒'**
+  String get notificationBarLiveRelay;
+
+  /// No description provided for @notificationBarLivePoll.
+  ///
+  /// In zh, this message translates to:
+  /// **'前台接收 · 后台定期收取'**
+  String get notificationBarLivePoll;
+
+  /// No description provided for @notificationBarRelay.
+  ///
+  /// In zh, this message translates to:
+  /// **'信号唤醒'**
+  String get notificationBarRelay;
+
+  /// No description provided for @notificationBarConnecting.
+  ///
+  /// In zh, this message translates to:
+  /// **'连接中'**
+  String get notificationBarConnecting;
+
+  /// No description provided for @notificationBarPoll.
+  ///
+  /// In zh, this message translates to:
+  /// **'定期收取'**
+  String get notificationBarPoll;
+
+  /// No description provided for @notificationBarRunning.
+  ///
+  /// In zh, this message translates to:
+  /// **'服务运行中'**
+  String get notificationBarRunning;
+
+  /// No description provided for @notificationBarStopped.
+  ///
+  /// In zh, this message translates to:
+  /// **'服务未运行'**
+  String get notificationBarStopped;
+
+  /// No description provided for @notificationBarChoice.
+  ///
+  /// In zh, this message translates to:
+  /// **'通知栏开关'**
+  String get notificationBarChoice;
 }
 
 class _AppLocalizationsDelegate

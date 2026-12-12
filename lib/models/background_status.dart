@@ -1,5 +1,6 @@
 class BackgroundPollStatus {
   const BackgroundPollStatus({
+    this.transport = 'off',
     this.lastPollAt,
     this.lastError,
     this.pendingCount,
@@ -10,6 +11,7 @@ class BackgroundPollStatus {
     final timestamp = raw?['lastBackgroundPollAt'];
     final error = raw?['lastBackgroundError']?.toString().trim();
     return BackgroundPollStatus(
+      transport: raw?['transport']?.toString() ?? 'off',
       lastPollAt: timestamp is int && timestamp > 0
           ? DateTime.fromMillisecondsSinceEpoch(timestamp)
           : null,
@@ -23,6 +25,7 @@ class BackgroundPollStatus {
     );
   }
 
+  final String transport;
   final DateTime? lastPollAt;
   final String? lastError;
   final int? pendingCount;

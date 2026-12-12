@@ -3,24 +3,18 @@ import 'package:flutter/material.dart';
 import '../controllers/notification_settings_controller.dart';
 import '../l10n/l10n.dart';
 import '../models/app_models.dart';
-import 'fcm_push_settings.dart';
 import 'settings_editor_widgets.dart';
-import 'settings_module.dart';
 
 class NotificationSettings extends StatefulWidget {
   const NotificationSettings({
     super.key,
     required this.c,
-    required this.hasCredential,
-    required this.characterId,
-    required this.onEditRelay,
+    required this.onSignIn,
     required this.onChanged,
   });
 
   final YxPalette c;
-  final bool hasCredential;
-  final String? characterId;
-  final Future<void> Function() onEditRelay;
+  final Future<void> Function() onSignIn;
   final Future<void> Function() onChanged;
 
   @override
@@ -36,7 +30,16 @@ class _NotificationSettingsState extends State<NotificationSettings>
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    _controller.refresh();
+    _readStatus();
+  }
+
+  Future<void> _readStatus() async {
+    await _controller.refresh();
+    if (mounted && _controller.state == 'stopped') {
+      // Android may not have delivered onStartCommand by the first resumed frame.
+      await Future<void>.delayed(const Duration(milliseconds: 400));
+      if (mounted && !_controller.busy) await _controller.refresh();
+    }
   }
 
   @override
@@ -45,7 +48,7 @@ class _NotificationSettingsState extends State<NotificationSettings>
   }
 
   Future<void> _refresh() async {
-    await _controller.refresh();
+    await _readStatus();
     if (mounted) await _syncPreferences();
   }
 
@@ -70,33 +73,33 @@ class _NotificationSettingsState extends State<NotificationSettings>
     listenable: _controller,
     builder: (context, _) {
       final l = context.l10n;
-      final selected = _controller.enabled;
-      final subtitle = selected == null
-          ? l.notificationSettingsUnknown
-          : !selected
-          ? l.notificationSettingsOff
-          : !widget.hasCredential
-          ? l.notificationSettingsCredential
-          : !_controller.permission
-          ? l.notificationSettingsPermission
-          : _controller.fcm
-          ? l.notificationSettingsSystem
-          : l.notificationSettingsCompatibility;
-      return SettingsModule(
-        c: widget.c,
-        title: l.notificationSettingsTitle,
-        icon: Icons.notifications_none_rounded,
+      final active = _controller.enabled;
+      final needsLogin = _controller.state == 'credential';
+      final subtitle = switch (_controller.state) {
+        'unknown' => l.notificationSettingsUnknown,
+        'credential' => l.notificationBarSignIn,
+        'permission' || 'channel' => l.notificationBarGrantAccess,
+        'stopped' => l.notificationBarRestart,
+        _ => '',
+      };
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           SettingsRow(
             c: widget.c,
-            title: l.notificationSettingsTitle,
+            title: l.notificationBarTitle,
             subtitle: subtitle,
             child: Switch(
               key: const ValueKey('message-notifications'),
-              value: selected ?? false,
-              onChanged: selected == null || _controller.busy
+              value: active ?? false,
+              onChanged: active == null || _controller.busy
                   ? null
                   : (value) async {
+                      if (value && needsLogin) {
+                        await widget.onSignIn();
+                        if (mounted) await _refresh();
+                        return;
+                      }
                       await _controller.setEnabled(value);
                       if (mounted) await _syncPreferences();
                     },
@@ -112,18 +115,25 @@ class _NotificationSettingsState extends State<NotificationSettings>
                 child: Text(l.retryAction),
               ),
             ),
-          if (selected == true && !_controller.permission)
-            TextButton(
-              onPressed: _controller.busy
-                  ? null
-                  : _controller.requestPermission,
-              child: Text(l.authorizeAction),
+          if (active == false && _controller.selected)
+            Align(
+              alignment: AlignmentDirectional.centerEnd,
+              child: TextButton(
+                key: const ValueKey('cancel-bar-intent'),
+                onPressed: _controller.busy
+                    ? null
+                    : () async {
+                        await _controller.setEnabled(false);
+                        if (mounted) await _syncPreferences();
+                      },
+                child: Text(l.notificationBarCancel),
+              ),
             ),
-          if (_controller.edgeSupported &&
-              (selected == true || _controller.edgeEnabled)) ...[
+          if (_controller.powerHint) Text(l.notificationBarPowerHint),
+          if (active == true && _controller.edgeSupported) ...[
             SettingsRow(
               c: widget.c,
-              title: l.notificationEdgeTitle,
+              title: l.notificationBarOptionalEdge,
               subtitle: _controller.edgeFailed
                   ? l.notificationSettingsFailed
                   : _controller.edgeNeedsPermission ||
@@ -131,17 +141,13 @@ class _NotificationSettingsState extends State<NotificationSettings>
                   ? l.notificationEdgePermission
                   : _controller.edgeEnabled
                   ? _controller.edgeRunning
-                        ? l.notificationEdgeRunning
-                        : l.notificationEdgeStopped
-                  : l.notificationEdgeOff,
+                        ? l.notificationBarEdgeActive
+                        : l.notificationBarRestart
+                  : '',
               child: Switch(
                 key: const ValueKey('message-edge'),
                 value: _controller.edgeEnabled,
-                onChanged:
-                    _controller.edgeBusy ||
-                        _controller.busy ||
-                        (!_controller.edgeEnabled &&
-                            (!widget.hasCredential || !_controller.permission))
+                onChanged: _controller.edgeBusy || _controller.busy
                     ? null
                     : _controller.setEdge,
               ),
@@ -161,40 +167,23 @@ class _NotificationSettingsState extends State<NotificationSettings>
                   ),
                 ),
               ),
-            if (_controller.edgeHuawei && _controller.edgeEnabled)
-              ExpansionTile(
-                title: Text(l.notificationEdgeHuaweiTitle),
-                childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
-                children: [Text(l.notificationEdgeHuaweiSteps)],
-              ),
           ],
-          if (_controller.bubbleSupported && !_controller.edgeEnabled) ...[
+          if (active == true &&
+              _controller.bubbleSupported &&
+              !_controller.edgeEnabled) ...[
             SettingsRow(
               c: widget.c,
-              title: l.notificationBubbleTitle,
-              subtitle: l.notificationBubbleHint,
+              title: l.notificationBarOptionalBubble,
+              subtitle: '',
               child: Switch(
                 key: const ValueKey('message-bubble'),
                 value: _controller.bubbleEnabled,
                 onChanged: _controller.bubbleBusy
                     ? null
-                    : (value) =>
-                          _controller.setBubble(value, _controller.bubbleQuiet),
+                    : (value) => _controller.setBubble(value, value),
               ),
             ),
             if (_controller.bubbleEnabled) ...[
-              SettingsRow(
-                c: widget.c,
-                title: l.notificationBubbleQuiet,
-                subtitle: '',
-                child: Switch(
-                  key: const ValueKey('message-bubble-quiet'),
-                  value: _controller.bubbleQuiet,
-                  onChanged: _controller.bubbleBusy
-                      ? null
-                      : (value) => _controller.setBubble(true, value),
-                ),
-              ),
               TextButton(
                 onPressed: _controller.openBubbleSettings,
                 child: Text(l.notificationBubbleSystem),
@@ -202,30 +191,6 @@ class _NotificationSettingsState extends State<NotificationSettings>
             ],
             if (_controller.bubbleFailed) Text(l.notificationSettingsFailed),
           ],
-          ExpansionTile(
-            title: Text(l.notificationSettingsAdvanced),
-            children: [
-              FcmPushSettings(
-                key: ValueKey(_controller.compatibility),
-                c: widget.c,
-                character: () => widget.characterId,
-                onChanged: (_) => _refresh(),
-              ),
-              SettingsRow(
-                c: widget.c,
-                title: l.settingsRelayTitle,
-                subtitle: l.notificationSettingsRelay,
-                child: IconButton(
-                  icon: const Icon(Icons.cell_tower_outlined),
-                  tooltip: l.settingsEditRelayTooltip,
-                  onPressed: () async {
-                    await widget.onEditRelay();
-                    if (mounted) await _refresh();
-                  },
-                ),
-              ),
-            ],
-          ),
         ],
       );
     },

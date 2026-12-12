@@ -571,67 +571,87 @@ void main() {
       ),
     ),
   );
+  Future<void> showSheet(WidgetTester tester, {bool readOnly = false}) async {
+    Future<void> noop() async {}
+    await tester.pumpWidget(
+      MaterialApp(
+        locale: const Locale('en'),
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: Scaffold(
+          body: CapabilitySheet(
+            c: YxPalette.light,
+            controlsOnly: !readOnly,
+            phoneUsage: ctl,
+            usageCharacter: () => 'Casey',
+            onAmbientChanged: (_, _) async {},
+            onLoadStatus: () async => CapabilityStatus(
+              notificationsEnabled: true,
+              overlayEnabled: true,
+              accessibilityEnabled: false,
+              deviceAdminEnabled: false,
+              activityRecognitionEnabled: false,
+              backgroundNotificationsEnabled: readOnly,
+              backgroundServiceRunning: readOnly,
+              backgroundPollStatus: const BackgroundPollStatus(
+                transport: 'foregroundPoll',
+              ),
+              relayConnectionStatus: const RelayConnectionStatus(),
+              notificationGateStatus: const NotificationGateStatus(),
+              overlayErrorStatus: const OverlayErrorStatus(),
+              ignoringBatteryOptimizations: false,
+              screenContextUploadEnabled: false,
+              backendBaseUrl: 'https://example.invalid',
+              backendReachable: true,
+              backendBusy: false,
+              backendError: null,
+            ),
+            onRequestNotifications: noop,
+            onRequestIgnoreBatteryOptimizations: noop,
+            onRequestOverlay: noop,
+            onRequestAccessibility: noop,
+            onRequestDeviceAdmin: noop,
+            onRequestActivityRecognition: noop,
+            onToggleScreenContextUpload: (_) async {},
+            onTestBackend: noop,
+            onFetchDiagnostics: () async => throw UnimplementedError(),
+            historyLoaded: false,
+            loadingHistory: false,
+            historyError: null,
+            gardenLoaded: false,
+            loadingGarden: false,
+            gardenError: null,
+            mobileActive: true,
+            pollingMobile: false,
+            mobileError: null,
+            mobileReceivedCount: 0,
+            lastMobileContent: null,
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets(
+    'capabilities show bar preference, service and route without switches',
+    (tester) async {
+      await showSheet(tester, readOnly: true);
+      expect(find.text('Notification bar preference'), findsOneWidget);
+      expect(find.text('Delivery mode'), findsOneWidget);
+      expect(find.text('In app · periodic background checks'), findsOneWidget);
+      expect(find.textContaining('Service running'), findsWidgets);
+      expect(find.byType(Switch), findsNothing);
+      expect(tester.takeException(), isNull);
+      await tester.pumpWidget(const SizedBox());
+    },
+  );
+
   testWidgets(
     'permissions sheet reaches phone usage; returning from Android settings does not grant sharing',
     (tester) async {
       native.granted = false;
-      Future<void> noop() async {}
-      await tester.pumpWidget(
-        MaterialApp(
-          locale: const Locale('en'),
-          localizationsDelegates: AppLocalizations.localizationsDelegates,
-          supportedLocales: AppLocalizations.supportedLocales,
-          home: Scaffold(
-            body: CapabilitySheet(
-              c: YxPalette.light,
-              controlsOnly: true,
-              phoneUsage: ctl,
-              usageCharacter: () => 'Casey',
-              onAmbientChanged: (_, _) async {},
-              onLoadStatus: () async => const CapabilityStatus(
-                notificationsEnabled: true,
-                overlayEnabled: true,
-                accessibilityEnabled: false,
-                deviceAdminEnabled: false,
-                activityRecognitionEnabled: false,
-                backgroundNotificationsEnabled: false,
-                backgroundServiceRunning: false,
-                backgroundPollStatus: BackgroundPollStatus(),
-                relayConnectionStatus: RelayConnectionStatus(),
-                notificationGateStatus: NotificationGateStatus(),
-                overlayErrorStatus: OverlayErrorStatus(),
-                ignoringBatteryOptimizations: false,
-                screenContextUploadEnabled: false,
-                backendBaseUrl: 'https://example.invalid',
-                backendReachable: true,
-                backendBusy: false,
-                backendError: null,
-              ),
-              onRequestNotifications: noop,
-              onRequestIgnoreBatteryOptimizations: noop,
-              onRequestOverlay: noop,
-              onRequestAccessibility: noop,
-              onRequestDeviceAdmin: noop,
-              onRequestActivityRecognition: noop,
-              onToggleScreenContextUpload: (_) async {},
-              onTestBackend: noop,
-              onFetchDiagnostics: () async => throw UnimplementedError(),
-              historyLoaded: false,
-              loadingHistory: false,
-              historyError: null,
-              gardenLoaded: false,
-              loadingGarden: false,
-              gardenError: null,
-              mobileActive: true,
-              pollingMobile: false,
-              mobileError: null,
-              mobileReceivedCount: 0,
-              lastMobileContent: null,
-            ),
-          ),
-        ),
-      );
-      await tester.pumpAndSettle();
+      await showSheet(tester);
       expect(find.text('Developer diagnostics'), findsNothing);
       expect(find.textContaining('Notification gate test mode'), findsNothing);
       expect(find.text('Share visible screen text'), findsOneWidget);

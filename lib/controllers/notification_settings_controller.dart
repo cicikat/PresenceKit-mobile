@@ -2,25 +2,22 @@ import 'package:flutter/foundation.dart';
 
 import '../services/platform_settings_channel.dart';
 
-/// A read model of the existing native notification preferences. No second
-/// persistent setting: FCM and compatibility reception remain mutually exclusive.
 class NotificationSettingsController extends ChangeNotifier {
   bool? enabled;
-  bool permission = false;
-  bool compatibility = false;
-  bool fcm = false;
+  bool selected = false;
+  String state = 'unknown';
+  bool powerHint = false;
   bool busy = false;
   bool edgeSupported = false;
   bool edgeEnabled = false;
   bool edgePermission = false;
   bool edgeRunning = false;
-  bool edgeHuawei = false;
   bool edgeBusy = false;
   bool edgeFailed = false;
   bool edgeNeedsPermission = false;
   bool bubbleSupported = false;
   bool bubbleEnabled = false;
-  bool bubbleQuiet = false;
+  bool _quiet = false;
   bool bubbleBusy = false;
   bool bubbleFailed = false;
   bool failed = false;
@@ -37,34 +34,31 @@ class NotificationSettingsController extends ChangeNotifier {
         throw StateError('native notification settings unavailable');
       }
       final values = await Future.wait<Object?>([
-        _call<bool>('getBackgroundNotificationsEnabled'),
-        _call<Map>('getFcmPushStatus'),
-        _call<bool>('areNotificationsEnabled'),
+        _call<Map>('getNotificationBarStatus'),
         _readOptional('getMessageBubbleStatus'),
         _readOptional('getMessageEdgeStatus'),
       ]);
       if (_disposed || epoch != _epoch) return;
-      if (values[0] is! bool || values[1] is! Map || values[2] is! bool) {
-        throw const FormatException('missing notification settings');
-      }
-      compatibility = values[0] as bool;
-      fcm = (values[1] as Map)['enabled'] == true;
-      enabled = compatibility || fcm;
-      permission = values[2] as bool;
-      final edge = values[4] as Map?;
+      final bar = values[0] as Map;
+      selected = bar['selected'] as bool;
+      state = bar['state'] as String;
+      enabled = selected && state == 'active' && bar['active'] == true;
+      powerHint |= bar['powerHint'] == true;
+      final edge = values[2] as Map?;
       edgeSupported = edge?['supported'] == true;
       edgeEnabled = edge?['enabled'] == true;
       edgePermission = edge?['permission'] == true;
       edgeRunning = edge?['running'] == true;
-      edgeHuawei = edge?['huawei'] == true;
       if (edgePermission) edgeNeedsPermission = false;
-      final bubble = values[3] as Map?;
+      final bubble = values[1] as Map?;
       bubbleSupported = bubble?['supported'] == true;
       bubbleEnabled = bubble?['enabled'] == true;
-      bubbleQuiet = bubble?['quiet'] == true;
+      _quiet = bubble?['quiet'] == true;
       failed = false;
     } catch (_) {
       if (_disposed || epoch != _epoch) return;
+      enabled = null;
+      state = 'unknown';
       failed = true;
     }
     if (!_disposed) notifyListeners();
@@ -77,15 +71,13 @@ class NotificationSettingsController extends ChangeNotifier {
     ++_epoch;
     notifyListeners();
     try {
-      if (!value && fcm) {
-        await _call<void>('setFcmPushEnabled', {'enabled': false});
-      }
       await _call<void>('setBackgroundNotificationsEnabled', {'value': value});
-      // Re-read confirmed preferences before leaving for the Android permission UI.
       await refresh();
-      if (value && !permission) {
-        await _call<void>('requestNotificationPermission');
+      if (value && state == 'stopped') {
+        await Future<void>.delayed(const Duration(milliseconds: 400));
+        if (!_disposed) await refresh();
       }
+      if (selected != value) failed = true;
     } catch (_) {
       // Native operations can partially succeed. Read the actual selection and
       // retain an error even when that read succeeds; never claim save success.
@@ -140,7 +132,7 @@ class NotificationSettingsController extends ChangeNotifier {
         'quiet': quiet,
       });
       await refresh();
-      bubbleFailed = bubbleEnabled != enabled || bubbleQuiet != quiet;
+      bubbleFailed = bubbleEnabled != enabled || _quiet != quiet;
     } catch (_) {
       await refresh();
       bubbleFailed = true;
@@ -155,15 +147,6 @@ class NotificationSettingsController extends ChangeNotifier {
       await _call<void>('openMessageBubbleSettings');
     } catch (_) {
       bubbleFailed = true;
-      if (!_disposed) notifyListeners();
-    }
-  }
-
-  Future<void> requestPermission() async {
-    try {
-      await _call<void>('requestNotificationPermission');
-    } catch (_) {
-      failed = true;
       if (!_disposed) notifyListeners();
     }
   }

@@ -3553,4 +3553,58 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get notificationSettingsRelay => '未配置时定期收取消息。';
+
+  @override
+  String get notificationBarTitle => '通知栏';
+
+  @override
+  String get notificationBarOptionalEdge => '消息悬浮球（可选）';
+
+  @override
+  String get notificationBarOptionalBubble => '系统聊天气泡（可选）';
+
+  @override
+  String get notificationBarSignIn => '请先登录';
+
+  @override
+  String get notificationBarGrantAccess => '请在系统设置中允许通知';
+
+  @override
+  String get notificationBarRestart => '未运行，点开关重试';
+
+  @override
+  String get notificationBarEdgeActive => '已显示';
+
+  @override
+  String get notificationBarPowerHint => '系统停止了服务，请检查后台耗电限制。';
+
+  @override
+  String get notificationBarCancel => '取消开启';
+
+  @override
+  String get notificationBarRoute => '收信方式';
+
+  @override
+  String get notificationBarLiveRelay => '前台接收 · 后台信号唤醒';
+
+  @override
+  String get notificationBarLivePoll => '前台接收 · 后台定期收取';
+
+  @override
+  String get notificationBarRelay => '信号唤醒';
+
+  @override
+  String get notificationBarConnecting => '连接中';
+
+  @override
+  String get notificationBarPoll => '定期收取';
+
+  @override
+  String get notificationBarRunning => '服务运行中';
+
+  @override
+  String get notificationBarStopped => '服务未运行';
+
+  @override
+  String get notificationBarChoice => '通知栏开关';
 }

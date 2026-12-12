@@ -10,8 +10,8 @@ import 'package:flutter/services.dart';
 /// Chat appearance bytes/nightBytes hold independent day/night images; null clears that slot.
 /// Shared transport for the stable Android settings channel.
 /// getFcmPushStatus and setFcmPushEnabled expose system alert consent and state.
-/// getBackgroundNotificationsEnabled is the compatibility preference, not the
-/// aggregate notification selection. Save failures propagate to the settings UI.
+/// getNotificationBarStatus separates user intent, actual service and transport.
+/// getBackgroundNotificationsEnabled is the saved choice, not an active-service check.
 /// getBackgroundPollStatus includes pendingCount, pendingLimit and lastDeliveryStage.
 /// getAmbientSettings/sampleAmbient/setAmbientEnabled/openUsageAccess use this channel.
 /// Appearance get/set includes local showToolActivity (default true).

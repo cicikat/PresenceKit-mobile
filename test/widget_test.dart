@@ -150,7 +150,6 @@ void main() {
             c: YxPalette.light,
             language: AppLanguage.system,
             hasAdminToken: true,
-            backgroundNotifications: true,
             backendBaseUrl: 'http://127.0.0.1:8080',
             ownerUserId: '10001',
             dark: false,
@@ -173,7 +172,6 @@ void main() {
             onEditProfileName: () {},
             onImportProfileAvatar: () {},
             onResetProfileAvatar: () {},
-            onEditRelay: () async {},
             onStickerEnabledChanged: (_) {},
             onAutoPlayVoiceChanged: (_) {},
 
@@ -183,7 +181,6 @@ void main() {
             onEditCredential: () => credentialTapped = true,
             onOpenCapabilities: () {},
             onEditBackend: () {},
-            onBackgroundNotifications: (_) {},
           ),
         ),
       ),

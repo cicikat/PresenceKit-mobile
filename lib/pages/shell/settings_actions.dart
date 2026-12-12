@@ -69,10 +69,16 @@ class ShellSettingsActions {
 
               return SettingsPage(
                 notificationControls: NotificationSettings(
+                  key: ValueKey((
+                    host.hasAdminToken,
+                    host.backendBaseUrl,
+                    host.ownerUserId,
+                    host.currentCharacterId,
+                  )),
                   c: host.c,
-                  hasCredential: host.hasAdminToken,
-                  characterId: host.currentCharacterId,
-                  onEditRelay: host.openRelaySettings,
+                  onSignIn: () async {
+                    await host.openAdminTokenSettings();
+                  },
                   onChanged: host.capabilitySettings.restore,
                 ),
                 profileContent: host.buildProfile(
@@ -180,8 +186,6 @@ class ShellSettingsActions {
                 },
                 onResetDreamBackground: host.resetDreamBackground,
                 hasAdminToken: host.hasAdminToken,
-                backgroundNotifications:
-                    host.capabilitySettings.backgroundNotifications,
                 backendBaseUrl: host.backendBaseUrl,
                 ownerUserId: host.ownerUserId,
                 onEditCredential: () async {
@@ -191,10 +195,6 @@ class ShellSettingsActions {
                 onEditBackend: () async {
                   await host.openBackendSettings();
                   await host.dreamController.loadSettings();
-                },
-                onEditRelay: host.openRelaySettings,
-                onBackgroundNotifications: (enabled) {
-                  unawaited(host.changeBackgroundNotifications(enabled));
                 },
                 onOpenCapabilities: host.openCapabilityCheck,
                 onOpenVault: host.openVaultPage,

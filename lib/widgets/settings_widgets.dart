@@ -66,13 +66,10 @@ class SettingsPage extends StatelessWidget {
     this.onDreamContext,
     this.dreamActive = false,
     required this.hasAdminToken,
-    required this.backgroundNotifications,
     required this.backendBaseUrl,
     required this.ownerUserId,
     required this.onEditCredential,
     required this.onEditBackend,
-    required this.onEditRelay,
-    required this.onBackgroundNotifications,
     required this.onOpenCapabilities,
     this.onOpenVault,
     required this.stickerEnabled,
@@ -128,13 +125,10 @@ class SettingsPage extends StatelessWidget {
   final bool dreamActive;
   final void Function(String field, String value)? onDreamContext;
   final bool hasAdminToken;
-  final bool backgroundNotifications;
   final String backendBaseUrl;
   final String ownerUserId;
   final VoidCallback onEditCredential;
   final VoidCallback onEditBackend;
-  final Future<void> Function() onEditRelay;
-  final ValueChanged<bool> onBackgroundNotifications;
   final VoidCallback onOpenCapabilities;
   final VoidCallback? onOpenVault;
   final bool stickerEnabled;
@@ -261,28 +255,6 @@ class SettingsPage extends StatelessWidget {
                       ),
                     ),
                   ),
-                  if (notificationControls == null)
-                    SettingsRow(
-                      c: c,
-                      title: l10n.settingsBackgroundNotificationsTitle,
-                      subtitle: l10n.settingsBackgroundNotificationsSubtitle,
-                      child: Switch(
-                        value: backgroundNotifications,
-                        onChanged: onBackgroundNotifications,
-                      ),
-                    ),
-                  if (notificationControls == null)
-                    SettingsRow(
-                      c: c,
-                      title: l10n.settingsRelayTitle,
-                      subtitle: l10n.settingsRelaySubtitle,
-                      child: YxIconButton(
-                        c: c,
-                        icon: Icons.cell_tower_outlined,
-                        onPressed: () => onEditRelay(),
-                        tooltip: l10n.settingsEditRelayTooltip,
-                      ),
-                    ),
                   SettingsRow(
                     c: c,
                     title: l10n.settingsStickerTitle,
