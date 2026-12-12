@@ -1,7 +1,9 @@
 package com.presencekit.mobile
 
 import android.app.NotificationManager
+import android.app.Service
 import android.content.Context
+import android.content.Intent
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertSame
@@ -22,6 +24,18 @@ class MobileNotificationDeliveryTest {
         val manager = service.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         fun current() = manager.activeNotifications.single { it.id == 10434 }.notification
         try {
+            // A promoted notification alone no longer authorizes fallback. Enter
+            // the real consent/start path, then hold the poll gate for this UI test.
+            val prefs = service.servicePrefs()
+            prefs.edit().putString("backendBaseUrl", "https://fixture.invalid")
+                .putString("adminToken", "fixture").commit()
+            assertEquals(true, NotificationBar.save(prefs, true))
+            FcmPush.foreground = true
+            assertEquals(Service.START_STICKY, service.onStartCommand(Intent(), 0, 1))
+            FcmPush.foreground = false
+            service.running = true
+            service.pollInFlight = true
+            service.activateRelayConsumer()
             service.ensureForeground("waiting")
             service.updateForegroundNotification("connected")
             val connected = current()
@@ -37,10 +51,14 @@ class MobileNotificationDeliveryTest {
             service.activatePollingFallbackIfThresholdReached()
             assertNotSame(connected, current())
             assertEquals(service.getString(R.string.pk_bar_offline), current().extras.getString("android.text"))
+            assertEquals(true, service.fallbackPollScheduled)
+            service.pauseConsumer(refresh = false)
+            assertEquals(false, service.fallbackPollScheduled)
             lifecycle.destroy()
             service.updateForegroundNotification("late worker")
             assertEquals(0, manager.activeNotifications.count { it.id == 10434 })
         } finally {
+            FcmPush.foreground = false
             if (MobileNotificationService.isServiceRunning) lifecycle.destroy()
         }
     }

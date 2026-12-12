@@ -154,9 +154,12 @@ class MobileLifecycleRegressionTest {
 
     @Test fun lateRelayCallbackCannotRearmAfterPause() = withRelay { service, _ ->
         val previous = service.pollGeneration.get()
+        fun bar() = notifications.activeNotifications.single { it.id == service.foregroundId }.notification
+        val before = bar()
         service.pauseConsumer(refresh = false)
         service.activatePollingFallbackIfThresholdReached()
         service.scheduleSupplementalPoll(900_000L, previous)
+        assertSame(before, bar())
         assertFalse(service.fallbackPollScheduled)
         assertTrue(shadowOf(app.getSystemService(AlarmManager::class.java)).scheduledAlarms.isEmpty())
     }
