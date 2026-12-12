@@ -98,6 +98,7 @@ internal object NotificationBar {
     fun stop(context: Context, prefs: SharedPreferences) {
         MobileNotificationService.instance?.pauseConsumer(refresh = false)
         MobileNotificationService.isServiceRunning = false
+        RelayLeaseManager.clear()
         context.stopService(Intent(context, MobileNotificationService::class.java))
         MobileNotificationService.cancelScheduledFallback(context)
         context.stopService(Intent(context, MessageEdgeService::class.java))

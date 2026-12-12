@@ -35,6 +35,7 @@ class MainActivity : FlutterActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val prefs = getSharedPreferences(BackendSecurityPolicy.PREFS_NAME, Context.MODE_PRIVATE)
+        RelayLeaseManager.prepare(this, prefs)
         NotificationBar.detectKilled(this, prefs)
         NotificationBar.migrate(prefs, NotificationBar.fresh(this, prefs))
         runtime.recordNotificationOpen(intent)

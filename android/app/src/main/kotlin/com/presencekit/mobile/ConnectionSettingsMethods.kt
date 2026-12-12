@@ -57,8 +57,9 @@ internal fun NativeActivityRuntime.dispatchConnectionSettingsMethods(call: Metho
                             val next = BackendSecurityPolicy.originFor(value)
                             if (previous != next && FcmPush.enabled(prefs)) FcmPush.disconnect(this)
                             prefs.edit().putString("backendBaseUrl", value).apply()
-                            if (previous != next) NotificationBar.reconcile(this, prefs)
                             if (previous != next) {
+                                RelayLeaseManager.clear()
+                                NotificationBar.reconcile(this, prefs)
                                 MobileDeliveryStateStore.of(prefs).clearCursorForScopeChange()
                             }
                             result.success(null)
@@ -74,6 +75,7 @@ internal fun NativeActivityRuntime.dispatchConnectionSettingsMethods(call: Metho
                         val previous = BackendSecurityPolicy.adminToken(this, prefs)
                         if (previous != value && FcmPush.enabled(prefs)) FcmPush.disconnect(this)
                         if (BackendSecurityPolicy.replaceAdminToken(this, prefs, value)) {
+                            if (previous != value) RelayLeaseManager.clear()
                             if (value.isEmpty()) NotificationBar.stop(this, prefs)
                             else NotificationBar.reconcile(this, prefs)
                             result.success(null)
@@ -95,6 +97,7 @@ internal fun NativeActivityRuntime.dispatchConnectionSettingsMethods(call: Metho
                             prefs.edit().putString(BackendSecurityPolicy.OWNER_USER_ID_KEY, value).apply()
                         }
                         if (previous != value) {
+                            RelayLeaseManager.clear()
                             NotificationBar.reconcile(this, prefs)
                             MobileDeliveryStateStore.of(prefs).clearCursorForScopeChange()
                         }
@@ -114,6 +117,7 @@ internal fun NativeActivityRuntime.dispatchConnectionSettingsMethods(call: Metho
                             prefs, call.argument<String>("origin"), call.argument<String>("owner"),
                         )
                         val nextCharacter = call.argument<String>("characterId")
+                        if (priorCharacter != nextCharacter) RelayLeaseManager.clear()
                         val rebind = FcmPush.enabled(prefs) && priorCharacter != nextCharacter
                         if (rebind) FcmPush.disconnect(this)
                         setSessionCharacterId(

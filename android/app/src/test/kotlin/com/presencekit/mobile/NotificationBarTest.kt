@@ -121,7 +121,8 @@ class NotificationBarTest {
             assertFalse(service.pollInFlight)
             assertEquals("foregroundPoll", NotificationBar.status(app, prefs)["transport"])
             prefs.edit().putString("relayTopic", "fixture").putString("relayBaseUrl", "https://signal.invalid").commit()
-            assertEquals("foregroundRelay", NotificationBar.status(app, prefs)["transport"])
+            // A local topic alone is no longer authorization for the current session.
+            assertEquals("foregroundPoll", NotificationBar.status(app, prefs)["transport"])
             val scheduled = Intent().putExtra(MobileNotificationService.scheduledOneShotExtra, true)
             assertEquals(Service.START_STICKY, service.onStartCommand(scheduled, 0, 2))
             assertEquals(1, manager.activeNotifications.count { it.id == service.foregroundId })

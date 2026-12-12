@@ -68,7 +68,7 @@ import java.util.concurrent.atomic.AtomicInteger
                         } else {
                             activatePollingFallbackIfThresholdReached()
                         }
-                        Log.w(tag, "relay subscription failed: $reason", error)
+                        Log.w(tag, "relay subscription failed: $reason")
                         waitForRetry(retryDelayMs, attemptedNetwork)
                         retryDelayMs = (retryDelayMs * 2).coerceAtMost(maximumRetryDelayMs)
                     }
@@ -84,27 +84,29 @@ import java.util.concurrent.atomic.AtomicInteger
     }
 
     internal fun MobileNotificationService.connectAndReadRelay(config: MobileNotificationService.RelayConfig) {
-        val endpoint = "${config.baseUrl}/${config.topic}/sse"
-        val connection = (URL(endpoint).openConnection() as HttpURLConnection).apply {
-            requestMethod = "GET"
-            instanceFollowRedirects = false
-            connectTimeout = 8000
-            readTimeout = relayReadTimeoutMs
-            setRequestProperty("Accept", "text/event-stream")
-            setRequestProperty("Cache-Control", "no-cache")
-            config.token?.let { setRequestProperty("Authorization", "Bearer $it") }
+        if (!RelayLeaseManager.current(config)) return
+        if (config.managed && !RelayLeaseContract.publicDestination(config.baseUrl)) {
+            RelayLeaseManager.rejected(config)
+            throw IOException("unsafe subscription destination")
         }
+        val connection = RelayLeaseContract.subscription(config, relayReadTimeoutMs)
         activeRelayConnection = connection
         try {
+            if (!running || FcmPush.foreground || !RelayLeaseManager.current(config)) return
             val statusCode = connection.responseCode
+            if (statusCode in 300..399 || statusCode == 401 || statusCode == 403) {
+                RelayLeaseManager.rejected(config)
+            }
             if (statusCode !in 200..299) {
                 connection.errorStream?.close()
                 throw IOException("HTTP $statusCode")
             }
-            if (!running || FcmPush.foreground || activeRelayConnection !== connection) return
+            if (!running || FcmPush.foreground || !RelayLeaseManager.current(config) ||
+                activeRelayConnection !== connection
+            ) return
             val generation = activateRelayConsumer()
             BufferedReader(InputStreamReader(connection.inputStream, Charsets.UTF_8)).use { reader ->
-                readRelayStream(reader, generation)
+                readRelayStream(reader, generation, config)
             }
             if (running && consumerSource == MobileNotificationService.ConsumerSource.RELAY) {
                 markRelayDisconnected()
@@ -157,11 +159,12 @@ import java.util.concurrent.atomic.AtomicInteger
         Log.w(tag, "scheduled periodic polling fallback: $reason")
     }
 
-    internal fun MobileNotificationService.readRelayStream(reader: BufferedReader, generation: Int) {
+    internal fun MobileNotificationService.readRelayStream(reader: BufferedReader, generation: Int, config: MobileNotificationService.RelayConfig) {
         var eventType = ""
         val data = StringBuilder()
         while (running && consumerSource == MobileNotificationService.ConsumerSource.RELAY && pollGeneration.get() == generation) {
             val line = reader.readLine() ?: return
+            if (!RelayLeaseManager.current(config)) return
             recordRelayHeartbeat()
             when {
                 line.startsWith("event:") -> eventType = line.removePrefix("event:").trim()

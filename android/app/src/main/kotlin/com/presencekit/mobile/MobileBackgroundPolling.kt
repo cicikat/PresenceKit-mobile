@@ -328,7 +328,7 @@ import java.util.concurrent.atomic.AtomicInteger
         if (error is UnknownHostException) return "relay network unavailable: host not found"
         if (error is ConnectException) return "relay network unavailable: connection failed"
         val message = error.message.orEmpty()
-        if (error is IOException && message.startsWith("HTTP ")) {
+        if (error is IOException && message.matches(Regex("HTTP [0-9]{3}"))) {
             return "subscription failed: $message"
         }
         if (error is IOException) return "relay network failed"

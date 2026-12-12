@@ -77,6 +77,10 @@ internal fun NativeActivityRuntime.dispatchProfileSettingsMethods(call: MethodCa
                     "getBackgroundNotificationsEnabled" -> {
                         result.success(prefs.getBoolean("backgroundNotificationsEnabled", false))
                     }
+                    "syncNotificationSubscriber" -> {
+                        RelayLeaseManager.refresh(this, prefs, call.arguments as? Map<*, *>)
+                        result.success(null)
+                    }
                     "getNotificationBarStatus" -> {
                         if (!NotificationBar.migrate(prefs, false)) {
                             result.error("save_failed", "Notification migration was not saved", null)

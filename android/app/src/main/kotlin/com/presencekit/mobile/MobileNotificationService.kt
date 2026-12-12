@@ -294,10 +294,12 @@ class MobileNotificationService : Service() {
         val task: String? = null,
     )
 
-    internal data class RelayConfig(
+    internal class RelayConfig(
         val baseUrl: String,
         val topic: String,
         val token: String?,
+        val leaseId: Long = -1,
+        val managed: Boolean = false,
     )
 
     internal enum class ConsumerSource {

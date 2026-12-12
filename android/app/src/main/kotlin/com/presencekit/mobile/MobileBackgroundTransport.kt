@@ -151,6 +151,11 @@ import java.util.concurrent.atomic.AtomicInteger
 
     internal fun MobileNotificationService.relayConfig(): MobileNotificationService.RelayConfig? {
         val prefs = servicePrefs()
+        return RelayLeaseManager.route(this, prefs) { manualRelayConfig() }
+    }
+
+    private fun MobileNotificationService.manualRelayConfig(): MobileNotificationService.RelayConfig? {
+        val prefs = servicePrefs()
         val baseUrl = BackendSecurityPolicy.relayBaseUrl(prefs)?.trimEnd('/') ?: return null
         val topic = BackendSecurityPolicy.relayTopic(prefs) ?: return null
         if (!BackendSecurityPolicy.isAllowedRelayUrl(baseUrl, prefs) ||
