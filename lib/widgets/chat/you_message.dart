@@ -193,24 +193,6 @@ class _YouMessageState extends State<YouMessage> {
               icon: Icon(Icons.help_outline_rounded, color: c.ink3),
               iconSize: 18,
               constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
-            )
-          else if (widget.pending)
-            Tooltip(
-              message: context.l10n.chatDeliveryActions,
-              child: InkResponse(
-                onTap: widget.onDeliveryDetails,
-                radius: 18,
-                child: Padding(
-                  padding: const EdgeInsets.all(10),
-                  child: SizedBox.square(
-                    dimension: 14,
-                    child: CircularProgressIndicator(
-                      strokeWidth: 1.6,
-                      color: c.ink3,
-                    ),
-                  ),
-                ),
-              ),
             ),
           Flexible(
             child: Column(
@@ -236,6 +218,7 @@ class _YouMessageState extends State<YouMessage> {
                 if (widget.showHeader && !letter && !window && !messenger)
                   const SizedBox(height: 4),
                 GestureDetector(
+                  onTap: widget.pending ? widget.onDeliveryDetails : null,
                   onLongPressStart:
                       attachment == null ||
                           widget.onCancelSend != null ||
@@ -512,8 +495,7 @@ class UserAttachmentCard extends StatelessWidget {
         ],
       );
     }
-    final style =
-        textStyle ?? serif(c, fontSize, color: c.userBubbleText);
+    final style = textStyle ?? serif(c, fontSize, color: c.userBubbleText);
     // Files sit inside the shared file bar (pooled mark at the left);
     // the filename keeps the surrounding message text style verbatim —
     // no label line, no bold. Images above stay bare and never land here.

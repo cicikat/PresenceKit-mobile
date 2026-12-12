@@ -605,9 +605,10 @@ void main() {
     }
   });
 
-  testWidgets('YouMessage shows quiet pending indicator without breaking copy/icon contracts', (
+  testWidgets('Pending message opens delivery details without a second spinner', (
     tester,
   ) async {
+    var opened = false;
     await tester.pumpWidget(
       MaterialApp(
         locale: const Locale('en'),
@@ -620,11 +621,14 @@ void main() {
             text: 'in flight',
             prefs: const YxPrefs(),
             pending: true,
+            onDeliveryDetails: () => opened = true,
           ),
         ),
       ),
     );
-    expect(find.byType(CircularProgressIndicator), findsOneWidget);
+    expect(find.byType(CircularProgressIndicator), findsNothing);
+    await tester.tap(find.text('in flight'));
+    expect(opened, isTrue);
     expect(find.byIcon(Icons.error), findsNothing);
     expect(find.byIcon(Icons.refresh_rounded), findsNothing);
 
