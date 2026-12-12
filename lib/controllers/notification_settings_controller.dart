@@ -10,6 +10,14 @@ class NotificationSettingsController extends ChangeNotifier {
   bool compatibility = false;
   bool fcm = false;
   bool busy = false;
+  bool edgeSupported = false;
+  bool edgeEnabled = false;
+  bool edgePermission = false;
+  bool edgeRunning = false;
+  bool edgeHuawei = false;
+  bool edgeBusy = false;
+  bool edgeFailed = false;
+  bool edgeNeedsPermission = false;
   bool bubbleSupported = false;
   bool bubbleEnabled = false;
   bool bubbleQuiet = false;
@@ -32,7 +40,8 @@ class NotificationSettingsController extends ChangeNotifier {
         _call<bool>('getBackgroundNotificationsEnabled'),
         _call<Map>('getFcmPushStatus'),
         _call<bool>('areNotificationsEnabled'),
-        _readBubble(),
+        _readOptional('getMessageBubbleStatus'),
+        _readOptional('getMessageEdgeStatus'),
       ]);
       if (_disposed || epoch != _epoch) return;
       if (values[0] is! bool || values[1] is! Map || values[2] is! bool) {
@@ -42,6 +51,13 @@ class NotificationSettingsController extends ChangeNotifier {
       fcm = (values[1] as Map)['enabled'] == true;
       enabled = compatibility || fcm;
       permission = values[2] as bool;
+      final edge = values[4] as Map?;
+      edgeSupported = edge?['supported'] == true;
+      edgeEnabled = edge?['enabled'] == true;
+      edgePermission = edge?['permission'] == true;
+      edgeRunning = edge?['running'] == true;
+      edgeHuawei = edge?['huawei'] == true;
+      if (edgePermission) edgeNeedsPermission = false;
       final bubble = values[3] as Map?;
       bubbleSupported = bubble?['supported'] == true;
       bubbleEnabled = bubble?['enabled'] == true;
@@ -81,9 +97,33 @@ class NotificationSettingsController extends ChangeNotifier {
     }
   }
 
-  Future<Map?> _readBubble() async {
+  Future<void> setEdge(bool value) async {
+    if (!edgeSupported || edgeBusy || _disposed) return;
+    edgeBusy = true;
+    edgeFailed = false;
+    edgeNeedsPermission = value && !edgePermission;
+    notifyListeners();
     try {
-      return await _call<Map>('getMessageBubbleStatus');
+      final accepted = await _call<bool>('setMessageEdge', {'enabled': value});
+      await refresh();
+      if (accepted == true && value && edgeEnabled && !edgeRunning) {
+        await Future<void>.delayed(const Duration(milliseconds: 350));
+        if (!_disposed) await refresh();
+      }
+      edgeFailed =
+          !edgeNeedsPermission && (accepted != true || edgeEnabled != value);
+    } catch (_) {
+      await refresh();
+      edgeFailed = true;
+    } finally {
+      edgeBusy = false;
+      if (!_disposed) notifyListeners();
+    }
+  }
+
+  Future<Map?> _readOptional(String method) async {
+    try {
+      return await _call<Map>(method);
     } catch (_) {
       return null;
     }

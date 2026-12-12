@@ -5,10 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../controllers/voice_input_controller.dart';
-import '../../models/app_models.dart';
-import '../../models/screen_context.dart';
 import '../../l10n/l10n.dart';
-import '../../services/backend_client.dart';
 import '../../services/character_naming.dart';
 import '../../widgets/capability_widgets.dart';
 import '../../widgets/profile_widgets.dart';
@@ -135,90 +132,6 @@ class ShellDeviceActions {
     return error;
   }
 
-  Future<void> pushScreenContextOnce({bool silent = false}) async {
-    if (!host.mounted) return;
-    final context = host.context;
-    await host.deviceController.pushScreenContext(silent: silent);
-    if (!silent && context.mounted && host.deviceController.lastError != null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            context.l10n.screenPushFailed(
-              host.deviceController.lastError ?? '',
-            ),
-          ),
-        ),
-      );
-    }
-  }
-
-  Future<ScreenContextSnapshot?> captureScreenContextForDebug({
-    bool silent = false,
-  }) async {
-    if (!host.mounted) return null;
-    final context = host.context;
-    if (!await host.deviceController.isAccessibilityEnabled()) {
-      if (!silent && context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(context.l10n.accessibilityRequiredForScreen)),
-        );
-      }
-      return null;
-    }
-    final snapshot = await host.deviceController.captureForDebug();
-    if ((snapshot == null || snapshot.isEmpty) && !silent && context.mounted) {
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text(context.l10n.screenContextEmpty)));
-    }
-    return snapshot;
-  }
-
-  Future<void> pushScreenContextSnapshot(
-    ScreenContextSnapshot snapshot, {
-    bool silent = false,
-  }) async {
-    if (!host.mounted) return;
-    final context = host.context;
-    await host.deviceController.pushSnapshot(snapshot, silent: silent);
-    if (!silent && context.mounted && host.deviceController.lastError != null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            context.l10n.screenPushFailed(
-              host.deviceController.lastError ?? '',
-            ),
-          ),
-        ),
-      );
-    }
-  }
-
-  Future<void> pushBehaviorTest(String kind) async {
-    if (!host.mounted) return;
-    final context = host.context;
-    final spec = BehaviorTestSpec.forKind(kind, context.l10n);
-    try {
-      await host.backend.pushMobileBehaviorTest(
-        token: host.requireAdminToken(),
-        userId: host.ownerUserId,
-        content: spec.content,
-        kind: spec.kind,
-        delivery: spec.delivery,
-      );
-      if (!context.mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(context.l10n.behaviorTestQueued(spec.label))),
-      );
-      await host.chatController.pollIfBackgroundUnavailable();
-    } on BackendException catch (e) {
-      if (!context.mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(context.l10n.behaviorTestFailed(e.message))),
-      );
-    }
-  }
-
   Future<void> editProfileName() async {
     if (!host.mounted) return;
     final context = host.context;
@@ -335,7 +248,6 @@ class ShellDeviceActions {
       backgroundColor: Colors.transparent,
       builder: (context) => CapabilitySheet(
         controlsOnly: controlsOnly,
-        pushCharacter: () => host.currentCharacterId,
         c: host.c,
         onLoadStatus: host.capabilitySettings.loadStatus,
         onAmbientChanged: host.deviceController.handleAmbientChanged,
@@ -354,25 +266,10 @@ class ShellDeviceActions {
         onRequestDeviceAdmin: host.deviceService.requestDeviceAdmin,
         onRequestActivityRecognition:
             host.deviceController.requestActivityPermission,
-        onToggleBackgroundNotifications: host.changeBackgroundNotifications,
         onToggleScreenContextUpload: host.changeScreenContextUploadEnabled,
         onTestBackend: testBackendConnectivity,
-        onPushScreenContext: () => pushScreenContextOnce(silent: false),
-        onCaptureScreenContext: captureScreenContextForDebug,
-        onPushCapturedScreenContext: (snapshot) =>
-            pushScreenContextSnapshot(snapshot, silent: false),
-        onPushBehaviorTest: pushBehaviorTest,
-        onDebugBackgroundDelivery: host.deviceService.debugBackgroundDelivery,
-        onLoadBehaviorStatus: () => host.backend.loadBehaviorDecisionStatus(
-          token: host.requireAdminToken(),
-        ),
         onFetchDiagnostics: () =>
             host.backend.fetchDiagnostics(token: host.requireAdminToken()),
-        onTestPhoneControl: (task) => host.backend.debugStartPhoneControl(
-          task: task,
-          token: host.requireAdminToken(),
-        ),
-        onEditBackend: host.openBackendSettings,
         historyLoaded: host.chatController.historyLoaded,
         loadingHistory: host.chatController.loadingHistory,
         historyError: host.chatController.historyError,

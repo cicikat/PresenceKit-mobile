@@ -504,19 +504,9 @@ void main() {
               onRequestAccessibility: noop,
               onRequestDeviceAdmin: noop,
               onRequestActivityRecognition: noop,
-              onToggleBackgroundNotifications: (_) async {},
               onToggleScreenContextUpload: (_) async {},
               onTestBackend: noop,
-              onPushScreenContext: noop,
-              onCaptureScreenContext: () async => null,
-              onPushCapturedScreenContext: (_) async {},
-              onPushBehaviorTest: (_) async {},
-              onDebugBackgroundDelivery:
-                  ({required content, behaviorJson}) async => false,
-              onLoadBehaviorStatus: () async => throw UnimplementedError(),
               onFetchDiagnostics: () async => throw UnimplementedError(),
-              onTestPhoneControl: (_) async => throw UnimplementedError(),
-              onEditBackend: () {},
               historyLoaded: false,
               loadingHistory: false,
               historyError: null,
@@ -533,6 +523,9 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
+      expect(find.text('Developer diagnostics'), findsNothing);
+      expect(find.textContaining('Notification gate test mode'), findsNothing);
+      expect(find.text('Share visible screen text'), findsOneWidget);
       for (final target in [
         find.byTooltip('Phone usage'),
         find.text('Allow usage access in system settings'),

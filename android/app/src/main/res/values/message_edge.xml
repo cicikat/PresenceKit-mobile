@@ -1,0 +1,5 @@
+<resources>
+    <string name="edge_open">Open latest message</string>
+    <string name="edge_stop">Turn off</string>
+    <string name="edge_on">Message button on screen</string>
+</resources>

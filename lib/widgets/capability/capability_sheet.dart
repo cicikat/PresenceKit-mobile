@@ -2,11 +2,6 @@ import 'capability_status_text.dart';
 import 'sheet_header.dart';
 import '../../controllers/capability_diagnostics_controller.dart';
 import '../../controllers/phone_usage_controller.dart';
-// Capability widget split from capability_widgets.dart (Phase 3). Class
-// bodies are verbatim; four sheet-internal private widgets were renamed
-// public because Dart privates cannot cross libraries.
-
-import 'dart:async';
 import 'package:flutter/material.dart';
 import '../screen_observation_settings.dart';
 import '../ambient_permissions.dart';
@@ -16,9 +11,7 @@ import '../../models/app_models.dart';
 import '../../models/background_status.dart';
 import '../../models/capability_status.dart';
 import '../../l10n/l10n.dart';
-import '../../models/screen_context.dart';
 import '../../widgets/common_widgets.dart';
-import 'behavior_test_panels.dart';
 import 'diagnostics_cards.dart';
 import 'oem_guide_widgets.dart';
 
@@ -27,7 +20,6 @@ class CapabilitySheet extends StatefulWidget {
     super.key,
     required this.c,
     this.controlsOnly = false,
-    this.pushCharacter,
     required this.onLoadStatus,
     this.onAmbientChanged,
     this.phoneUsage,
@@ -40,18 +32,9 @@ class CapabilitySheet extends StatefulWidget {
     required this.onRequestAccessibility,
     required this.onRequestDeviceAdmin,
     required this.onRequestActivityRecognition,
-    required this.onToggleBackgroundNotifications,
     required this.onToggleScreenContextUpload,
     required this.onTestBackend,
-    required this.onPushScreenContext,
-    required this.onCaptureScreenContext,
-    required this.onPushCapturedScreenContext,
-    required this.onPushBehaviorTest,
-    required this.onDebugBackgroundDelivery,
-    required this.onLoadBehaviorStatus,
     required this.onFetchDiagnostics,
-    required this.onTestPhoneControl,
-    required this.onEditBackend,
     required this.historyLoaded,
     required this.loadingHistory,
     required this.historyError,
@@ -67,7 +50,6 @@ class CapabilitySheet extends StatefulWidget {
 
   final YxPalette c;
   final bool controlsOnly;
-  final String? Function()? pushCharacter;
   final Future<CapabilityStatus> Function() onLoadStatus;
   final Future<void> Function(String kind, bool enabled)? onAmbientChanged;
   final Future<Map<String, dynamic>> Function()? onLoadAmbientPolicy;
@@ -81,21 +63,9 @@ class CapabilitySheet extends StatefulWidget {
   final Future<void> Function() onRequestAccessibility;
   final Future<void> Function() onRequestDeviceAdmin;
   final Future<void> Function() onRequestActivityRecognition;
-  final Future<void> Function(bool enabled) onToggleBackgroundNotifications;
   final Future<void> Function(bool enabled) onToggleScreenContextUpload;
   final Future<void> Function() onTestBackend;
-  final Future<void> Function() onPushScreenContext;
-  final Future<ScreenContextSnapshot?> Function() onCaptureScreenContext;
-  final Future<void> Function(ScreenContextSnapshot snapshot)
-  onPushCapturedScreenContext;
-  final Future<void> Function(String kind) onPushBehaviorTest;
-  final Future<bool> Function({required String content, String? behaviorJson})
-  onDebugBackgroundDelivery;
-  final Future<BehaviorDecisionStatus> Function() onLoadBehaviorStatus;
   final Future<BackendDiagnostics> Function() onFetchDiagnostics;
-  final Future<PhoneControlDebugResult> Function(String task)
-  onTestPhoneControl;
-  final VoidCallback onEditBackend;
   final bool historyLoaded;
   final bool loadingHistory;
   final String? historyError;
@@ -116,13 +86,8 @@ class _CapabilitySheetState extends State<CapabilitySheet>
     with WidgetsBindingObserver {
   late Future<CapabilityStatus> _statusFuture;
   bool _acting = false;
-  bool _developerDiagnostics = false;
   late final _diagnosticState = CapabilityDiagnosticsController(
-    loadBehaviorStatus: () => widget.onLoadBehaviorStatus(),
     fetchDiagnostics: () => widget.onFetchDiagnostics(),
-    capture: () => widget.onCaptureScreenContext(),
-    push: (snapshot) => widget.onPushCapturedScreenContext(snapshot),
-    run: (action) => _run(action, refresh: false),
   );
   void _diagnosticsChanged() {
     if (mounted) setState(() {});
@@ -272,8 +237,6 @@ class _CapabilitySheetState extends State<CapabilitySheet>
                     icon: Icons.picture_in_picture_alt_outlined,
                     title: context.l10n.capabilityOverlayTitle,
                     subtitle: overlaySubtitle(context, status),
-                    // 权限已授予不等于弹窗一定成功：部分厂商 ROM 会在实际弹出时
-                    // 才拦截，因此这里同时看权限位和最近一次弹窗失败记录。
                     enabled:
                         status.overlayEnabled &&
                         status.overlayErrorStatus.lastError == null,
@@ -361,60 +324,6 @@ class _CapabilitySheetState extends State<CapabilitySheet>
                                   ),
                           ),
                   ),
-                  if (widget.controlsOnly)
-                    DeveloperDiagnosticsToggle(
-                      c: c,
-                      enabled: _developerDiagnostics,
-                      onChanged: (value) =>
-                          setState(() => _developerDiagnostics = value),
-                    ),
-                  if (widget.controlsOnly)
-                    Padding(
-                      padding: const EdgeInsets.all(16),
-                      child: Text(context.l10n.notificationSettingsLocation),
-                    ),
-                  if (widget.controlsOnly && _developerDiagnostics) ...[
-                    ScreenContextDebugCard(
-                      c: c,
-                      snapshot: _diagnosticState.screenSnapshot,
-                      acting: _acting,
-                      enabled: status.accessibilityEnabled,
-                      uploadEnabled: status.screenContextUploadEnabled,
-                      onCapture: _diagnosticState.captureScreen,
-                      onPush: _diagnosticState.pushScreen,
-                    ),
-                    BehaviorTestPanel(
-                      c: c,
-                      acting: _acting,
-                      onTest: (kind) =>
-                          _run(() => widget.onPushBehaviorTest(kind)),
-                    ),
-                    PhoneControlTestPanel(
-                      c: c,
-                      onTest: widget.onTestPhoneControl,
-                    ),
-                    BackgroundDeliveryTestPanel(
-                      c: c,
-                      acting: _acting,
-                      onTest: (kind) => _run(() async {
-                        final spec = BackgroundDeliveryTestSpec.forKind(
-                          kind,
-                          context.l10n,
-                        );
-                        await widget.onDebugBackgroundDelivery(
-                          content: spec.content,
-                          behaviorJson: spec.behaviorJson,
-                        );
-                      }),
-                    ),
-                    BehaviorDecisionDebugCard(
-                      c: c,
-                      status: _diagnosticState.behaviorStatus,
-                      error: _diagnosticState.behaviorStatusError,
-                      loading: _diagnosticState.loadingBehaviorStatus,
-                      onRefresh: _diagnosticState.refreshBehavior,
-                    ),
-                  ],
                   CapabilityRow(
                     c: c,
                     icon: Icons.screen_lock_portrait_outlined,
@@ -438,19 +347,6 @@ class _CapabilitySheetState extends State<CapabilitySheet>
                       actionLabel: status.backgroundNotificationsEnabled
                           ? context.l10n.switchEnabledStatus
                           : context.l10n.disabledStatus,
-                      trailing: !widget.controlsOnly
-                          ? null
-                          : Switch(
-                              value: status.backgroundNotificationsEnabled,
-                              onChanged: _acting
-                                  ? null
-                                  : (value) => _run(
-                                      () => widget
-                                          .onToggleBackgroundNotifications(
-                                            value,
-                                          ),
-                                    ),
-                            ),
                     ),
                     SyncStatusSection(c: c, sheet: widget),
                     CapabilityRow(
@@ -473,19 +369,9 @@ class _CapabilitySheetState extends State<CapabilitySheet>
                     ),
                     CapabilityRow(
                       c: c,
-                      icon: Icons.notifications_paused_outlined,
-                      title: context.l10n.capabilityGateTitle,
-                      subtitle: notificationGateSubtitle(context, status),
-                      enabled: status.notificationGateStatus.testModeEnabled,
-                      actionLabel: status.notificationGateStatus.testModeEnabled
-                          ? context.l10n.testingStatus
-                          : context.l10n.normalStatus,
-                    ),
-                    CapabilityRow(
-                      c: c,
                       icon: Icons.hub_outlined,
                       title: context.l10n.capabilityBackendTitle,
-                      subtitle: backendCapabilitySubtitle(context, status),
+                      subtitle: status.backendBaseUrl,
                       enabled: status.backendReachable,
                       actionLabel: status.backendBusy
                           ? context.l10n.detectingStatus
@@ -524,29 +410,15 @@ class _CapabilitySheetState extends State<CapabilitySheet>
                       loading: _diagnosticState.loadingDiagnostics,
                       onRefresh: _diagnosticState.refreshDiagnostics,
                     ),
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(16, 12, 16, 22),
-                      child: Container(
-                        width: double.infinity,
-                        padding: const EdgeInsets.all(12),
-                        decoration: BoxDecoration(
-                          color: c.surfaceSoft,
-                          border: Border.all(color: c.ink4),
-                        ),
+                    if (status.backendError != null)
+                      Padding(
+                        padding: const EdgeInsets.all(16),
                         child: Text(
-                          status.backendError != null
-                              ? context.l10n.capabilityBackendLastError(
-                                  status.backendError!,
-                                )
-                              : context.l10n.capabilityBackendNotice,
-                          style: serif(
-                            c,
-                            13,
-                            color: c.ink2,
-                          ).copyWith(fontStyle: FontStyle.italic),
+                          context.l10n.capabilityBackendLastError(
+                            status.backendError!,
+                          ),
                         ),
                       ),
-                    ),
                   ],
                 ],
               ],

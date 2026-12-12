@@ -1,7 +1,3 @@
-// Capability widget split from capability_widgets.dart (Phase 3). Class
-// bodies are verbatim; four sheet-internal private widgets were renamed
-// public because Dart privates cannot cross libraries.
-
 import 'package:flutter/material.dart';
 import '../../models/app_models.dart';
 import '../../l10n/l10n.dart';
@@ -19,16 +15,15 @@ class OemBackgroundGuide extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.fromLTRB(48, 0, 16, 12),
-      decoration: BoxDecoration(
-        border: Border(bottom: BorderSide(color: c.surfaceEdge)),
-      ),
-      child: Text(
-        context.l10n.oemBackgroundGuide(appDisplayName),
-        style: mono(c, 10.5, color: c.ink3),
-      ),
+    return ExpansionTile(
+      title: Text(context.l10n.notificationBackgroundHelp),
+      childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+      children: [
+        Text(
+          context.l10n.oemBackgroundGuide(appDisplayName),
+          style: TextStyle(fontSize: 13, height: 1.45, color: c.ink2),
+        ),
+      ],
     );
   }
 }
@@ -81,8 +76,17 @@ class CapabilityRow extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(title, style: serif(c, 16, weight: FontWeight.w500)),
-                  const SizedBox(height: 2),
-                  Text(subtitle, style: mono(c, 10.5, color: c.ink3)),
+                  if (subtitle.isNotEmpty) ...[
+                    const SizedBox(height: 4),
+                    Text(
+                      subtitle,
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: c.ink3,
+                        height: 1.4,
+                      ),
+                    ),
+                  ],
                 ],
               ),
             ),

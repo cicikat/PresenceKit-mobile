@@ -1,11 +1,6 @@
-// Capability widget split from capability_widgets.dart (Phase 3). Class
-// bodies are verbatim; four sheet-internal private widgets were renamed
-// public because Dart privates cannot cross libraries.
-
 import 'package:flutter/material.dart';
 import '../../models/app_models.dart';
 import '../../l10n/l10n.dart';
-import '../../models/screen_context.dart';
 import '../../widgets/common_widgets.dart';
 import 'capability_sheet.dart';
 
@@ -94,280 +89,6 @@ class SyncStatusSection extends StatelessWidget {
   }
 }
 
-class ScreenContextDebugCard extends StatelessWidget {
-  const ScreenContextDebugCard({
-    super.key,
-    required this.c,
-    required this.snapshot,
-    required this.acting,
-    required this.enabled,
-    required this.uploadEnabled,
-    required this.onCapture,
-    required this.onPush,
-  });
-
-  final YxPalette c;
-  final ScreenContextSnapshot? snapshot;
-  final bool acting;
-  final bool enabled;
-  final bool uploadEnabled;
-  final VoidCallback onCapture;
-  final VoidCallback onPush;
-
-  @override
-  Widget build(BuildContext context) {
-    final snap = snapshot;
-    final label = snap == null
-        ? context.l10n.screenSnapshotEmpty
-        : [
-            if (snap.appLabel.isNotEmpty) snap.appLabel,
-            if (snap.packageName.isNotEmpty) snap.packageName,
-          ].join(' · ');
-    final visible = snap?.visibleText.take(8).join(' / ') ?? '';
-    final clickable = snap?.clickableText.take(6).join(' / ') ?? '';
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.fromLTRB(16, 10, 16, 12),
-      decoration: BoxDecoration(
-        color: c.surfaceSoft,
-        border: Border(bottom: BorderSide(color: c.surfaceEdge)),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Icon(Icons.manage_search_rounded, color: c.ink2, size: 20),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Text(
-                  context.l10n.screenDebugTitle,
-                  style: serif(c, 16, weight: FontWeight.w500),
-                ),
-              ),
-              OutlinedButton.icon(
-                onPressed: enabled && !acting ? onCapture : null,
-                icon: const Icon(Icons.search_rounded, size: 16),
-                label: Text(context.l10n.readAction),
-              ),
-              const SizedBox(width: 8),
-              FilledButton.icon(
-                onPressed:
-                    enabled &&
-                        uploadEnabled &&
-                        !acting &&
-                        snap != null &&
-                        !snap.isBlocked
-                    ? onPush
-                    : null,
-                icon: const Icon(Icons.upload_rounded, size: 16),
-                label: Text(context.l10n.pushAction),
-              ),
-            ],
-          ),
-          const SizedBox(height: 8),
-          Text(label, style: mono(c, 11, color: c.ink2)),
-          if (snap?.isBlocked == true) ...[
-            const SizedBox(height: 4),
-            Text(
-              'Sensitive screen filtered locally: ${snap!.blockedReason}',
-              style: mono(c, 10.5, color: c.danger),
-            ),
-          ],
-          if (snap?.windowTitle.isNotEmpty == true) ...[
-            const SizedBox(height: 4),
-            Text(
-              context.l10n.screenWindow(snap!.windowTitle),
-              style: mono(c, 10.5, color: c.ink3),
-            ),
-          ],
-          if (visible.isNotEmpty) ...[
-            const SizedBox(height: 4),
-            Text(
-              context.l10n.screenVisible(visible),
-              maxLines: 3,
-              overflow: TextOverflow.ellipsis,
-              style: mono(c, 10.5, color: c.ink3),
-            ),
-          ],
-          if (clickable.isNotEmpty) ...[
-            const SizedBox(height: 4),
-            Text(
-              context.l10n.screenClickable(clickable),
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-              style: mono(c, 10.5, color: c.ink3),
-            ),
-          ],
-        ],
-      ),
-    );
-  }
-}
-
-class BehaviorDecisionDebugCard extends StatelessWidget {
-  const BehaviorDecisionDebugCard({
-    super.key,
-    required this.c,
-    required this.status,
-    required this.error,
-    required this.loading,
-    required this.onRefresh,
-  });
-
-  final YxPalette c;
-  final BehaviorDecisionStatus? status;
-  final String? error;
-  final bool loading;
-  final VoidCallback onRefresh;
-
-  @override
-  Widget build(BuildContext context) {
-    final s = status;
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.fromLTRB(16, 10, 16, 12),
-      decoration: BoxDecoration(
-        color: c.surfaceSoft,
-        border: Border(bottom: BorderSide(color: c.surfaceEdge)),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Icon(Icons.rule_folder_outlined, color: c.ink2, size: 20),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Text(
-                  context.l10n.behaviorDecisionTitle,
-                  style: serif(c, 16, weight: FontWeight.w500),
-                ),
-              ),
-              OutlinedButton.icon(
-                onPressed: loading ? null : onRefresh,
-                icon: loading
-                    ? const SizedBox(
-                        width: 14,
-                        height: 14,
-                        child: CircularProgressIndicator(strokeWidth: 2),
-                      )
-                    : const Icon(Icons.refresh_rounded, size: 16),
-                label: Text(context.l10n.refreshAction),
-              ),
-            ],
-          ),
-          const SizedBox(height: 6),
-          if (error != null)
-            Text(
-              context.l10n.readFailedMessage(error!),
-              style: mono(c, 10.5, color: c.danger),
-            )
-          else if (s == null)
-            Text(
-              context.l10n.behaviorDecisionEmpty,
-              style: mono(c, 10.5, color: c.ink3),
-            )
-          else ...[
-            Wrap(
-              spacing: 6,
-              runSpacing: 6,
-              children: [
-                YxTag(
-                  c: c,
-                  text: s.sent ? 'SENT' : s.stage.toUpperCase(),
-                  variant: s.sent ? 'ok' : 'warn',
-                ),
-                if (s.score != null) YxTag(c: c, text: 'score ${s.score}'),
-                if (s.risk != null) YxTag(c: c, text: 'risk ${s.risk}'),
-                if (s.behaviorKind.isNotEmpty)
-                  YxTag(c: c, text: s.behaviorKind, variant: 'warm'),
-                if (s.behaviorId.isNotEmpty) YxTag(c: c, text: s.behaviorId),
-              ],
-            ),
-            const SizedBox(height: 8),
-            _line(
-              context.l10n.fieldTime,
-              s.ts == null ? context.l10n.notRunStatus : s.timeLabel,
-            ),
-            _line(context.l10n.fieldReason, s.reason),
-            if (s.eventType.isNotEmpty)
-              _line(context.l10n.fieldEvent, s.eventType),
-            if (s.focusApp.isNotEmpty) _line(context.l10n.fieldApp, s.focusApp),
-            if (s.narrative.isNotEmpty)
-              _line(context.l10n.fieldNarrative, s.narrative),
-            if (s.screenTextHint.isNotEmpty)
-              _line(context.l10n.fieldScreen, s.screenTextHint),
-            if (s.replyPreview.isNotEmpty)
-              _line(context.l10n.fieldReply, s.replyPreview),
-          ],
-        ],
-      ),
-    );
-  }
-
-  Widget _line(String label, String value) {
-    if (value.trim().isEmpty) return const SizedBox.shrink();
-    return Padding(
-      padding: const EdgeInsets.only(top: 3),
-      child: Text(
-        '$label：$value',
-        maxLines: 2,
-        overflow: TextOverflow.ellipsis,
-        style: mono(c, 10.5, color: c.ink3),
-      ),
-    );
-  }
-}
-
-class DeveloperDiagnosticsToggle extends StatelessWidget {
-  const DeveloperDiagnosticsToggle({
-    super.key,
-    required this.c,
-    required this.enabled,
-    required this.onChanged,
-  });
-
-  final YxPalette c;
-  final bool enabled;
-  final ValueChanged<bool> onChanged;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
-      decoration: BoxDecoration(
-        color: c.surface,
-        border: Border(bottom: BorderSide(color: c.surfaceEdge)),
-      ),
-      child: Row(
-        children: [
-          Icon(Icons.developer_mode_outlined, color: c.ink2, size: 20),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  context.l10n.capabilityDeveloperDiagnosticsTitle,
-                  style: serif(c, 15, weight: FontWeight.w500),
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  context.l10n.capabilityDeveloperDiagnosticsSubtitle,
-                  style: mono(c, 10.5, color: c.ink3),
-                ),
-              ],
-            ),
-          ),
-          Switch(value: enabled, onChanged: onChanged),
-        ],
-      ),
-    );
-  }
-}
-
 class BackendDiagnosticsCard extends StatelessWidget {
   const BackendDiagnosticsCard({
     super.key,
@@ -429,13 +150,7 @@ class BackendDiagnosticsCard extends StatelessWidget {
               context.l10n.readFailedMessage(error!),
               style: mono(c, 10.5, color: c.danger),
             )
-          else if (d == null)
-            Text(
-              context.l10n.backendDiagnosticsEmpty,
-              style: mono(c, 10.5, color: c.ink3),
-            )
-          else ...[
-            // ── 最重要：后端节点 + 数据目录 ────────────────────────────
+          else if (d != null) ...[
             _highlightRow(
               label: context.l10n.diagnosticBackendNode,
               value: d.backendBase,
@@ -462,7 +177,6 @@ class BackendDiagnosticsCard extends StatelessWidget {
                     : null,
               ),
             const SizedBox(height: 6),
-            // ── 模型 ─────────────────────────────────────────────────────
             if (d.statusSummaryError != null)
               _errorRow(
                 context,
@@ -485,7 +199,6 @@ class BackendDiagnosticsCard extends StatelessWidget {
                   '${d.statusSummary!.shortTermRounds}',
                 ),
             ],
-            // ── 角色卡 ───────────────────────────────────────────────────
             if (d.activeCharacterError != null)
               _errorRow(
                 context,
@@ -497,7 +210,6 @@ class BackendDiagnosticsCard extends StatelessWidget {
                 context.l10n.diagnosticCharacterCard,
                 d.activeCharacter!.display,
               ),
-            // ── 世界书 / 破限 ────────────────────────────────────────────
             if (d.lorebookError != null)
               _errorRow(
                 context,
@@ -520,7 +232,6 @@ class BackendDiagnosticsCard extends StatelessWidget {
                 context.l10n.diagnosticJailbreak,
                 context.l10n.diagnosticEntries(d.jailbreakCount ?? 0),
               ),
-            // ── 梦境配置 ─────────────────────────────────────────────────
             if (d.dreamSettingsError != null)
               _errorRow(
                 context,
@@ -545,7 +256,6 @@ class BackendDiagnosticsCard extends StatelessWidget {
                   d.dreamSettings!.jailbreakPreset!,
                 ),
             ],
-            // ── 手机自动化（phone_control）只读状态 ─────────────────────────
             if (d.phoneControlStatusError != null)
               _errorRow(
                 context,

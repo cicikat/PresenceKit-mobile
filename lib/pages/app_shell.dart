@@ -32,7 +32,6 @@ import '../controllers/theme_controller.dart';
 import '../controllers/personalization_controller.dart';
 import '../controllers/voice_input_controller.dart';
 import '../models/app_models.dart';
-import '../models/screen_context.dart';
 import '../services/app_settings_store.dart';
 import '../services/backend_client.dart';
 import '../services/device_services.dart';
@@ -441,21 +440,6 @@ class _CompanionAppState extends State<CompanionApp>
 
   String localizeVoiceError(String error) =>
       _deviceActions.localizeVoiceError(error);
-
-  Future<void> pushScreenContextOnce({bool silent = false}) =>
-      _deviceActions.pushScreenContextOnce(silent: silent);
-
-  Future<ScreenContextSnapshot?> captureScreenContextForDebug({
-    bool silent = false,
-  }) => _deviceActions.captureScreenContextForDebug(silent: silent);
-
-  Future<void> pushScreenContextSnapshot(
-    ScreenContextSnapshot snapshot, {
-    bool silent = false,
-  }) => _deviceActions.pushScreenContextSnapshot(snapshot, silent: silent);
-
-  Future<void> pushBehaviorTest(String kind) =>
-      _deviceActions.pushBehaviorTest(kind);
 
   @override
   Future<void> editProfileName() => _deviceActions.editProfileName();

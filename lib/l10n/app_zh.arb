@@ -436,8 +436,6 @@
   "settingsNotificationsSection": "通知与主动性",
   "settingsBackgroundNotificationsTitle": "兼容接收",
   "settingsBackgroundNotificationsSubtitle": "开启后会显示一条常驻通知",
-  "settingsNotificationTestTitle": "通知闸门测试模式（仅调试）",
-  "settingsNotificationTestSubtitle": "临时跳过 30 分钟提醒冷却",
   "settingsAppearanceSection": "外观与显示",
   "settingsProfileTitle": "角色资料",
   "settingsProfileSubtitle": "本机备注和头像 · 资料页有完整说明",
@@ -1066,37 +1064,10 @@
     }
   },
   "overlayPermissionRequired": "请先允许“显示在其他应用上层”，回来后再点一次",
-  "screenPushFailed": "屏幕上下文推送失败：{error}",
-  "@screenPushFailed": {
-    "placeholders": {
-      "error": {
-        "type": "String"
-      }
-    }
-  },
-  "accessibilityRequiredForScreen": "请先开启无障碍服务，才能读取屏幕上下文",
-  "screenContextEmpty": "暂时没有可读的屏幕上下文",
-  "behaviorTestQueued": "已写入主动行为测试：{label}",
-  "@behaviorTestQueued": {
-    "placeholders": {
-      "label": {
-        "type": "String"
-      }
-    }
-  },
-  "behaviorTestFailed": "主动行为测试失败：{error}",
-  "@behaviorTestFailed": {
-    "placeholders": {
-      "error": {
-        "type": "String"
-      }
-    }
-  },
   "profileNameHint": "留空则显示后端角色名",
   "restoreDefaultAction": "恢复默认",
   "avatarSaveFailed": "头像保存失败",
   "backendNodeTitle": "后端节点",
-  "backendNodeHelp": "插线调试用 127.0.0.1；脱线使用电脑局域网 IP。",
   "userIdLabel": "用户 ID",
   "userIdHint": "QQ 号或后端约定的 uid，仅限字母数字下划线短横线",
   "invalidAddressError": "请输入有效地址",
@@ -1152,15 +1123,15 @@
   "capabilityBatteryEnabled": "已允许后台持续运行；仍建议检查厂商自启动与后台白名单。",
   "capabilityBatteryDisabled": "未豁免：息屏或 Doze 时后台轮询可能暂停。",
   "capabilityOverlayTitle": "悬浮窗权限",
-  "capabilityOverlaySubtitle": "显示在桌面和其他 App 上层，用于短句提醒和确认。",
+  "capabilityOverlaySubtitle": "允许在其他应用上方显示悬浮球和提醒。",
   "capabilityAccessibilityTitle": "无障碍服务",
   "capabilityAccessibilitySubtitle": "读取当前 App、窗口标题和可见文字摘要；不上传截图。",
   "capabilityActivityRecognitionTitle": "运动与步数权限",
   "capabilityActivityRecognitionEnabled": "已授权：定时传感器上报可附带今日步数；拒绝后不会自动再弹。",
   "capabilityActivityRecognitionDisabled": "未授权：电量仍可上报，步数跳过。请在「权限与功能」中显式授权，定时任务不会索权。",
-  "capabilityScreenContextTitle": "屏幕上下文",
-  "capabilityScreenContextEnabled": "已开启：仅上传经过本机过滤的非敏感文本摘要。",
-  "capabilityScreenContextDisabled": "默认关闭；能力页仍可读取经过本机过滤的快照。",
+  "capabilityScreenContextTitle": "上传屏幕文字",
+  "capabilityScreenContextEnabled": "将过滤后的可见文字发送至后端。",
+  "capabilityScreenContextDisabled": "仅开启后，才会向后端发送过滤后的可见文字。",
   "capabilityDeviceAdminTitle": "设备管理器锁屏",
   "capabilityDeviceAdminSubtitle": "授权后才能执行 lockNow，每次仍由界面确认。",
   "capabilityBackgroundServiceTitle": "兼容接收状态",
@@ -1169,7 +1140,6 @@
   "capabilityPendingDelivery": "待显示消息：{count}/{limit}",
   "@capabilityPendingDelivery": {"placeholders": {"count": {"type": "int"}, "limit": {"type": "int"}}},
   "capabilityNotificationDeliveryPolicy": "每条新消息正常提醒，不设固定冷却",
-  "capabilityGateTitle": "通知投递状态",
   "testingStatus": "测试中",
   "normalStatus": "正常",
   "capabilityBackendTitle": "adb reverse / 后端连通",
@@ -1177,7 +1147,6 @@
   "connectedStatus": "已接入",
   "detectAction": "检测",
   "notConnectedStatus": "未接通",
-  "capabilityEditBackendTooltip": "修改后端节点",
   "capabilityDetectBackendTooltip": "检测后端连通",
   "capabilityBackendLastError": "最近连接错误：{error}",
   "@capabilityBackendLastError": {
@@ -1187,7 +1156,6 @@
       }
     }
   },
-  "capabilityBackendNotice": "能力页只显示手机端可验证的状态；adb reverse 本身在电脑侧执行，手机端通过 127.0.0.1 后端是否可达来判断。",
   "relayConnected": "已连接",
   "relayConnecting": "连接中",
   "relayStopped": "已停止",
@@ -1250,36 +1218,8 @@
       }
     }
   },
-  "screenSnapshotEmpty": "暂无屏幕快照",
-  "screenDebugTitle": "屏幕上下文调试",
   "readAction": "读取",
   "pushAction": "推送",
-  "screenWindow": "窗口：{value}",
-  "@screenWindow": {
-    "placeholders": {
-      "value": {
-        "type": "String"
-      }
-    }
-  },
-  "screenVisible": "可见：{value}",
-  "@screenVisible": {
-    "placeholders": {
-      "value": {
-        "type": "String"
-      }
-    }
-  },
-  "screenClickable": "可点：{value}",
-  "@screenClickable": {
-    "placeholders": {
-      "value": {
-        "type": "String"
-      }
-    }
-  },
-  "behaviorTestTitle": "主动行为测试",
-  "behaviorTestDescription": "写入后端 mobile queue，并立刻轮询一次；悬浮/确认类会在前台直接弹。",
   "behaviorOverlayTestMessage": "（测试）我在屏幕边等你一下。",
   "behaviorLockTestMessage": "（测试）要我替你锁屏吗？点确认才会执行。",
   "behaviorTakeoutTestMessage": "（测试）要不要打开外卖页看一眼？不会自动下单。",
@@ -1288,14 +1228,7 @@
   "overlayLabel": "悬浮",
   "lockConfirmLabel": "锁屏确认",
   "takeoutConfirmLabel": "外卖确认",
-  "backgroundDeliveryTitle": "后台交付测试",
-  "backgroundDeliveryDescription": "不经过后端，直接测试手机端后台通知 / 存在感悬浮 / 工具确认分流。",
   "normalNotificationLabel": "普通通知",
-  "presenceOverlayLabel": "存在感悬浮",
-  "lockRequestLabel": "锁屏请求",
-  "takeoutRequestLabel": "外卖请求",
-  "behaviorDecisionTitle": "行为裁决状态",
-  "behaviorDecisionEmpty": "还没读取。刷新后会显示后端最近一次行为裁决为什么弹或为什么没弹。",
   "readFailedMessage": "读取失败：{error}",
   "@readFailedMessage": {
     "placeholders": {
@@ -1338,13 +1271,6 @@
   "diagnosticDreamJailbreak": "梦境破限",
   "diagnosticPhoneControlTool": "手机自动化 · 角色授权",
   "diagnosticPhoneControlVision": "手机自动化 · 视觉模型",
-  "capabilityDeveloperDiagnosticsTitle": "开发者诊断",
-  "capabilityDeveloperDiagnosticsSubtitle": "默认关闭；开启后才显示会发起测试行为的调试工具。",
-  "phoneControlTestTitle": "手机自动化测试",
-  "phoneControlTestDescription": "直接发起一次手机自动化任务，使用当前角色工具权限；可在后端权限设置中手动关闭。",
-  "phoneControlTestHint": "任务描述，例如：帮我点杯奶茶",
-  "phoneControlTestButton": "发起测试任务",
-  "phoneControlTestEmptyTask": "先写清楚要测试的任务",
   "capabilityLastPollNone": "最近周期补偿：暂无",
   "capabilityLastPoll": "最近周期补偿：{time}",
   "@capabilityLastPoll": {
@@ -1365,23 +1291,7 @@
   },
   "capabilityNativeRelayRunning": "原生中继服务正在运行",
   "capabilityNativeRelayStopped": "原生中继服务未运行；前台由 Flutter 每 5 秒读取主动消息",
-  "capabilityGateTestOn": "测试模式已开启：跳过 30 分钟冷却",
-  "capabilityGateTestOff": "普通提醒间隔 30 分钟，消息仍会正常接收",
   "noneStatus": "无",
-  "capabilityGateSummary": "{mode}。\n被吞计数：{count} / 最近原因：{reason}",
-  "@capabilityGateSummary": {
-    "placeholders": {
-      "mode": {
-        "type": "String"
-      },
-      "count": {
-        "type": "int"
-      },
-      "reason": {
-        "type": "String"
-      }
-    }
-  },
   "capabilityOverlayLastError": "{base}\n权限已授予，但最近一次弹窗失败{time}：{error}",
   "@capabilityOverlayLastError": {
     "placeholders": {
@@ -1423,22 +1333,6 @@
     }
   },
   "capabilityRelayConfigWarning": "\n已连接不等于后端已配置；请检查后端 relay_base_url / relay_topic 与此处完全一致。",
-  "capabilityLoopbackHint": "{url} · 真机调试依赖 adb reverse tcp:8080 tcp:8080",
-  "@capabilityLoopbackHint": {
-    "placeholders": {
-      "url": {
-        "type": "String"
-      }
-    }
-  },
-  "capabilityRemoteHint": "{url} · 局域网/VPN/内网穿透需可达",
-  "@capabilityRemoteHint": {
-    "placeholders": {
-      "url": {
-        "type": "String"
-      }
-    }
-  },
   "notEnabledStatus": "未开启",
   "sandboxSuffix": "  ⚠ 沙盒",
   "diagnosticReadError": "{label}：读取失败 — {message}",
@@ -1452,10 +1346,6 @@
       }
     }
   },
-  "backgroundTestPresenceMessage": "我在这里。你不想说话也没关系。",
-  "backgroundTestLockMessage": "已经很晚了。要我替你锁一下屏吗？",
-  "backgroundTestTakeoutMessage": "你还没吃东西。要不要我帮你打开外卖页看一眼？",
-  "backgroundTestDefaultMessage": "我刚才给你发了一句话，回来再看也可以。",
   "checkingStatus": "检测中",
   "notRunStatus": "未运行",
   "chatTodayLine": "今日 · {date} · {time}",
@@ -1774,21 +1664,26 @@
   "lifeMemoryShowLess": "收起",
   "lifeMemorySourceMidTerm": "近期事件",
   "lifeMemorySourceEpisodic": "长期记忆",
+  "notificationBackgroundHelp": "后台收不到消息？",
+  "notificationEdgeTitle": "消息悬浮球",
+  "notificationEdgeOff": "在屏幕边缘提醒新消息，点按打开聊天。",
+  "notificationEdgePermission": "允许显示悬浮窗后，回来开启。",
+  "notificationEdgeRunning": "已显示，可拖到屏幕另一侧。",
+  "notificationEdgeStopped": "未运行，请检查通知权限后重试。",
+  "notificationEdgeHuaweiTitle": "华为手机收不到提醒？",
+  "notificationEdgeHuaweiSteps": "在系统设置中搜索「应用启动管理」，找到 PresenceKit，选择手动管理，允许后台活动。然后回到这里检查悬浮球。",
   "notificationBubbleTitle": "系统聊天气泡",
-  "notificationBubbleHint": "需先开启消息通知。气泡能否留在屏幕上由安卓决定；不显示气泡时仍使用普通通知。",
+  "notificationBubbleHint": "由 Android 显示为会话气泡。",
   "notificationBubbleQuiet": "气泡更新不重复提示",
-  "notificationBubbleQuietHint": "气泡通知首次出现时才提示。动效遵循安卓设置。",
   "notificationBubbleSystem": "安卓通知设置",
   "notificationSettingsTitle": "消息通知",
   "notificationSettingsUnknown": "暂时无法读取通知设置，请重试。",
-  "notificationSettingsOff": "已关闭后台提醒，打开应用仍可收取消息。",
-  "notificationSettingsCredential": "已开启提醒；请先设置后端地址和访问凭据。",
-  "notificationSettingsPermission": "已开启提醒；还需要在系统设置中允许消息通知。",
-  "notificationSettingsSystem": "已选择系统推送；连接状态可在下方高级设置查看。",
-  "notificationSettingsCompatibility": "已开启；离开应用后在后台收取消息，无需悬浮窗。",
+  "notificationSettingsOff": "已关闭",
+  "notificationSettingsCredential": "请先设置后端地址和访问凭据。",
+  "notificationSettingsPermission": "还需要在系统设置中允许消息通知。",
+  "notificationSettingsSystem": "系统推送",
+  "notificationSettingsCompatibility": "后台接收",
   "notificationSettingsFailed": "未能读取或保存通知设置，请重试。",
-  "notificationSettingsHint": "先开启消息通知并允许系统通知即可。无需配置中继，也无需打开悬浮窗；不使用系统推送时，后台会显示常驻通知，并定期收取消息，可能稍有延迟。",
   "notificationSettingsAdvanced": "高级：接收方式",
-  "notificationSettingsRelay": "可选。配置后可加快兼容接收；不配置仍会定期检查消息。",
-  "notificationSettingsLocation": "消息通知统一在「设置 → 消息通知」调整。这里显示系统权限和运行状态。"
+  "notificationSettingsRelay": "未配置时定期收取消息。"
 }

@@ -2,5 +2,4 @@
 // file keeps working exactly as before.
 export 'capability/capability_sheet.dart';
 export 'capability/diagnostics_cards.dart';
-export 'capability/behavior_test_panels.dart';
 export 'capability/oem_guide_widgets.dart';

@@ -11,6 +11,10 @@ import 'package:presencekit_mobile/widgets/notification_settings.dart';
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   var supportedBubble = false;
+  var edgeSupported = false;
+  var edgePermission = false;
+  var edgeEnabled = false;
+  var edgeRunning = false;
   var bubble = false;
   var quiet = false;
   var compatibility = false;
@@ -22,6 +26,10 @@ void main() {
 
   setUp(() {
     supportedBubble = false;
+    edgeSupported = false;
+    edgePermission = false;
+    edgeEnabled = false;
+    edgeRunning = false;
     bubble = false;
     quiet = false;
     compatibility = false;
@@ -40,6 +48,20 @@ void main() {
             case 'getBackgroundNotificationsEnabled':
               if (failRead) throw PlatformException(code: 'read_failed');
               return compatibility;
+            case 'getMessageEdgeStatus':
+              return {
+                'supported': edgeSupported,
+                'permission': edgePermission,
+                'enabled': edgeEnabled,
+                'running': edgeRunning,
+                'huawei': true,
+              };
+            case 'setMessageEdge':
+              final value = (call.arguments as Map)['enabled'] == true;
+              if (value && !edgePermission) return false;
+              edgeEnabled = value;
+              edgeRunning = value;
+              return true;
             case 'getMessageBubbleStatus':
               return {
                 'supported': supportedBubble,
@@ -111,6 +133,60 @@ void main() {
     find.byKey(const ValueKey('message-notifications')),
   );
 
+  testWidgets('edge ball permission, recovery and opt-out on a narrow phone', (
+    tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(320, 640));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    supportedBubble = true;
+    edgeSupported = true;
+    compatibility = true;
+    permission = true;
+    await open(tester);
+    final edge = find.byKey(const ValueKey('message-edge'));
+    final bubble = find.byKey(const ValueKey('message-bubble'));
+    final retry = find.byKey(const ValueKey('message-edge-restart'));
+    Future<void> tap(Finder target) async {
+      await tester.ensureVisible(target);
+      await tester.pumpAndSettle();
+      await tester.tap(target);
+      await tester.pumpAndSettle();
+    }
+
+    Future<void> resume() async {
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await tester.pumpAndSettle();
+    }
+
+    expect(tester.widget<Switch>(edge).value, isFalse);
+    expect(calls, isNot(contains('setMessageEdge')));
+    await tap(edge);
+    expect(edgeEnabled, isFalse);
+    expect(find.textContaining('允许显示悬浮窗'), findsOneWidget);
+    edgePermission = true;
+    await resume();
+    await tap(edge);
+    expect(tester.widget<Switch>(edge).value, isTrue);
+    expect(find.textContaining('已显示，可拖'), findsOneWidget);
+    expect(bubble, findsNothing);
+    expect(find.textContaining('华为手机'), findsOneWidget);
+    edgeRunning = false;
+    await resume();
+    expect(find.textContaining('未运行，请检查通知权限'), findsOneWidget);
+    await tap(retry);
+    expect(edgeRunning, isTrue);
+    await tap(edge);
+    expect(edgeEnabled, isFalse);
+    expect(edgeRunning, isFalse);
+    expect(bubble, findsOneWidget);
+    expect(
+      calls.where((e) => e.contains('Usage') || e.contains('Accessibility')),
+      isEmpty,
+    );
+    expect(tester.takeException(), isNull);
+  });
+
   test('native preference errors reach the settings store caller', () async {
     failSave = true;
     await expectLater(
@@ -171,7 +247,7 @@ void main() {
       permission = true;
       await open(tester);
       expect(toggle(tester).value, isTrue);
-      expect(find.textContaining('已选择系统推送'), findsOneWidget);
+      expect(find.text('系统推送'), findsOneWidget);
       await tester.tap(find.byKey(const ValueKey('message-notifications')));
       await tester.pumpAndSettle();
       expect(fcm, isFalse);
@@ -217,7 +293,7 @@ void main() {
       tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
       await tester.pumpAndSettle();
       expect(toggle(tester).value, isTrue);
-      expect(find.textContaining('离开应用后在后台收取消息'), findsOneWidget);
+      expect(find.text('后台接收'), findsOneWidget);
     },
   );
 }

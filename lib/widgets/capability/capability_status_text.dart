@@ -98,16 +98,3 @@ String formatCapabilityTime(DateTime value) {
   return '${two(local.month)}-${two(local.day)} '
       '${two(local.hour)}:${two(local.minute)}:${two(local.second)}';
 }
-
-String backendCapabilitySubtitle(
-  BuildContext context,
-  CapabilityStatus status,
-) {
-  final uri = Uri.tryParse(status.backendBaseUrl);
-  final host = uri?.host ?? '';
-  final needsReverse = host == '127.0.0.1' || host == 'localhost';
-  if (needsReverse) {
-    return context.l10n.capabilityLoopbackHint(status.backendBaseUrl);
-  }
-  return context.l10n.capabilityRemoteHint(status.backendBaseUrl);
-}

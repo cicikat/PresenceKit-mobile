@@ -250,3 +250,7 @@ Reality 活动对话由同一 owner/char 的 canonical turn sink 落盘；活动
 317：`/mobile/push/devices/self`（PUT/DELETE）注册设备、`/mobile/push/devices/status`（GET）查状态、`/mobile/push/message`（GET 精确 ID/seq）读取单条；精确读取不推进共享 ACK cursor。系统提醒与兼容接收互斥；新安装默认关闭后台常驻接收，已保存开关继续生效。`getBackgroundPollStatus` 提供 `lastDeliveryStage` 供诊断。
 
 314：环境感知走独立 REST `/sensor/ambient`，手机聊天、轮询与 ACK 报文维持现有契约；字段与策略见 [sensor-event-protocol.md](sensor-event-protocol.md)。
+
+## PK-22 消息显示边界
+
+消息悬浮球是用户在设备上主动打开的常驻窗口，不是后端指定的 behavior。普通消息只能点亮已存在的窗口，不能创建悬浮窗。FCM 去重后的首报触发一次，补正文不再触发。队列、角色归属、权限、ACK、TTL、通知点击协议不变，普通通知继续可用。

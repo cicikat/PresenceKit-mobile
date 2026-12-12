@@ -45,6 +45,7 @@ class SettingsRow extends StatelessWidget {
           child:
               !(child is Switch ||
                   child is YxIconButton ||
+                  child is IconButton ||
                   child is FilledButton)
               ? Column(
                   crossAxisAlignment: CrossAxisAlignment.start,

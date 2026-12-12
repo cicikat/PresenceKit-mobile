@@ -85,6 +85,7 @@ internal fun NativeActivityRuntime.dispatchProfileSettingsMethods(call: MethodCa
                         }
                         if (value && FcmPush.enabled(prefs)) FcmPush.disconnect(this)
                         if (!value) {
+                            MessageEdgeService.stopIfInactive(this)
                             MessageBubble.dismiss(this)
                             stopService(Intent(this, MobileNotificationService::class.java))
                             MobileNotificationService.cancelScheduledFallback(this)
@@ -110,6 +111,16 @@ internal fun NativeActivityRuntime.dispatchProfileSettingsMethods(call: MethodCa
                         stopService(Intent(this, MobileNotificationService::class.java))
                         MobileNotificationService.cancelScheduledFallback(this)
                         result.success(null)
+                    }
+                    "getMessageEdgeStatus" -> result.success(MessageEdgeService.status(this))
+                    "setMessageEdge" -> {
+                        val enable = call.argument<Boolean>("enabled") == true
+                        if (enable && !canDrawOverlays()) {
+                            if (runCatching { requestOverlayPermission() }.isSuccess) result.success(false)
+                            else result.error("permission_unavailable", "Overlay permission unavailable", null)
+                        } else {
+                            result.success(MessageEdgeService.configure(activity, enable))
+                        }
                     }
                     "getMessageBubbleStatus" -> result.success(MessageBubble.status(this))
                     "setMessageBubble" -> {

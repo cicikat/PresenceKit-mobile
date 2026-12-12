@@ -436,8 +436,6 @@
   "settingsNotificationsSection": "Notifications & proactivity",
   "settingsBackgroundNotificationsTitle": "Compatibility reception",
   "settingsBackgroundNotificationsSubtitle": "Uses a persistent notification for background reception",
-  "settingsNotificationTestTitle": "Notification gate test mode (debug only)",
-  "settingsNotificationTestSubtitle": "Temporarily skip the 30-minute notification cooldown",
   "settingsAppearanceSection": "Appearance & display",
   "settingsProfileTitle": "Character profile",
   "settingsProfileSubtitle": "Local name and avatar · Full details on the profile page",
@@ -1066,37 +1064,10 @@
     }
   },
   "overlayPermissionRequired": "Allow display over other apps, then return and try again",
-  "screenPushFailed": "Could not push screen context: {error}",
-  "@screenPushFailed": {
-    "placeholders": {
-      "error": {
-        "type": "String"
-      }
-    }
-  },
-  "accessibilityRequiredForScreen": "Enable accessibility before reading screen context",
-  "screenContextEmpty": "No readable screen context available",
-  "behaviorTestQueued": "Queued proactive behavior test: {label}",
-  "@behaviorTestQueued": {
-    "placeholders": {
-      "label": {
-        "type": "String"
-      }
-    }
-  },
-  "behaviorTestFailed": "Proactive behavior test failed: {error}",
-  "@behaviorTestFailed": {
-    "placeholders": {
-      "error": {
-        "type": "String"
-      }
-    }
-  },
   "profileNameHint": "Leave blank to use the backend character name",
   "restoreDefaultAction": "Restore default",
   "avatarSaveFailed": "Could not save avatar",
   "backendNodeTitle": "Backend node",
-  "backendNodeHelp": "Use 127.0.0.1 with a cable; use the computer's LAN IP when disconnected.",
   "userIdLabel": "User ID",
   "userIdHint": "QQ number or backend uid; letters, numbers, underscores and hyphens only",
   "invalidAddressError": "Enter a valid address",
@@ -1152,15 +1123,15 @@
   "capabilityBatteryEnabled": "Background operation is allowed. Also check the vendor's auto-start and background allowlists.",
   "capabilityBatteryDisabled": "Not exempt: background polling may pause while the screen is off or in Doze.",
   "capabilityOverlayTitle": "Overlay permission",
-  "capabilityOverlaySubtitle": "Displays short reminders and confirmations over the desktop and other apps.",
+  "capabilityOverlaySubtitle": "Allow buttons and alerts over other apps.",
   "capabilityAccessibilityTitle": "Accessibility service",
   "capabilityAccessibilitySubtitle": "Reads the current app, window title and visible text summary; screenshots are not uploaded.",
   "capabilityActivityRecognitionTitle": "Activity and steps permission",
   "capabilityActivityRecognitionEnabled": "Granted: periodic sensor uploads may include today's step count. Declining will not auto-prompt again.",
   "capabilityActivityRecognitionDisabled": "Not granted: battery can still upload; steps are skipped. Authorize explicitly under Permissions & features — timers never prompt.",
-  "capabilityScreenContextTitle": "Screen context",
-  "capabilityScreenContextEnabled": "Enabled: only locally filtered, non-sensitive text summaries are uploaded.",
-  "capabilityScreenContextDisabled": "Off by default; this page can still read a locally filtered snapshot.",
+  "capabilityScreenContextTitle": "Share visible screen text",
+  "capabilityScreenContextEnabled": "Filtered visible text is sent to your server.",
+  "capabilityScreenContextDisabled": "Only sends filtered visible text to your server if enabled.",
   "capabilityDeviceAdminTitle": "Device administrator lock",
   "capabilityDeviceAdminSubtitle": "Required for lockNow; every action still needs UI confirmation.",
   "capabilityBackgroundServiceTitle": "Compatibility reception status",
@@ -1169,7 +1140,6 @@
   "capabilityPendingDelivery": "Messages awaiting display: {count}/{limit}",
   "@capabilityPendingDelivery": {"placeholders": {"count": {"type": "int"}, "limit": {"type": "int"}}},
   "capabilityNotificationDeliveryPolicy": "Notify for each new message without a fixed cooldown",
-  "capabilityGateTitle": "Notification delivery",
   "testingStatus": "Testing",
   "normalStatus": "Normal",
   "capabilityBackendTitle": "adb reverse / backend",
@@ -1177,7 +1147,6 @@
   "connectedStatus": "Connected",
   "detectAction": "Check",
   "notConnectedStatus": "Disconnected",
-  "capabilityEditBackendTooltip": "Edit backend node",
   "capabilityDetectBackendTooltip": "Check backend connection",
   "capabilityBackendLastError": "Latest connection error: {error}",
   "@capabilityBackendLastError": {
@@ -1187,7 +1156,6 @@
       }
     }
   },
-  "capabilityBackendNotice": "This page shows only status the phone can verify. adb reverse runs on the computer; the phone infers it from backend reachability at 127.0.0.1.",
   "relayConnected": "Connected",
   "relayConnecting": "Connecting",
   "relayStopped": "Stopped",
@@ -1250,36 +1218,8 @@
       }
     }
   },
-  "screenSnapshotEmpty": "No screen snapshot",
-  "screenDebugTitle": "Screen context debug",
   "readAction": "Read",
   "pushAction": "Push",
-  "screenWindow": "Window: {value}",
-  "@screenWindow": {
-    "placeholders": {
-      "value": {
-        "type": "String"
-      }
-    }
-  },
-  "screenVisible": "Visible: {value}",
-  "@screenVisible": {
-    "placeholders": {
-      "value": {
-        "type": "String"
-      }
-    }
-  },
-  "screenClickable": "Clickable: {value}",
-  "@screenClickable": {
-    "placeholders": {
-      "value": {
-        "type": "String"
-      }
-    }
-  },
-  "behaviorTestTitle": "Proactive behavior test",
-  "behaviorTestDescription": "Writes to the backend mobile queue and polls immediately; overlay and confirmation actions appear directly in foreground.",
   "behaviorOverlayTestMessage": "(Test) I'll wait by the edge of your screen for a moment.",
   "behaviorLockTestMessage": "(Test) Would you like me to lock the screen? It only happens after confirmation.",
   "behaviorTakeoutTestMessage": "(Test) Want me to open the takeout page? No order will be placed automatically.",
@@ -1288,14 +1228,7 @@
   "overlayLabel": "Overlay",
   "lockConfirmLabel": "Lock confirmation",
   "takeoutConfirmLabel": "Takeout confirmation",
-  "backgroundDeliveryTitle": "Background delivery test",
-  "backgroundDeliveryDescription": "Tests mobile background notification, presence overlay and tool confirmation routing without the backend.",
   "normalNotificationLabel": "Regular notification",
-  "presenceOverlayLabel": "Presence overlay",
-  "lockRequestLabel": "Lock request",
-  "takeoutRequestLabel": "Takeout request",
-  "behaviorDecisionTitle": "Behavior decision",
-  "behaviorDecisionEmpty": "Not loaded yet. Refresh to see why the latest backend behavior decision did or did not show.",
   "readFailedMessage": "Read failed: {error}",
   "@readFailedMessage": {
     "placeholders": {
@@ -1338,13 +1271,6 @@
   "diagnosticDreamJailbreak": "Dream jailbreak",
   "diagnosticPhoneControlTool": "Phone control · character authorized",
   "diagnosticPhoneControlVision": "Phone control · vision model",
-  "capabilityDeveloperDiagnosticsTitle": "Developer diagnostics",
-  "capabilityDeveloperDiagnosticsSubtitle": "Off by default; enables diagnostics that can start test behavior.",
-  "phoneControlTestTitle": "Phone control test",
-  "phoneControlTestDescription": "Starts a phone automation task with the current character tool permissions. You can disable it in backend permission settings.",
-  "phoneControlTestHint": "Task description, e.g. order me a bubble tea",
-  "phoneControlTestButton": "Start test task",
-  "phoneControlTestEmptyTask": "Describe the task to test first",
   "capabilityLastPollNone": "Latest fallback poll: none",
   "capabilityLastPoll": "Latest fallback poll: {time}",
   "@capabilityLastPoll": {
@@ -1365,23 +1291,7 @@
   },
   "capabilityNativeRelayRunning": "Native relay service is running",
   "capabilityNativeRelayStopped": "Native relay service is stopped; Flutter checks proactive messages every 5 seconds in foreground",
-  "capabilityGateTestOn": "Test mode is on: the 30-minute cooldown is bypassed",
-  "capabilityGateTestOff": "Regular alerts are 30 minutes apart; messages are still received",
   "noneStatus": "None",
-  "capabilityGateSummary": "{mode}.\nSuppressed: {count} / Latest reason: {reason}",
-  "@capabilityGateSummary": {
-    "placeholders": {
-      "mode": {
-        "type": "String"
-      },
-      "count": {
-        "type": "int"
-      },
-      "reason": {
-        "type": "String"
-      }
-    }
-  },
   "capabilityOverlayLastError": "{base}\nPermission is granted, but the latest overlay failed{time}: {error}",
   "@capabilityOverlayLastError": {
     "placeholders": {
@@ -1423,22 +1333,6 @@
     }
   },
   "capabilityRelayConfigWarning": "\nConnected does not mean the backend is configured; ensure backend relay_base_url and relay_topic match exactly.",
-  "capabilityLoopbackHint": "{url} · Real-device debugging requires adb reverse tcp:8080 tcp:8080",
-  "@capabilityLoopbackHint": {
-    "placeholders": {
-      "url": {
-        "type": "String"
-      }
-    }
-  },
-  "capabilityRemoteHint": "{url} · LAN/VPN/tunnel address must be reachable",
-  "@capabilityRemoteHint": {
-    "placeholders": {
-      "url": {
-        "type": "String"
-      }
-    }
-  },
   "notEnabledStatus": "Not enabled",
   "sandboxSuffix": "  ⚠ Sandbox",
   "diagnosticReadError": "{label}: read failed — {message}",
@@ -1452,10 +1346,6 @@
       }
     }
   },
-  "backgroundTestPresenceMessage": "I'm here. It's okay if you don't feel like talking.",
-  "backgroundTestLockMessage": "It's getting late. Would you like me to lock the screen?",
-  "backgroundTestTakeoutMessage": "You haven't eaten yet. Want me to open the takeout page?",
-  "backgroundTestDefaultMessage": "I sent you a message earlier. You can read it when you get back.",
   "checkingStatus": "Checking",
   "notRunStatus": "Not run",
   "chatTodayLine": "Today · {date} · {time}",
@@ -1774,21 +1664,26 @@
   "lifeMemoryShowLess": "Show less",
   "lifeMemorySourceMidTerm": "Recent",
   "lifeMemorySourceEpisodic": "Long-term",
+  "notificationBackgroundHelp": "Missing background alerts?",
+  "notificationEdgeTitle": "Floating inbox",
+  "notificationEdgeOff": "Tap the edge button to open new messages.",
+  "notificationEdgePermission": "Allow display over other apps, then turn this on.",
+  "notificationEdgeRunning": "Visible. Drag to either edge.",
+  "notificationEdgeStopped": "Stopped. Check notification permissions and retry.",
+  "notificationEdgeHuaweiTitle": "Missing alerts on Huawei?",
+  "notificationEdgeHuaweiSteps": "Search Settings for App launch. Select PresenceKit, choose manual management, allow Run in background, then return here to check the button.",
   "notificationBubbleTitle": "System chat bubble",
-  "notificationBubbleHint": "Requires message notifications. Android decides whether the bubble stays visible; otherwise, messages still use notifications.",
+  "notificationBubbleHint": "Show as an Android conversation bubble.",
   "notificationBubbleQuiet": "Quiet bubble updates",
-  "notificationBubbleQuietHint": "Only alert when the bubble notification first appears. Animations follow Android settings.",
   "notificationBubbleSystem": "Android notification settings",
   "notificationSettingsTitle": "Message notifications",
   "notificationSettingsUnknown": "Notification settings could not be read. Try again.",
-  "notificationSettingsOff": "Background alerts are off. Messages still arrive while the app is open.",
-  "notificationSettingsCredential": "Alerts are selected. Set up your server address and access token first.",
-  "notificationSettingsPermission": "Alerts are selected. Allow message notifications in Android settings.",
-  "notificationSettingsSystem": "System push is selected. See its connection state under Advanced.",
-  "notificationSettingsCompatibility": "Enabled. Receive messages in the background without a floating window.",
+  "notificationSettingsOff": "Off",
+  "notificationSettingsCredential": "Set your server address and access token first.",
+  "notificationSettingsPermission": "Allow message notifications in system settings.",
+  "notificationSettingsSystem": "System push",
+  "notificationSettingsCompatibility": "Background delivery",
   "notificationSettingsFailed": "Could not read or save notification settings. Try again.",
-  "notificationSettingsHint": "Turn on message notifications and allow Android notifications. No relay or floating window is required. Without system push, background reception uses an ongoing notification and periodic checks, so alerts may be delayed.",
   "notificationSettingsAdvanced": "Advanced: delivery options",
-  "notificationSettingsRelay": "Optional. Speeds up compatibility reception; periodic checks also work without it.",
-  "notificationSettingsLocation": "Manage message notifications under Settings → Message notifications. This page shows permissions and runtime status."
+  "notificationSettingsRelay": "Checks periodically when no relay is set."
 }

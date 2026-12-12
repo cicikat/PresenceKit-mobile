@@ -196,11 +196,6 @@ class _BackendSettingsDialogState extends State<BackendSettingsDialog> {
               errorText: _baseUrlError,
             ),
           ),
-          const SizedBox(height: 10),
-          Text(
-            l10n.backendNodeHelp,
-            style: serif(widget.c, 12, color: widget.c.ink3),
-          ),
           const SizedBox(height: 16),
           TextField(
             controller: _ownerController,

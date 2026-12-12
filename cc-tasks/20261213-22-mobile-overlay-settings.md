@@ -15,3 +15,10 @@
 1. 单独可选的原生边缘球：可见前台服务及通知停止按钮、边缘吸附和位置恢复、无正文的亮点提醒、轻微动效服从静音与系统减少动画、点击打开最新消息。不增加采集。离线或失权保留既有通知路径。拒绝、停止、重新打开、关闭收信均要如实呈现。
 2. 沿用 SettingsModule、SettingsRow 和原有中英文本。清理已退役的调试入口和无效提示，真实授权、必要的告警和错误操作保留。与旧系统会话气泡区分开，避免双重气泡。
 3. 用现有 Flutter 控件、原生 Kotlin/Manifest 检验开关、恢复和通知路径；检查小屏。对未接设备的情况只报告模拟证据，不擅装、推送、发版。与 PK-21 合并时重生成 l10n。
+
+## 本地验收
+
+- 在旧的 Android 9 模拟环境里，FCM 通知用同一个 Builder 先生成公开版本，再把它设回自身，测试方法执行完后出现 JVM 清理异常。将锁屏脱敏通知改为独立构建，断言不含原通知点击意图、不再嵌套公开版本，正常 Gradle 进程退出成功。
+- Flutter 重新生成中英文；flutter analyze --no-pub 无问题。PRESENCEKIT_PROTOCOL_FIXTURES 指向同版本后端 tests/protocol_fixtures/v1，flutter test --no-pub -r expanded -j 3：651 通过，1 个外部 FastAPI 端口用例跳过。覆盖 320px 设置页、拒绝授权、恢复未运行提示、重试、关闭及开发者入口退役。
+- Android :app:testDevDebugUnitTest（MessageEdgeTest、MessageBubbleTest、FcmPushTest）：6/6，Robolectric API 28。覆盖 FCM 首报、重复抑制、角标、拖动吸附、点开、前台服务停止与恢复、兼容通知和脱敏通知。
+- 无在线设备。华为真机待验：拒绝后重开、锁屏/息屏及后台切换、收信提醒、系统清理后重开恢复、撤销权限及停止。未验证原生 HarmonyOS NEXT，也未改变系统后台限制。
