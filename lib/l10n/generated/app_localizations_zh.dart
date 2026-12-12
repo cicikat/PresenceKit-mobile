@@ -1561,6 +1561,48 @@ class AppLocalizationsZh extends AppLocalizations {
   String get dreamInProgress => '进行中';
 
   @override
+  String get dreamBook => '梦册';
+
+  @override
+  String get dreamBookEmpty => '梦册还是空的';
+
+  @override
+  String get dreamBookFailed => '没能翻开这一页';
+
+  @override
+  String get dreamBookPartial => '这场梦只留下了部分片段。';
+
+  @override
+  String get dreamBookMore => '更早的梦';
+
+  @override
+  String get dreamClosing => '正在收尾，暂时不能开始新梦。';
+
+  @override
+  String get dreamNotSaved => '梦已结束，但没能存进梦册。';
+
+  @override
+  String get dreamNetworkRetry => '暂时连不上，请重试。';
+
+  @override
+  String get dreamReturn => '返回';
+
+  @override
+  String get dreamStory => '一场梦';
+
+  @override
+  String get dreamFreeEntry => '自由入梦';
+
+  @override
+  String get dreamBookMe => '我';
+
+  @override
+  String get dreamBookOther => '梦中人';
+
+  @override
+  String get dreamLastPage => '这场梦已结束';
+
+  @override
   String get dreamReady => 'DREAM · READY';
 
   @override
@@ -2187,10 +2229,10 @@ class AppLocalizationsZh extends AppLocalizations {
   String get dreamStayFallback => '再待一会儿吧。';
 
   @override
-  String get dreamLeaveAction => '还是要走';
+  String get dreamLeaveAction => '醒来';
 
   @override
-  String get dreamStayAction => '留下';
+  String get dreamStayAction => '再待一会儿';
 
   @override
   String get fileTypeUnsupported =>

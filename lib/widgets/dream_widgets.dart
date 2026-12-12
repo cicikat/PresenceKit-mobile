@@ -27,24 +27,27 @@ class DreamLeaveDialog extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    return AlertDialog(
-      backgroundColor: c.surface,
-      scrollable: true,
-      title: Text(l10n.dreamLeaveTitle, style: serif(c, 18, color: c.ink1)),
-      content: Text(
-        retentionText ?? l10n.dreamStayFallback,
-        style: serif(c, 14, color: c.ink2),
+    return PopScope(
+      canPop: false,
+      child: AlertDialog(
+        backgroundColor: c.surface,
+        scrollable: true,
+        title: Text(l10n.dreamLeaveTitle, style: serif(c, 18, color: c.ink1)),
+        content: Text(
+          retentionText ?? l10n.dreamStayFallback,
+          style: serif(c, 14, color: c.ink2),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: Text(l10n.dreamLeaveAction),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: Text(l10n.dreamStayAction),
+          ),
+        ],
       ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.pop(context, false),
-          child: Text(l10n.dreamLeaveAction),
-        ),
-        FilledButton(
-          onPressed: () => Navigator.pop(context, true),
-          child: Text(l10n.dreamStayAction),
-        ),
-      ],
     );
   }
 }
@@ -69,8 +72,6 @@ class DreamStateStrip extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(state.sceneLabel, style: serif(c, 16, weight: FontWeight.w600)),
-          const SizedBox(height: 7),
           Wrap(
             spacing: 6,
             runSpacing: 6,
@@ -96,71 +97,78 @@ class DreamEntrance extends StatelessWidget {
   const DreamEntrance({
     super.key,
     required this.c,
+    required this.name,
     required this.loading,
     required this.entering,
     required this.error,
     required this.stats,
     required this.onEnter,
+    this.retry,
   });
 
   final YxPalette c;
+  final String name;
   final bool loading;
   final bool entering;
   final String? error;
   final DreamStats? stats;
   final VoidCallback onEnter;
+  final VoidCallback? retry;
 
   @override
   Widget build(BuildContext context) {
+    final l = context.l10n;
     return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(28),
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(28, 20, 28, 64),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(Icons.cloud_outlined, size: 42, color: c.character),
-            const SizedBox(height: 16),
+            Icon(Icons.nights_stay_outlined, size: 48, color: c.character),
+            const SizedBox(height: 28),
             Text(
-              loading
-                  ? context.l10n.dreamFindingEntrance
-                  : context.l10n.dreamEntranceOpen,
+              loading ? l.dreamFindingEntrance : l.dreamHeaderTitle(name),
               textAlign: TextAlign.center,
-              style: serif(c, 24, weight: FontWeight.w600),
-            ),
-            const SizedBox(height: 9),
-            Text(
-              context.l10n.dreamEntranceDescription,
-              textAlign: TextAlign.center,
-              style: serif(c, 14, color: c.ink2),
+              style: serif(
+                c,
+                27,
+                weight: FontWeight.w500,
+              ).copyWith(letterSpacing: 1.5),
             ),
             if (error != null) ...[
-              const SizedBox(height: 12),
+              const SizedBox(height: 16),
               Text(
-                error!,
+                l.dreamNetworkRetry,
                 textAlign: TextAlign.center,
-                style: mono(c, 10.5, color: c.danger),
+                style: serif(c, 14, color: c.ink2),
               ),
             ],
-            if (stats != null && stats!.totalValid > 0) ...[
-              const SizedBox(height: 14),
-              YxTag(
-                c: c,
-                text: context.l10n.dreamValidCount(stats!.totalValid),
+            const SizedBox(height: 28),
+            FilledButton(
+              style: FilledButton.styleFrom(
+                backgroundColor: c.characterDeep,
+                foregroundColor: c.characterOn,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 34,
+                  vertical: 14,
+                ),
               ),
-            ],
-            const SizedBox(height: 20),
-            FilledButton.icon(
-              onPressed: loading || entering ? null : onEnter,
-              icon: Icon(
-                entering ? Icons.hourglass_top_rounded : Icons.cloud_outlined,
-                size: 17,
-              ),
-              label: Text(
+              onPressed: loading || entering ? null : retry ?? onEnter,
+              child: Text(
                 entering
-                    ? context.l10n.dreamEntering
-                    : context.l10n.dreamEnterAction,
+                    ? l.dreamEntering
+                    : retry != null
+                    ? l.retryAction
+                    : l.dreamFreeEntry,
               ),
             ),
+            if ((stats?.totalValid ?? 0) > 0) ...[
+              const SizedBox(height: 20),
+              Text(
+                l.dreamValidCount(stats!.totalValid),
+                style: serif(c, 13, color: c.ink2),
+              ),
+            ],
           ],
         ),
       ),
@@ -288,7 +296,7 @@ class DreamSegmentedMessage extends StatelessWidget {
                   c: c,
                   size: 28,
                   imageBytes: profileAvatarBytes,
-                  text: profileDisplayName.characters.first,
+                  text: profileDisplayName.characters.firstOrNull ?? "☾",
                 ),
               if (!moonlit && !flow) const SizedBox(width: 8),
               Expanded(

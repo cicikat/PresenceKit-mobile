@@ -36,6 +36,39 @@ class DreamController extends ChangeNotifier {
   bool savingSettings = false;
   bool transitioning = false;
   bool transitionFailed = false;
+  bool get closing => state?.status == 'DREAM_CLOSING';
+  bool get waitingForChoice => state?.status == 'DREAM_EXIT_REQUESTED';
+  bool get hasSession => state?.isActive == true || closing;
+  bool get canReadBook =>
+      _accessToken != null && (_charId()?.trim().isNotEmpty ?? false);
+  int get bookGeneration => _generation;
+
+  Future<Map<String, dynamic>> readBook({
+    String? dreamId,
+    int offset = 0,
+  }) async {
+    final token = _accessToken;
+    final character = _charId()?.trim();
+    final generation = _generation;
+    if (token == null || character == null || character.isEmpty || _disposed) {
+      throw StateError('Dream book unavailable');
+    }
+    final page = await _backend().readDreamBook(
+      token: token,
+      charId: character,
+      dreamId: dreamId,
+      offset: offset,
+    );
+    if (!_live(generation) ||
+        _charId()?.trim() != character ||
+        _accessToken != token ||
+        page['char_id'] != character ||
+        (dreamId != null && page['dream_id'] != dreamId)) {
+      throw StateError('Dream book scope changed');
+    }
+    return page;
+  }
+
   bool _disposed = false;
   int _generation = 0;
   Completer<void>? _revealDone;
@@ -163,7 +196,7 @@ class DreamController extends ChangeNotifier {
 
   Future<void> enter() async {
     final token = _accessToken;
-    if (entering || transitioning || token == null) return;
+    if (entering || transitioning || token == null || hasSession) return;
     final generation = _generation;
     final backend = _backend();
     entering = true;
@@ -194,7 +227,7 @@ class DreamController extends ChangeNotifier {
 
   void send(String text) {
     final message = text.trim();
-    if (message.isEmpty || state?.isActive != true) return;
+    if (message.isEmpty || state?.status != 'DREAM_ACTIVE') return;
     if (sending || transitioning || _accessToken == null) return;
     sending = true;
     error = null;

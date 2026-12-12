@@ -2,7 +2,12 @@ import 'dart:async';
 
 import '../../models/app_models.dart'
     show
-        DreamChatResponse, DreamSettings, DreamState, DreamStats, DreamWakeResult, PromptAssetOption;
+        DreamChatResponse,
+        DreamSettings,
+        DreamState,
+        DreamStats,
+        DreamWakeResult,
+        PromptAssetOption;
 import '../../models/session_scope.dart';
 import 'backend_transport.dart';
 
@@ -11,6 +16,32 @@ import 'backend_transport.dart';
 /// only references to transport-core privates were renamed to the
 /// core's internal members.
 mixin BackendDreamApi on BackendTransportCore {
+  Future<Map<String, dynamic>> readDreamBook({
+    required String token,
+    required String charId,
+    String? dreamId,
+    int offset = 0,
+  }) async {
+    final idPattern = RegExp(r'^[a-zA-Z0-9_-]{1,160}$');
+    if (!idPattern.hasMatch(charId) ||
+        (dreamId != null && !idPattern.hasMatch(dreamId))) {
+      throw const FormatException('Invalid dream scope');
+    }
+    final path = dreamId == null ? '/dream/archive' : '/dream/archive/$dreamId';
+    final query = Uri(
+      queryParameters: {
+        'char_id': charId,
+        if (dreamId == null) ...{'offset': '$offset', 'limit': '20'},
+      },
+    ).query;
+    final response = await requestInternal('$path?$query', token: token);
+    if (response['char_id'] != charId ||
+        (dreamId != null && response['dream_id'] != dreamId)) {
+      throw const FormatException('Dream scope changed');
+    }
+    return response;
+  }
+
   Future<DreamState> loadDreamState({
     required String token,
     String? charId,

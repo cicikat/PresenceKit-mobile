@@ -1,19 +1,42 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import '../../models/app_models.dart';
+import '../../l10n/l10n.dart';
 import '../../widgets/dream_widgets.dart';
 import 'shell_host.dart';
 
 class ShellSessionActions {
   ShellSessionActions(this.host);
   final SessionHost host;
-  Future<void> wakeFromDream() async {
+  Future<void> wakeFromDream({AppRoute destination = AppRoute.chat}) async {
     if (!host.mounted) return;
     final context = host.context;
-    final result = await host.dreamController.wake();
-    if (!context.mounted || result == null) return;
+    final controller = host.dreamController;
+    final generation = controller.bookGeneration;
+    if (controller.transitioning || controller.entering) return;
+    if (controller.closing) {
+      await exitDreamAndRoute(destination);
+      return;
+    }
+    if (!controller.hasSession) {
+      await exitDreamAndRoute(destination, callBackendExit: false);
+      return;
+    }
+    final result = controller.waitingForChoice
+        ? const DreamWakeResult(retained: true, exited: false)
+        : await controller.wake();
+    if (!context.mounted ||
+        generation != controller.bookGeneration ||
+        result == null) {
+      return;
+    }
     if (result.confirmedClosed) {
-      await exitDreamAndRoute(AppRoute.chat, callBackendExit: false);
+      if (result.archiveOk == false) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(context.l10n.dreamNotSaved)));
+      }
+      await exitDreamAndRoute(destination, callBackendExit: false);
       return;
     }
     if (!result.retained) return;
@@ -23,11 +46,15 @@ class ShellSessionActions {
       builder: (_) =>
           DreamLeaveDialog(c: host.c, retentionText: result.retentionText),
     );
-    if (!context.mounted) return;
-    if (stay == true) {
-      await host.dreamController.resume();
+    if (!context.mounted ||
+        generation != controller.bookGeneration ||
+        stay == null) {
+      return;
+    }
+    if (stay) {
+      await controller.resume();
     } else {
-      await exitDreamAndRoute(AppRoute.chat);
+      await exitDreamAndRoute(destination);
     }
   }
 

@@ -535,7 +535,12 @@ class _CompanionAppState extends State<CompanionApp>
   void pickRoute(AppRoute route) {
     if (_route == AppRoute.dream && route != AppRoute.dream) {
       _scaffoldKey.currentState?.closeDrawer();
-      unawaited(_exitDreamAndRoute(route));
+      if (_dreamController.entering || _dreamController.transitioning) return;
+      if (!_dreamController.hasSession) {
+        unawaited(_exitDreamAndRoute(route, callBackendExit: false));
+      } else {
+        unawaited(_sessionActions.wakeFromDream(destination: route));
+      }
       return;
     }
     setState(() => _route = route);
