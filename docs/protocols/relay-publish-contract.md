@@ -1,5 +1,7 @@
 # 中继发布契约
 
+> PK-23B：订阅配置与撤销以 [后端手机订阅合同](https://github.com/cicikat/PresenceKit/blob/main/docs/contracts/three-repo/mobile-relay-bootstrap.md) 为准。手机不持有发布密钥；下发失败只走原补偿收取，不要求用户手填。
+
 > **状态**：后端与 Android 已实现 signal-only 中继链路：“收到 signal 后回源
 > `/mobile/poll` 拉正文”。后端业务发布契约以 A1 唯一消息和 G2 单调 `seq` 为准；
 > 队列保留为正文来源与有界补偿存储。

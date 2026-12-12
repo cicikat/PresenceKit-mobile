@@ -1,5 +1,7 @@
 # Mobile Channel 协议现状
 
+> PK-23B：订阅配置与撤销以 [后端手机订阅合同](https://github.com/cicikat/PresenceKit/blob/main/docs/contracts/three-repo/mobile-relay-bootstrap.md) 为准。手机不持有发布密钥；下发失败只走原补偿收取，不要求用户手填。
+
 
 ## Brief 253.6：转写语调关联
 
