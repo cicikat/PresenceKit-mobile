@@ -8,6 +8,7 @@ import '../../models/app_models.dart';
 import '../../models/tool_activity.dart';
 import '../common_widgets.dart';
 import '../reference_typography.dart';
+import '../tool_activity_widgets.dart';
 
 /// Card surface for the Wujian chat flow: the prototype draws cards in
 /// #fffdfa on the paper background (dark theme: the deeper panel tone).
@@ -218,8 +219,7 @@ class _WujianActivityBarState extends State<WujianActivityBar> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Semantics(
-            label:
-                '$headline: ${wujianActivityStatusWord(l10n, groupStatus)}',
+            label: '$headline: ${wujianActivityStatusWord(l10n, groupStatus)}',
             child: InkWell(
               onTap: () => setState(() => expanded = !expanded),
               child: Padding(
@@ -253,24 +253,31 @@ class _WujianActivityBarState extends State<WujianActivityBar> {
             for (final activity in activities)
               Padding(
                 padding: const EdgeInsets.only(left: 23, top: 2, bottom: 2),
-                child: Row(
-                  children: [
-                    wujianActivityStatusIcon(c, activity.status, 12),
-                    const SizedBox(width: 6),
-                    Expanded(
-                      child: Text(
-                        activity.displayLabel,
-                        style: referenceUiText(c, 12, color: c.ink3),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
+                child: InkWell(
+                  onTap: () => showToolActivityDetails(
+                    context,
+                    c,
+                    activity,
+                    wujianActivityStatusWord(l10n, activity.status),
+                  ),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      wujianActivityStatusIcon(c, activity.status, 12),
+                      const SizedBox(width: 6),
+                      Expanded(
+                        child: Text(
+                          activity.displayLabel,
+                          style: referenceUiText(c, 12, color: c.ink3),
+                        ),
                       ),
-                    ),
-                    const SizedBox(width: 8),
-                    Text(
-                      wujianActivityStatusWord(l10n, activity.status),
-                      style: referenceUiText(c, 11, color: c.ink3),
-                    ),
-                  ],
+                      const SizedBox(width: 8),
+                      Text(
+                        wujianActivityStatusWord(l10n, activity.status),
+                        style: referenceUiText(c, 11, color: c.ink3),
+                      ),
+                    ],
+                  ),
                 ),
               ),
         ],

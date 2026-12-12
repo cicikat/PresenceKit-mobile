@@ -3513,6 +3513,21 @@ class AppLocalizationsZh extends AppLocalizations {
   String get lifeMemorySourceEpisodic => '长期记忆';
 
   @override
+  String get notificationBubbleTitle => '系统聊天气泡';
+
+  @override
+  String get notificationBubbleHint => '需先开启消息通知。气泡能否留在屏幕上由安卓决定；不显示气泡时仍使用普通通知。';
+
+  @override
+  String get notificationBubbleQuiet => '气泡更新不重复提示';
+
+  @override
+  String get notificationBubbleQuietHint => '气泡通知首次出现时才提示。动效遵循安卓设置。';
+
+  @override
+  String get notificationBubbleSystem => '安卓通知设置';
+
+  @override
   String get notificationSettingsTitle => '消息通知';
 
   @override

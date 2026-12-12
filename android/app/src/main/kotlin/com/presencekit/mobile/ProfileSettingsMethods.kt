@@ -85,6 +85,7 @@ internal fun NativeActivityRuntime.dispatchProfileSettingsMethods(call: MethodCa
                         }
                         if (value && FcmPush.enabled(prefs)) FcmPush.disconnect(this)
                         if (!value) {
+                            MessageBubble.dismiss(this)
                             stopService(Intent(this, MobileNotificationService::class.java))
                             MobileNotificationService.cancelScheduledFallback(this)
                             prefs.edit().putBoolean("backgroundNotificationServiceRunning", false).apply()
@@ -108,6 +109,17 @@ internal fun NativeActivityRuntime.dispatchProfileSettingsMethods(call: MethodCa
                     "stopBackgroundNotifications" -> {
                         stopService(Intent(this, MobileNotificationService::class.java))
                         MobileNotificationService.cancelScheduledFallback(this)
+                        result.success(null)
+                    }
+                    "getMessageBubbleStatus" -> result.success(MessageBubble.status(this))
+                    "setMessageBubble" -> {
+                        val enabled = call.argument<Boolean>("enabled") == true
+                        val quiet = call.argument<Boolean>("quiet") == true
+                        if (MessageBubble.configure(this, enabled, quiet)) result.success(null)
+                        else result.error("save_failed", "Bubble preference was not saved", null)
+                    }
+                    "openMessageBubbleSettings" -> {
+                        openNotificationSettings()
                         result.success(null)
                     }
                     "areNotificationsEnabled" -> {

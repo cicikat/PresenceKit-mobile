@@ -6631,6 +6631,36 @@ abstract class AppLocalizations {
   /// **'长期记忆'**
   String get lifeMemorySourceEpisodic;
 
+  /// No description provided for @notificationBubbleTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'系统聊天气泡'**
+  String get notificationBubbleTitle;
+
+  /// No description provided for @notificationBubbleHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'需先开启消息通知。气泡能否留在屏幕上由安卓决定；不显示气泡时仍使用普通通知。'**
+  String get notificationBubbleHint;
+
+  /// No description provided for @notificationBubbleQuiet.
+  ///
+  /// In zh, this message translates to:
+  /// **'气泡更新不重复提示'**
+  String get notificationBubbleQuiet;
+
+  /// No description provided for @notificationBubbleQuietHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'气泡通知首次出现时才提示。动效遵循安卓设置。'**
+  String get notificationBubbleQuietHint;
+
+  /// No description provided for @notificationBubbleSystem.
+  ///
+  /// In zh, this message translates to:
+  /// **'安卓通知设置'**
+  String get notificationBubbleSystem;
+
   /// No description provided for @notificationSettingsTitle.
   ///
   /// In zh, this message translates to:

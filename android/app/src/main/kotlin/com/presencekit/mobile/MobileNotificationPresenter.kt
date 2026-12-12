@@ -193,6 +193,7 @@ import java.util.concurrent.atomic.AtomicInteger
     }
 
     internal fun MobileNotificationService.showMessageNotification(content: String, charId: String?) {
+        if (MessageBubble.post(this, openAppIntent())) return
         val id = 20000 + (notificationIndex.getAndIncrement() % 1000)
         val preview = notificationPreviewText(content)
         val displayName = characterDisplayName(charId)

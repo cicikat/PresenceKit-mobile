@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:presencekit_mobile/controllers/chat_controller.dart';
 import 'package:presencekit_mobile/controllers/voice_input_controller.dart';
@@ -102,9 +103,7 @@ void main() {
       'status': 'success',
       ...extra,
     };
-    final withSummary = ToolActivity.tryParse(
-      json({'summary': '整理今晚的安排'}),
-    )!;
+    final withSummary = ToolActivity.tryParse(json({'summary': '整理今晚的安排'}))!;
     expect(withSummary.summary, '整理今晚的安排');
     expect(withSummary.displayLabel, '整理今晚的安排');
     // summary wins over purpose when both are present.
@@ -152,19 +151,11 @@ void main() {
     );
     // Without turns, the chain groups.
     final chained = activity(eventId: 'e4', chainId: 'c9');
-    expect(
-      chained.sameGroup(activity(eventId: 'e5', chainId: 'c9')),
-      isTrue,
-    );
-    expect(
-      chained.sameGroup(activity(eventId: 'e6', chainId: 'c8')),
-      isFalse,
-    );
+    expect(chained.sameGroup(activity(eventId: 'e5', chainId: 'c9')), isTrue);
+    expect(chained.sameGroup(activity(eventId: 'e6', chainId: 'c8')), isFalse);
     // A different character never groups.
     expect(
-      a.sameGroup(
-        activity(eventId: 'e7', turnId: 't1', characterId: 'other'),
-      ),
+      a.sameGroup(activity(eventId: 'e7', turnId: 't1', characterId: 'other')),
       isFalse,
     );
     // Standalone activities (no turn, no chain) never group.
@@ -199,10 +190,7 @@ void main() {
           localizationsDelegates: AppLocalizations.localizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
           home: Scaffold(
-            body: WujianActivityBar(
-              c: YxPalette.light,
-              activities: activities,
-            ),
+            body: WujianActivityBar(c: YxPalette.light, activities: activities),
           ),
         ),
       );
@@ -242,13 +230,13 @@ void main() {
         barActivity('e1', 'read_schedule', 'success'),
         barActivity('e2', 'build_checklist', 'error'),
       ]);
-      await tester.tap(find.text('2 tool calls'));
+      await tester.tap(find.byKey(const ValueKey('tool-group-e1')));
       await tester.pump();
       expect(find.text('read_schedule'), findsOneWidget);
       expect(find.text('build_checklist'), findsOneWidget);
       expect(find.text('Call succeeded'), findsOneWidget);
       expect(find.text('Call failed'), findsOneWidget);
-      await tester.tap(find.text('2 tool calls'));
+      await tester.tap(find.byKey(const ValueKey('tool-group-e1')));
       await tester.pump();
       expect(find.text('read_schedule'), findsNothing);
       expect(find.text('build_checklist'), findsNothing);
@@ -322,43 +310,50 @@ void main() {
         ChatMessage(role: 'him', text: '清单做好了。', time: '22:08'),
         tool('e3', '记下这笔账', 'running', 'turn-b'),
       ]);
-      final c = dailyLayoutPalette(DailyLayout.letter, YxPalette.light);
-      await tester.pumpWidget(
-        MaterialApp(
-          locale: const Locale('zh'),
-          localizationsDelegates: AppLocalizations.localizationsDelegates,
-          supportedLocales: AppLocalizations.supportedLocales,
-          home: Scaffold(
-            backgroundColor: c.surface,
-            body: ChatScene(
-              c: c,
-              layout: DailyLayout.letter,
-              dark: false,
-              prefs: const YxPrefs(),
-              profileDisplayName: '林屿',
-              profileAvatarBytes: null,
-              userName: '我',
-              controller: controller,
-              onOpenDrawer: () {},
-              onOpenSettings: () {},
-              onRoute: (_) {},
-              onOpenAttach: () {},
-              onToggleTheme: () {},
-              onLockNow: () {},
-              onOpenOrderAccessibility: () {},
-              onOpenMeituan: () {},
-              onOpenTaobao: () {},
-              onShowOrderBubble: () {},
-              onVoiceRecordStart: () async => null,
-              onVoiceRecordStop: () async => const VoiceInputResult(),
-              onVoiceRecordCancel: () {},
+      Future<void> openScene(
+        DailyLayout layout, {
+        bool showTools = true,
+      }) async {
+        final c = dailyLayoutPalette(layout, YxPalette.light);
+        await tester.pumpWidget(
+          MaterialApp(
+            locale: const Locale('zh'),
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            home: Scaffold(
+              backgroundColor: c.surface,
+              body: ChatScene(
+                c: c,
+                layout: layout,
+                dark: false,
+                prefs: YxPrefs(showToolActivity: showTools),
+                profileDisplayName: '林屿',
+                profileAvatarBytes: null,
+                userName: '我',
+                controller: controller,
+                onOpenDrawer: () {},
+                onOpenSettings: () {},
+                onRoute: (_) {},
+                onOpenAttach: () {},
+                onToggleTheme: () {},
+                onLockNow: () {},
+                onOpenOrderAccessibility: () {},
+                onOpenMeituan: () {},
+                onOpenTaobao: () {},
+                onShowOrderBubble: () {},
+                onVoiceRecordStart: () async => null,
+                onVoiceRecordStop: () async => const VoiceInputResult(),
+                onVoiceRecordCancel: () {},
+              ),
             ),
           ),
-        ),
-      );
-      await tester.pump(const Duration(milliseconds: 300));
-      await tester.pump();
-      expect(tester.takeException(), isNull);
+        );
+        await tester.pump(const Duration(milliseconds: 300));
+        await tester.pump();
+        expect(tester.takeException(), isNull);
+      }
+
+      await openScene(DailyLayout.letter);
       // Two turns of activity collapse into exactly two bars: the first
       // turn's pair shows the count summary, the live single speaks its
       // own name, and no per-activity card remains.
@@ -366,8 +361,127 @@ void main() {
       expect(find.text('2 项调用'), findsOneWidget);
       expect(find.text('记下这笔账'), findsOneWidget);
       expect(find.text('读取今日安排'), findsNothing);
+      await tester.tap(find.byKey(const ValueKey('tool-group-e1')));
+      await tester.pump(const Duration(milliseconds: 350));
+      await tester.tap(find.text('读取今日安排'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 350));
+      expect(
+        find.byKey(const ValueKey('tool-activity-detail-scroll')),
+        findsOneWidget,
+      );
+      await tester.pumpWidget(const SizedBox());
+      await openScene(DailyLayout.classic);
+      expect(find.byType(ToolActivityRow), findsNWidgets(3));
+      await tester.tap(find.byType(ToolActivityRow).first);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 350));
+      expect(
+        find.byKey(const ValueKey('tool-activity-detail-scroll')),
+        findsOneWidget,
+      );
+      await tester.pumpWidget(const SizedBox());
+      await openScene(DailyLayout.classic, showTools: false);
+      expect(find.byType(ToolActivityRow), findsNothing);
+      for (final layout in [
+        DailyLayout.messenger,
+        DailyLayout.reverie,
+        DailyLayout.noir,
+      ]) {
+        await openScene(layout);
+        expect(find.byType(ToolActivityRow), findsNothing);
+        expect(find.byType(WujianActivityBar), findsNothing);
+      }
       await tester.pumpWidget(const SizedBox());
       controller.dispose();
+    },
+  );
+
+  testWidgets(
+    'long safe activity can be read, scrolled and copied in both views',
+    (tester) async {
+      tester.view.physicalSize = const Size(320, 540);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      final summary = List.generate(
+        60,
+        (i) => 'A long record line ${i + 1}',
+      ).join('\n');
+      final activity = ToolActivity.tryParse({
+        'source': 'reality',
+        'event_id': 'event',
+        'char_id': 'character',
+        'tool_name': 'safe_tool',
+        'status': 'success',
+        'summary': summary,
+        'arguments': {'token': 'must-not-appear'},
+        'result': 'must-not-appear',
+        'logs': 'must-not-appear',
+      })!;
+      String? copied;
+      final messenger =
+          TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+      messenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {
+        if (call.method == 'Clipboard.setData') {
+          copied = (call.arguments as Map)['text'] as String;
+        }
+        return null;
+      });
+      addTearDown(
+        () => messenger.setMockMethodCallHandler(SystemChannels.platform, null),
+      );
+      for (final letter in [true, false]) {
+        await tester.pumpWidget(
+          MaterialApp(
+            key: ValueKey(letter),
+            locale: const Locale('en'),
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            home: Scaffold(
+              body: SingleChildScrollView(
+                child: letter
+                    ? WujianActivityBar(
+                        c: YxPalette.dark,
+                        activities: [activity],
+                      )
+                    : ToolActivityRow(c: YxPalette.light, activity: activity),
+              ),
+            ),
+          ),
+        );
+        if (letter) {
+          await tester.tap(find.byIcon(Icons.expand_more_rounded));
+          await tester.pumpAndSettle();
+          expect(
+            tester
+                .widgetList<Text>(find.text(summary))
+                .any((text) => text.maxLines == null),
+            isTrue,
+          );
+          await tester.tapAt(
+            tester.getTopLeft(find.text(summary).last) + const Offset(4, 6),
+          );
+        } else {
+          await tester.tap(find.byType(ToolActivityRow));
+        }
+        await tester.pumpAndSettle();
+        final list = find.byKey(const ValueKey('tool-activity-detail-scroll'));
+        expect(list, findsOneWidget);
+        final scroll = tester.state<ScrollableState>(
+          find.descendant(of: list, matching: find.byType(Scrollable)),
+        );
+        expect(scroll.position.maxScrollExtent, greaterThan(0));
+        await tester.drag(list, const Offset(0, -200));
+        await tester.pumpAndSettle();
+        expect(scroll.position.pixels, greaterThan(0));
+        expect(find.textContaining('must-not-appear'), findsNothing);
+        await tester.tap(find.byTooltip('Copy'));
+        await tester.pumpAndSettle();
+        expect(copied, contains('A long record line 60'));
+        expect(copied, isNot(contains('must-not-appear')));
+        expect(tester.takeException(), isNull);
+      }
     },
   );
 

@@ -51,3 +51,18 @@ FCM 注册/配置不足分别显示原因。保存失败会保留/回读已确�
 
 控件与 MethodChannel 回归可验证选择回读、权限拒绝、保存失败和接收方式切换；不能证明设备熄屏、
 OEM 省电、真实中继或 FCM 注册/到达。设备重启后的后台恢复仍是已知边界，见 `../known-issues.md`。
+
+### Android system chat bubble (Android 11+)
+
+Under message notifications, enable **System chat bubble**, then allow bubbles for
+PresenceKit in Android's notification settings or from the conversation
+notification. The existing push or compatibility receiver must already be on.
+Android and the launcher decide whether to show, keep or dismiss the bubble.
+The fallback is a regular notification if Android doesn't display bubbles; if
+Android blocks notifications entirely, neither form can appear.
+
+The bubble only carries a generic new-message alert and one **Open chat** action.
+It does not put role names, message text, parameters or tool output into the
+shortcut. It never opens itself. **Quiet bubble updates** lets an existing bubble
+notification update without repeating its alert. Visible animations are
+controlled by Android. No overlay permission is needed for this feature.

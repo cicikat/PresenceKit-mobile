@@ -10,6 +10,9 @@ import 'package:presencekit_mobile/widgets/notification_settings.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
+  var supportedBubble = false;
+  var bubble = false;
+  var quiet = false;
   var compatibility = false;
   var fcm = false;
   var permission = false;
@@ -18,6 +21,9 @@ void main() {
   final calls = <String>[];
 
   setUp(() {
+    supportedBubble = false;
+    bubble = false;
+    quiet = false;
     compatibility = false;
     fcm = false;
     permission = false;
@@ -34,6 +40,18 @@ void main() {
             case 'getBackgroundNotificationsEnabled':
               if (failRead) throw PlatformException(code: 'read_failed');
               return compatibility;
+            case 'getMessageBubbleStatus':
+              return {
+                'supported': supportedBubble,
+                'enabled': bubble,
+                'quiet': quiet,
+              };
+            case 'setMessageBubble':
+              bubble = (call.arguments as Map)['enabled'] == true;
+              quiet = (call.arguments as Map)['quiet'] == true;
+              return null;
+            case 'openMessageBubbleSettings':
+              return null;
             case 'areNotificationsEnabled':
               return permission;
             case 'getFcmPushStatus':
@@ -99,6 +117,37 @@ void main() {
       const AppSettingsStore().saveBackgroundNotificationsEnabled(true),
       throwsA(isA<PlatformException>()),
     );
+  });
+
+  testWidgets('bubble opt-in and quiet setting use notification channel only', (
+    tester,
+  ) async {
+    supportedBubble = true;
+    await open(tester);
+    final bubbleKey = find.byKey(const ValueKey('message-bubble'));
+    final quietKey = find.byKey(const ValueKey('message-bubble-quiet'));
+    expect(tester.widget<Switch>(bubbleKey).value, isFalse);
+    expect(quietKey, findsNothing);
+    await tester.ensureVisible(bubbleKey);
+    await tester.tap(bubbleKey);
+    await tester.pumpAndSettle();
+    expect(bubble, isTrue);
+    expect(permission, isFalse);
+    expect(compatibility, isFalse);
+    await tester.ensureVisible(quietKey);
+    await tester.tap(quietKey);
+    await tester.pumpAndSettle();
+    expect(quiet, isTrue);
+    final settings = find.widgetWithText(TextButton, '安卓通知设置');
+    await tester.ensureVisible(settings);
+    await tester.tap(settings);
+    expect(calls, contains('openMessageBubbleSettings'));
+    expect(calls.any((method) => method.contains('Overlay')), isFalse);
+    await tester.ensureVisible(bubbleKey);
+    await tester.tap(bubbleKey);
+    await tester.pumpAndSettle();
+    expect(bubble, isFalse);
+    expect(quietKey, findsNothing);
   });
 
   testWidgets(

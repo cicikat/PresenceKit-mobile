@@ -1,3 +1,4 @@
 <resources>
     <string name="fcm_new_message">你有一条新消息</string>
+    <string name="bubble_open_chat">打开会话</string>
 </resources>

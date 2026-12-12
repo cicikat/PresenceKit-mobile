@@ -3689,6 +3689,23 @@ class AppLocalizationsEn extends AppLocalizations {
   String get lifeMemorySourceEpisodic => 'Long-term';
 
   @override
+  String get notificationBubbleTitle => 'System chat bubble';
+
+  @override
+  String get notificationBubbleHint =>
+      'Requires message notifications. Android decides whether the bubble stays visible; otherwise, messages still use notifications.';
+
+  @override
+  String get notificationBubbleQuiet => 'Quiet bubble updates';
+
+  @override
+  String get notificationBubbleQuietHint =>
+      'Only alert when the bubble notification first appears. Animations follow Android settings.';
+
+  @override
+  String get notificationBubbleSystem => 'Android notification settings';
+
+  @override
   String get notificationSettingsTitle => 'Message notifications';
 
   @override

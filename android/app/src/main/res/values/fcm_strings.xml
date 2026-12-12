@@ -1,3 +1,4 @@
 <resources>
     <string name="fcm_new_message">You have a new message</string>
+    <string name="bubble_open_chat">Open chat</string>
 </resources>

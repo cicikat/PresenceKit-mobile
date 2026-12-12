@@ -118,6 +118,7 @@ internal object FcmPush {
             prefs.edit().remove(INSTALLATION).remove(GENERATION).remove(SEEN)
                 .remove("fcmLastDelayMs").putBoolean(ENABLED, false).commit()
         }
+        MessageBubble.dismiss(app)
         val manager = app.getSystemService(NotificationManager::class.java)
         if (Build.VERSION.SDK_INT >= 23) {
             for (entry in manager.activeNotifications) {
@@ -311,6 +312,7 @@ internal object FcmPush {
             action = MobileNotificationService.openLatestMessageAction
         }
         val pending = PendingIntent.getActivity(context, 0, intent, PendingIntent.FLAG_IMMUTABLE)
+        if (preview == null && MessageBubble.post(context, pending)) return
         val builder = if (Build.VERSION.SDK_INT >= 26) {
             Notification.Builder(context, NotificationChannels.MESSAGE_ID)
         } else {

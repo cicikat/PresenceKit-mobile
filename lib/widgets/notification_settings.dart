@@ -123,6 +123,40 @@ class _NotificationSettingsState extends State<NotificationSettings>
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
             child: Text(l.notificationSettingsHint),
           ),
+          if (_controller.bubbleSupported) ...[
+            SettingsRow(
+              c: widget.c,
+              title: l.notificationBubbleTitle,
+              subtitle: l.notificationBubbleHint,
+              child: Switch(
+                key: const ValueKey('message-bubble'),
+                value: _controller.bubbleEnabled,
+                onChanged: _controller.bubbleBusy
+                    ? null
+                    : (value) =>
+                          _controller.setBubble(value, _controller.bubbleQuiet),
+              ),
+            ),
+            if (_controller.bubbleEnabled) ...[
+              SettingsRow(
+                c: widget.c,
+                title: l.notificationBubbleQuiet,
+                subtitle: l.notificationBubbleQuietHint,
+                child: Switch(
+                  key: const ValueKey('message-bubble-quiet'),
+                  value: _controller.bubbleQuiet,
+                  onChanged: _controller.bubbleBusy
+                      ? null
+                      : (value) => _controller.setBubble(true, value),
+                ),
+              ),
+              TextButton(
+                onPressed: _controller.openBubbleSettings,
+                child: Text(l.notificationBubbleSystem),
+              ),
+            ],
+            if (_controller.bubbleFailed) Text(l.notificationSettingsFailed),
+          ],
           ExpansionTile(
             title: Text(l.notificationSettingsAdvanced),
             children: [
