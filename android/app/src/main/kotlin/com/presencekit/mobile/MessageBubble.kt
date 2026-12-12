@@ -54,7 +54,7 @@ internal object MessageBubble {
     @Synchronized
     fun post(context: Context, openMain: PendingIntent): Boolean {
         val prefs = prefs(context)
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R ||
+        if (MessageEdgeService.isSelected(context) || Build.VERSION.SDK_INT < Build.VERSION_CODES.R ||
             !prefs.getBoolean(ENABLED, false) || !NotificationChannels.canShowMessages(context) ||
             (!FcmPush.enabled(prefs) && !prefs.getBoolean("backgroundNotificationsEnabled", false))
         ) return false

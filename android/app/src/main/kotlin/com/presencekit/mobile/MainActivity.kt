@@ -47,6 +47,7 @@ class MainActivity : FlutterActivity() {
     override fun onResume() {
         super.onResume()
         FcmPush.foreground = true
+        MessageEdgeService.onVisible(this)
         FcmPush.refresh(this)
         runtime.ambientSensors.refresh(true)
         phoneUsage?.foreground(true)

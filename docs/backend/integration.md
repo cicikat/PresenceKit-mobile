@@ -121,3 +121,7 @@ Token 明文只在创建/轮换时返回一次；吊销、轮换均走后端 `/a
 - 生活记录归属（原工单 288）：生活记录能力、上传、分页、识别重试请求携带 char_id；控制器随当前角色切换；原生离线队列以服务地址、owner、角色三项区分，任务保存创建时角色，后台同步继续使用该角色；旧无角色归属队列保留并停止自动上传，不能在切角色后认领给新角色。
 - 聊天背景与外观偏好属于本机设置，不进入后端接口：经 `presence_mobile/settings` 的 `pickChatBackgroundImage`、`getChatAppearance`、`saveChatAppearance`、`deleteChatAppearance` 与 `getAppearancePrefs` / `setAppearancePrefs` 管理，Android 保存在应用私有目录。`nightSilent` 仅为兼容字段，不再抑制通知；`proactiveRate` 未暴露（后端无对应调度消费者）。
 - 后端核心在 `PresenceKit` 仓库（通常与本仓库同级）。手机端只通过 HTTP 接口交互，不直接读写后端数据文件。
+
+## PK-22 本地消息提醒
+
+手机端消息悬浮球只消费现有投递：FCM 首报或原生后台已接收的普通消息。无新增后端/管理面板开关、网络请求、桌面联动或服务端存储。屏幕文字上传仍需独立授权并走原有 /sensor/realtime 链路。

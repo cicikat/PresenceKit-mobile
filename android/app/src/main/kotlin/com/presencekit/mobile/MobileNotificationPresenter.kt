@@ -117,15 +117,18 @@ import java.util.concurrent.atomic.AtomicInteger
             Log.d(tag, "overlay skipped: missing permission route=${request.route}")
             return false
         }
-        startService(
-            Intent(this, FloatingBubbleService::class.java).apply {
-                putExtra("mode", request.mode)
-                putExtra("message", content)
-                putExtra("target", "meituan")
-                request.taskId?.let { putExtra("task_id", it) }
-                request.task?.let { putExtra("task", it) }
-            },
-        )
+        val started = runCatching {
+            startService(
+                Intent(this, FloatingBubbleService::class.java).apply {
+                    putExtra("mode", request.mode)
+                    putExtra("message", content)
+                    putExtra("target", "meituan")
+                    request.taskId?.let { putExtra("task_id", it) }
+                    request.task?.let { putExtra("task", it) }
+                },
+            )
+        }.getOrNull()
+        if (started == null) return false
         val label = if (request.route == "action") {
             "\u5df2\u5f39\u51fa\u4e00\u4e2a\u786e\u8ba4\u8bf7\u6c42"
         } else {
@@ -193,6 +196,7 @@ import java.util.concurrent.atomic.AtomicInteger
     }
 
     internal fun MobileNotificationService.showMessageNotification(content: String, charId: String?) {
+        MessageEdgeService.alert()
         if (MessageBubble.post(this, openAppIntent())) return
         val id = 20000 + (notificationIndex.getAndIncrement() % 1000)
         val preview = notificationPreviewText(content)

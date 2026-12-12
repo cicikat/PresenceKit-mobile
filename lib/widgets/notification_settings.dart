@@ -119,11 +119,56 @@ class _NotificationSettingsState extends State<NotificationSettings>
                   : _controller.requestPermission,
               child: Text(l.authorizeAction),
             ),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-            child: Text(l.notificationSettingsHint),
-          ),
-          if (_controller.bubbleSupported) ...[
+          if (_controller.edgeSupported &&
+              (selected == true || _controller.edgeEnabled)) ...[
+            SettingsRow(
+              c: widget.c,
+              title: l.notificationEdgeTitle,
+              subtitle: _controller.edgeFailed
+                  ? l.notificationSettingsFailed
+                  : _controller.edgeNeedsPermission ||
+                        (_controller.edgeEnabled && !_controller.edgePermission)
+                  ? l.notificationEdgePermission
+                  : _controller.edgeEnabled
+                  ? _controller.edgeRunning
+                        ? l.notificationEdgeRunning
+                        : l.notificationEdgeStopped
+                  : l.notificationEdgeOff,
+              child: Switch(
+                key: const ValueKey('message-edge'),
+                value: _controller.edgeEnabled,
+                onChanged:
+                    _controller.edgeBusy ||
+                        _controller.busy ||
+                        (!_controller.edgeEnabled &&
+                            (!widget.hasCredential || !_controller.permission))
+                    ? null
+                    : _controller.setEdge,
+              ),
+            ),
+            if (_controller.edgeEnabled &&
+                !_controller.edgeRunning &&
+                !_controller.edgeBusy)
+              Align(
+                alignment: AlignmentDirectional.centerEnd,
+                child: TextButton(
+                  key: const ValueKey('message-edge-restart'),
+                  onPressed: () => _controller.setEdge(true),
+                  child: Text(
+                    _controller.edgePermission
+                        ? l.retryAction
+                        : l.authorizeAction,
+                  ),
+                ),
+              ),
+            if (_controller.edgeHuawei && _controller.edgeEnabled)
+              ExpansionTile(
+                title: Text(l.notificationEdgeHuaweiTitle),
+                childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+                children: [Text(l.notificationEdgeHuaweiSteps)],
+              ),
+          ],
+          if (_controller.bubbleSupported && !_controller.edgeEnabled) ...[
             SettingsRow(
               c: widget.c,
               title: l.notificationBubbleTitle,
@@ -141,7 +186,7 @@ class _NotificationSettingsState extends State<NotificationSettings>
               SettingsRow(
                 c: widget.c,
                 title: l.notificationBubbleQuiet,
-                subtitle: l.notificationBubbleQuietHint,
+                subtitle: '',
                 child: Switch(
                   key: const ValueKey('message-bubble-quiet'),
                   value: _controller.bubbleQuiet,

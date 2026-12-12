@@ -2174,18 +2174,6 @@ abstract class AppLocalizations {
   /// **'开启后会显示一条常驻通知'**
   String get settingsBackgroundNotificationsSubtitle;
 
-  /// No description provided for @settingsNotificationTestTitle.
-  ///
-  /// In zh, this message translates to:
-  /// **'通知闸门测试模式（仅调试）'**
-  String get settingsNotificationTestTitle;
-
-  /// No description provided for @settingsNotificationTestSubtitle.
-  ///
-  /// In zh, this message translates to:
-  /// **'临时跳过 30 分钟提醒冷却'**
-  String get settingsNotificationTestSubtitle;
-
   /// No description provided for @settingsAppearanceSection.
   ///
   /// In zh, this message translates to:
@@ -4129,36 +4117,6 @@ abstract class AppLocalizations {
   /// **'请先允许“显示在其他应用上层”，回来后再点一次'**
   String get overlayPermissionRequired;
 
-  /// No description provided for @screenPushFailed.
-  ///
-  /// In zh, this message translates to:
-  /// **'屏幕上下文推送失败：{error}'**
-  String screenPushFailed(String error);
-
-  /// No description provided for @accessibilityRequiredForScreen.
-  ///
-  /// In zh, this message translates to:
-  /// **'请先开启无障碍服务，才能读取屏幕上下文'**
-  String get accessibilityRequiredForScreen;
-
-  /// No description provided for @screenContextEmpty.
-  ///
-  /// In zh, this message translates to:
-  /// **'暂时没有可读的屏幕上下文'**
-  String get screenContextEmpty;
-
-  /// No description provided for @behaviorTestQueued.
-  ///
-  /// In zh, this message translates to:
-  /// **'已写入主动行为测试：{label}'**
-  String behaviorTestQueued(String label);
-
-  /// No description provided for @behaviorTestFailed.
-  ///
-  /// In zh, this message translates to:
-  /// **'主动行为测试失败：{error}'**
-  String behaviorTestFailed(String error);
-
   /// No description provided for @profileNameHint.
   ///
   /// In zh, this message translates to:
@@ -4182,12 +4140,6 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'后端节点'**
   String get backendNodeTitle;
-
-  /// No description provided for @backendNodeHelp.
-  ///
-  /// In zh, this message translates to:
-  /// **'插线调试用 127.0.0.1；脱线使用电脑局域网 IP。'**
-  String get backendNodeHelp;
 
   /// No description provided for @userIdLabel.
   ///
@@ -4444,7 +4396,7 @@ abstract class AppLocalizations {
   /// No description provided for @capabilityOverlaySubtitle.
   ///
   /// In zh, this message translates to:
-  /// **'显示在桌面和其他 App 上层，用于短句提醒和确认。'**
+  /// **'允许在其他应用上方显示悬浮球和提醒。'**
   String get capabilityOverlaySubtitle;
 
   /// No description provided for @capabilityAccessibilityTitle.
@@ -4480,19 +4432,19 @@ abstract class AppLocalizations {
   /// No description provided for @capabilityScreenContextTitle.
   ///
   /// In zh, this message translates to:
-  /// **'屏幕上下文'**
+  /// **'上传屏幕文字'**
   String get capabilityScreenContextTitle;
 
   /// No description provided for @capabilityScreenContextEnabled.
   ///
   /// In zh, this message translates to:
-  /// **'已开启：仅上传经过本机过滤的非敏感文本摘要。'**
+  /// **'将过滤后的可见文字发送至后端。'**
   String get capabilityScreenContextEnabled;
 
   /// No description provided for @capabilityScreenContextDisabled.
   ///
   /// In zh, this message translates to:
-  /// **'默认关闭；能力页仍可读取经过本机过滤的快照。'**
+  /// **'仅开启后，才会向后端发送过滤后的可见文字。'**
   String get capabilityScreenContextDisabled;
 
   /// No description provided for @capabilityDeviceAdminTitle.
@@ -4537,12 +4489,6 @@ abstract class AppLocalizations {
   /// **'每条新消息正常提醒，不设固定冷却'**
   String get capabilityNotificationDeliveryPolicy;
 
-  /// No description provided for @capabilityGateTitle.
-  ///
-  /// In zh, this message translates to:
-  /// **'通知投递状态'**
-  String get capabilityGateTitle;
-
   /// No description provided for @testingStatus.
   ///
   /// In zh, this message translates to:
@@ -4585,12 +4531,6 @@ abstract class AppLocalizations {
   /// **'未接通'**
   String get notConnectedStatus;
 
-  /// No description provided for @capabilityEditBackendTooltip.
-  ///
-  /// In zh, this message translates to:
-  /// **'修改后端节点'**
-  String get capabilityEditBackendTooltip;
-
   /// No description provided for @capabilityDetectBackendTooltip.
   ///
   /// In zh, this message translates to:
@@ -4602,12 +4542,6 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'最近连接错误：{error}'**
   String capabilityBackendLastError(String error);
-
-  /// No description provided for @capabilityBackendNotice.
-  ///
-  /// In zh, this message translates to:
-  /// **'能力页只显示手机端可验证的状态；adb reverse 本身在电脑侧执行，手机端通过 127.0.0.1 后端是否可达来判断。'**
-  String get capabilityBackendNotice;
 
   /// No description provided for @relayConnected.
   ///
@@ -4711,18 +4645,6 @@ abstract class AppLocalizations {
   /// **'最近一条：{content}'**
   String syncLatestMessage(String content);
 
-  /// No description provided for @screenSnapshotEmpty.
-  ///
-  /// In zh, this message translates to:
-  /// **'暂无屏幕快照'**
-  String get screenSnapshotEmpty;
-
-  /// No description provided for @screenDebugTitle.
-  ///
-  /// In zh, this message translates to:
-  /// **'屏幕上下文调试'**
-  String get screenDebugTitle;
-
   /// No description provided for @readAction.
   ///
   /// In zh, this message translates to:
@@ -4734,36 +4656,6 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'推送'**
   String get pushAction;
-
-  /// No description provided for @screenWindow.
-  ///
-  /// In zh, this message translates to:
-  /// **'窗口：{value}'**
-  String screenWindow(String value);
-
-  /// No description provided for @screenVisible.
-  ///
-  /// In zh, this message translates to:
-  /// **'可见：{value}'**
-  String screenVisible(String value);
-
-  /// No description provided for @screenClickable.
-  ///
-  /// In zh, this message translates to:
-  /// **'可点：{value}'**
-  String screenClickable(String value);
-
-  /// No description provided for @behaviorTestTitle.
-  ///
-  /// In zh, this message translates to:
-  /// **'主动行为测试'**
-  String get behaviorTestTitle;
-
-  /// No description provided for @behaviorTestDescription.
-  ///
-  /// In zh, this message translates to:
-  /// **'写入后端 mobile queue，并立刻轮询一次；悬浮/确认类会在前台直接弹。'**
-  String get behaviorTestDescription;
 
   /// No description provided for @behaviorOverlayTestMessage.
   ///
@@ -4813,53 +4705,11 @@ abstract class AppLocalizations {
   /// **'外卖确认'**
   String get takeoutConfirmLabel;
 
-  /// No description provided for @backgroundDeliveryTitle.
-  ///
-  /// In zh, this message translates to:
-  /// **'后台交付测试'**
-  String get backgroundDeliveryTitle;
-
-  /// No description provided for @backgroundDeliveryDescription.
-  ///
-  /// In zh, this message translates to:
-  /// **'不经过后端，直接测试手机端后台通知 / 存在感悬浮 / 工具确认分流。'**
-  String get backgroundDeliveryDescription;
-
   /// No description provided for @normalNotificationLabel.
   ///
   /// In zh, this message translates to:
   /// **'普通通知'**
   String get normalNotificationLabel;
-
-  /// No description provided for @presenceOverlayLabel.
-  ///
-  /// In zh, this message translates to:
-  /// **'存在感悬浮'**
-  String get presenceOverlayLabel;
-
-  /// No description provided for @lockRequestLabel.
-  ///
-  /// In zh, this message translates to:
-  /// **'锁屏请求'**
-  String get lockRequestLabel;
-
-  /// No description provided for @takeoutRequestLabel.
-  ///
-  /// In zh, this message translates to:
-  /// **'外卖请求'**
-  String get takeoutRequestLabel;
-
-  /// No description provided for @behaviorDecisionTitle.
-  ///
-  /// In zh, this message translates to:
-  /// **'行为裁决状态'**
-  String get behaviorDecisionTitle;
-
-  /// No description provided for @behaviorDecisionEmpty.
-  ///
-  /// In zh, this message translates to:
-  /// **'还没读取。刷新后会显示后端最近一次行为裁决为什么弹或为什么没弹。'**
-  String get behaviorDecisionEmpty;
 
   /// No description provided for @readFailedMessage.
   ///
@@ -5029,48 +4879,6 @@ abstract class AppLocalizations {
   /// **'手机自动化 · 视觉模型'**
   String get diagnosticPhoneControlVision;
 
-  /// No description provided for @capabilityDeveloperDiagnosticsTitle.
-  ///
-  /// In zh, this message translates to:
-  /// **'开发者诊断'**
-  String get capabilityDeveloperDiagnosticsTitle;
-
-  /// No description provided for @capabilityDeveloperDiagnosticsSubtitle.
-  ///
-  /// In zh, this message translates to:
-  /// **'默认关闭；开启后才显示会发起测试行为的调试工具。'**
-  String get capabilityDeveloperDiagnosticsSubtitle;
-
-  /// No description provided for @phoneControlTestTitle.
-  ///
-  /// In zh, this message translates to:
-  /// **'手机自动化测试'**
-  String get phoneControlTestTitle;
-
-  /// No description provided for @phoneControlTestDescription.
-  ///
-  /// In zh, this message translates to:
-  /// **'直接发起一次手机自动化任务，使用当前角色工具权限；可在后端权限设置中手动关闭。'**
-  String get phoneControlTestDescription;
-
-  /// No description provided for @phoneControlTestHint.
-  ///
-  /// In zh, this message translates to:
-  /// **'任务描述，例如：帮我点杯奶茶'**
-  String get phoneControlTestHint;
-
-  /// No description provided for @phoneControlTestButton.
-  ///
-  /// In zh, this message translates to:
-  /// **'发起测试任务'**
-  String get phoneControlTestButton;
-
-  /// No description provided for @phoneControlTestEmptyTask.
-  ///
-  /// In zh, this message translates to:
-  /// **'先写清楚要测试的任务'**
-  String get phoneControlTestEmptyTask;
-
   /// No description provided for @capabilityLastPollNone.
   ///
   /// In zh, this message translates to:
@@ -5107,29 +4915,11 @@ abstract class AppLocalizations {
   /// **'原生中继服务未运行；前台由 Flutter 每 5 秒读取主动消息'**
   String get capabilityNativeRelayStopped;
 
-  /// No description provided for @capabilityGateTestOn.
-  ///
-  /// In zh, this message translates to:
-  /// **'测试模式已开启：跳过 30 分钟冷却'**
-  String get capabilityGateTestOn;
-
-  /// No description provided for @capabilityGateTestOff.
-  ///
-  /// In zh, this message translates to:
-  /// **'普通提醒间隔 30 分钟，消息仍会正常接收'**
-  String get capabilityGateTestOff;
-
   /// No description provided for @noneStatus.
   ///
   /// In zh, this message translates to:
   /// **'无'**
   String get noneStatus;
-
-  /// No description provided for @capabilityGateSummary.
-  ///
-  /// In zh, this message translates to:
-  /// **'{mode}。\n被吞计数：{count} / 最近原因：{reason}'**
-  String capabilityGateSummary(String mode, int count, String reason);
 
   /// No description provided for @capabilityOverlayLastError.
   ///
@@ -5173,18 +4963,6 @@ abstract class AppLocalizations {
   /// **'\n已连接不等于后端已配置；请检查后端 relay_base_url / relay_topic 与此处完全一致。'**
   String get capabilityRelayConfigWarning;
 
-  /// No description provided for @capabilityLoopbackHint.
-  ///
-  /// In zh, this message translates to:
-  /// **'{url} · 真机调试依赖 adb reverse tcp:8080 tcp:8080'**
-  String capabilityLoopbackHint(String url);
-
-  /// No description provided for @capabilityRemoteHint.
-  ///
-  /// In zh, this message translates to:
-  /// **'{url} · 局域网/VPN/内网穿透需可达'**
-  String capabilityRemoteHint(String url);
-
   /// No description provided for @notEnabledStatus.
   ///
   /// In zh, this message translates to:
@@ -5202,30 +4980,6 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'{label}：读取失败 — {message}'**
   String diagnosticReadError(String label, String message);
-
-  /// No description provided for @backgroundTestPresenceMessage.
-  ///
-  /// In zh, this message translates to:
-  /// **'我在这里。你不想说话也没关系。'**
-  String get backgroundTestPresenceMessage;
-
-  /// No description provided for @backgroundTestLockMessage.
-  ///
-  /// In zh, this message translates to:
-  /// **'已经很晚了。要我替你锁一下屏吗？'**
-  String get backgroundTestLockMessage;
-
-  /// No description provided for @backgroundTestTakeoutMessage.
-  ///
-  /// In zh, this message translates to:
-  /// **'你还没吃东西。要不要我帮你打开外卖页看一眼？'**
-  String get backgroundTestTakeoutMessage;
-
-  /// No description provided for @backgroundTestDefaultMessage.
-  ///
-  /// In zh, this message translates to:
-  /// **'我刚才给你发了一句话，回来再看也可以。'**
-  String get backgroundTestDefaultMessage;
 
   /// No description provided for @checkingStatus.
   ///
@@ -6787,6 +6541,54 @@ abstract class AppLocalizations {
   /// **'长期记忆'**
   String get lifeMemorySourceEpisodic;
 
+  /// No description provided for @notificationBackgroundHelp.
+  ///
+  /// In zh, this message translates to:
+  /// **'后台收不到消息？'**
+  String get notificationBackgroundHelp;
+
+  /// No description provided for @notificationEdgeTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'消息悬浮球'**
+  String get notificationEdgeTitle;
+
+  /// No description provided for @notificationEdgeOff.
+  ///
+  /// In zh, this message translates to:
+  /// **'在屏幕边缘提醒新消息，点按打开聊天。'**
+  String get notificationEdgeOff;
+
+  /// No description provided for @notificationEdgePermission.
+  ///
+  /// In zh, this message translates to:
+  /// **'允许显示悬浮窗后，回来开启。'**
+  String get notificationEdgePermission;
+
+  /// No description provided for @notificationEdgeRunning.
+  ///
+  /// In zh, this message translates to:
+  /// **'已显示，可拖到屏幕另一侧。'**
+  String get notificationEdgeRunning;
+
+  /// No description provided for @notificationEdgeStopped.
+  ///
+  /// In zh, this message translates to:
+  /// **'未运行，请检查通知权限后重试。'**
+  String get notificationEdgeStopped;
+
+  /// No description provided for @notificationEdgeHuaweiTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'华为手机收不到提醒？'**
+  String get notificationEdgeHuaweiTitle;
+
+  /// No description provided for @notificationEdgeHuaweiSteps.
+  ///
+  /// In zh, this message translates to:
+  /// **'在系统设置中搜索「应用启动管理」，找到 PresenceKit，选择手动管理，允许后台活动。然后回到这里检查悬浮球。'**
+  String get notificationEdgeHuaweiSteps;
+
   /// No description provided for @notificationBubbleTitle.
   ///
   /// In zh, this message translates to:
@@ -6796,7 +6598,7 @@ abstract class AppLocalizations {
   /// No description provided for @notificationBubbleHint.
   ///
   /// In zh, this message translates to:
-  /// **'需先开启消息通知。气泡能否留在屏幕上由安卓决定；不显示气泡时仍使用普通通知。'**
+  /// **'由 Android 显示为会话气泡。'**
   String get notificationBubbleHint;
 
   /// No description provided for @notificationBubbleQuiet.
@@ -6804,12 +6606,6 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'气泡更新不重复提示'**
   String get notificationBubbleQuiet;
-
-  /// No description provided for @notificationBubbleQuietHint.
-  ///
-  /// In zh, this message translates to:
-  /// **'气泡通知首次出现时才提示。动效遵循安卓设置。'**
-  String get notificationBubbleQuietHint;
 
   /// No description provided for @notificationBubbleSystem.
   ///
@@ -6832,31 +6628,31 @@ abstract class AppLocalizations {
   /// No description provided for @notificationSettingsOff.
   ///
   /// In zh, this message translates to:
-  /// **'已关闭后台提醒，打开应用仍可收取消息。'**
+  /// **'已关闭'**
   String get notificationSettingsOff;
 
   /// No description provided for @notificationSettingsCredential.
   ///
   /// In zh, this message translates to:
-  /// **'已开启提醒；请先设置后端地址和访问凭据。'**
+  /// **'请先设置后端地址和访问凭据。'**
   String get notificationSettingsCredential;
 
   /// No description provided for @notificationSettingsPermission.
   ///
   /// In zh, this message translates to:
-  /// **'已开启提醒；还需要在系统设置中允许消息通知。'**
+  /// **'还需要在系统设置中允许消息通知。'**
   String get notificationSettingsPermission;
 
   /// No description provided for @notificationSettingsSystem.
   ///
   /// In zh, this message translates to:
-  /// **'已选择系统推送；连接状态可在下方高级设置查看。'**
+  /// **'系统推送'**
   String get notificationSettingsSystem;
 
   /// No description provided for @notificationSettingsCompatibility.
   ///
   /// In zh, this message translates to:
-  /// **'已开启；离开应用后在后台收取消息，无需悬浮窗。'**
+  /// **'后台接收'**
   String get notificationSettingsCompatibility;
 
   /// No description provided for @notificationSettingsFailed.
@@ -6864,12 +6660,6 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'未能读取或保存通知设置，请重试。'**
   String get notificationSettingsFailed;
-
-  /// No description provided for @notificationSettingsHint.
-  ///
-  /// In zh, this message translates to:
-  /// **'先开启消息通知并允许系统通知即可。无需配置中继，也无需打开悬浮窗；不使用系统推送时，后台会显示常驻通知，并定期收取消息，可能稍有延迟。'**
-  String get notificationSettingsHint;
 
   /// No description provided for @notificationSettingsAdvanced.
   ///
@@ -6880,14 +6670,8 @@ abstract class AppLocalizations {
   /// No description provided for @notificationSettingsRelay.
   ///
   /// In zh, this message translates to:
-  /// **'可选。配置后可加快兼容接收；不配置仍会定期检查消息。'**
+  /// **'未配置时定期收取消息。'**
   String get notificationSettingsRelay;
-
-  /// No description provided for @notificationSettingsLocation.
-  ///
-  /// In zh, this message translates to:
-  /// **'消息通知统一在「设置 → 消息通知」调整。这里显示系统权限和运行状态。'**
-  String get notificationSettingsLocation;
 }
 
 class _AppLocalizationsDelegate

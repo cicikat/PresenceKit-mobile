@@ -260,3 +260,9 @@ Flutter 不在页面中直接调用平台通道：`SettingsStore`、`VoiceServic
 独立 `finance.PaymentNotificationListenerService`，不复用主动通知/无障碍服务。通知读取需要系统专用授权；默认关闭，本地开关按可信后端 origin + owner 隔离。精确包名范围：微信、支付宝、工商银行、建设银行、招商银行；不扫描应用列表，不读取短信。只处理开启后的新通知；汇总通知跳过，不在重连枚举旧通知。
 
 `presence_mobile/finance` 只承载状态、结构化候选、用户修改和同步，不承载 token 或通知全文。原文不落盘，App 私有 `finance_v1.db` 保存整数分、指纹、候选及稳定操作快照；不是额外整库加密。FinanceJobService/JobScheduler 持久任务负责有界重试，受 ROM/强停限制。关收集或撤通知权限后停止自动候选上传；手动条目可独立同步。未知/冲突保留队列，409 需选择服务端版本再编辑。卸载会清除未同步条目，换机先同步；不承诺实时或通知完整性。真机 Android14 权限、通知、后台/重启 NOT RUN。
+
+## PK-22 消息悬浮球
+
+API 26+ 的 MessageEdgeService 为独立、不导出的 specialUse 前台服务，使用已有 SYSTEM_ALERT_WINDOW 与通知权限，不依赖无障碍或使用记录。仅在界面可见且本机已选择后启动；系统可恢复已授权的服务。收信回调只通知已有的窗口，不从后台另启服务。常驻通知「停止」清除选择。恢复应用重新核验权限，Android 不保证服务永不终止。
+
+presence_mobile/settings 的 getMessageEdgeStatus 返回 supported、enabled、permission、running、huawei；running 表示实际挂载和授权状态。setMessageEdge({enabled: bool}) 返回请求是否受理，缺权限时仅打开系统授权页。messageEdgeEnabled 默认 false，messageEdgeRight 与 messageEdgeY 在本机保存吸附位置。与 FCM/兼容收信订阅分离；不变更 screenContextUploadEnabled。

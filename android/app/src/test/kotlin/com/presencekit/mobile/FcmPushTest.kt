@@ -4,6 +4,7 @@ import android.app.NotificationManager
 import android.content.Context
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNotSame
 import org.junit.Assert.assertNull
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -39,6 +40,11 @@ class FcmPushTest {
             val shown = notifications.activeNotifications.single()
             assertEquals("test-message", shown.tag)
             assertNotNull(shown.notification.contentIntent)
+            val redacted = shown.notification.publicVersion
+            assertNotNull(redacted)
+            assertNotSame(shown.notification, redacted)
+            assertNull(redacted.publicVersion)
+            assertNull(redacted.contentIntent)
             FcmPush.disconnect(context)
             assertEquals(0, notifications.activeNotifications.size)
             assertNull(FcmPush.notifyIfEligible(context, data))

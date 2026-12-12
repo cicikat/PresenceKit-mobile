@@ -100,7 +100,10 @@ void main() {
           tester.getRect(find.byType(Composer)).bottom,
           closeTo(tester.getRect(find.byType(WujianBottomNav)).top, .01),
         );
-        expect(tester.getRect(find.byType(WujianBottomNav)).bottom, closeTo(800 - inset, .01));
+        expect(
+          tester.getRect(find.byType(WujianBottomNav)).bottom,
+          closeTo(800 - inset, .01),
+        );
         expect(
           tester.getSize(find.byType(Composer)).height,
           closeTo(emptyHeight, .01),
@@ -161,7 +164,6 @@ void main() {
             settingsBusy: false,
             settingsError: null,
 
-            notificationTestMode: false,
             stickerEnabled: false,
             autoPlayVoice: false,
             onTheme: (_) {},
@@ -172,7 +174,6 @@ void main() {
             onImportProfileAvatar: () {},
             onResetProfileAvatar: () {},
             onEditRelay: () async {},
-            onNotificationTestMode: (_) {},
             onStickerEnabledChanged: (_) {},
             onAutoPlayVoiceChanged: (_) {},
 
@@ -188,9 +189,7 @@ void main() {
       ),
     );
 
-    final l10n = AppLocalizations.of(
-      tester.element(find.byType(SettingsPage)),
-    );
+    final l10n = AppLocalizations.of(tester.element(find.byType(SettingsPage)));
     expect(find.text(l10n.settingsSetupComplete), findsWidgets);
     expect(find.text(l10n.settingsLanguageTitle), findsNothing);
     expect(find.text(l10n.settingsChatLorebookTitle), findsNothing);
@@ -221,42 +220,43 @@ void main() {
     }
   });
 
-  testWidgets('wujian drawer is layered: profile card, two grouped cards, connection footer', (
-    WidgetTester tester,
-  ) async {
-    await tester.pumpWidget(
-      MaterialApp(
-        locale: const Locale('zh'),
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
-        supportedLocales: AppLocalizations.supportedLocales,
-        home: Scaffold(
-          drawer: YxDrawer(
-            c: YxPalette.light,
-            connected: true,
-            onRoute: (_) {},
-            onOpenSettings: () {},
-            onOpenAppearance: () {},
-            onOpenProfileEditor: () {},
+  testWidgets(
+    'wujian drawer is layered: profile card, two grouped cards, connection footer',
+    (WidgetTester tester) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          locale: const Locale('zh'),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: Scaffold(
+            drawer: YxDrawer(
+              c: YxPalette.light,
+              connected: true,
+              onRoute: (_) {},
+              onOpenSettings: () {},
+              onOpenAppearance: () {},
+              onOpenProfileEditor: () {},
+            ),
           ),
         ),
-      ),
-    );
+      );
 
-    final scaffoldState = tester.state<ScaffoldState>(find.byType(Scaffold));
-    scaffoldState.openDrawer();
-    await tester.pumpAndSettle();
+      final scaffoldState = tester.state<ScaffoldState>(find.byType(Scaffold));
+      scaffoldState.openDrawer();
+      await tester.pumpAndSettle();
 
-    expect(find.byType(SingleChildScrollView), findsWidgets);
-    // Grouped entries replace the old flat route list.
-    expect(find.text('入梦'), findsOneWidget);
-    expect(find.text('一起做事'), findsOneWidget);
-    expect(find.text('阅读外观与主题预设'), findsOneWidget);
-    expect(find.text('连接、通知与本机能力'), findsOneWidget);
-    // Old flat entries are gone.
-    expect(find.text('主对话'), findsNothing);
-    expect(find.text('状态花园'), findsNothing);
-    expect(tester.takeException(), isNull);
-  });
+      expect(find.byType(SingleChildScrollView), findsWidgets);
+      // Grouped entries replace the old flat route list.
+      expect(find.text('入梦'), findsOneWidget);
+      expect(find.text('一起做事'), findsOneWidget);
+      expect(find.text('阅读外观与主题预设'), findsOneWidget);
+      expect(find.text('连接、通知与本机能力'), findsOneWidget);
+      // Old flat entries are gone.
+      expect(find.text('主对话'), findsNothing);
+      expect(find.text('状态花园'), findsNothing);
+      expect(tester.takeException(), isNull);
+    },
+  );
 
   testWidgets('dream page keeps a wake exit and independent composer', (
     WidgetTester tester,

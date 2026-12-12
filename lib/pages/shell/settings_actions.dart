@@ -7,7 +7,6 @@ import 'package:flutter/material.dart';
 import '../../controllers/attachment_coordinator.dart';
 import '../../controllers/theme_controller.dart';
 import '../../models/app_models.dart';
-import '../../models/background_status.dart';
 import '../../l10n/l10n.dart';
 import '../../widgets/settings_editor_widgets.dart';
 import '../../widgets/settings_widgets.dart';
@@ -21,7 +20,6 @@ class ShellSettingsActions {
   final SettingsHost host;
   void openSettings() {
     var requestedBackendSettings = false;
-    var notificationTestMode = false;
     Navigator.of(host.context).push<void>(
       MaterialPageRoute<void>(
         builder: (context) => ListenableBuilder(
@@ -41,14 +39,11 @@ class ShellSettingsActions {
                 requestedBackendSettings = true;
                 unawaited(
                   Future<void>(() async {
-                    final results = await Future.wait<dynamic>([
+                    await Future.wait<dynamic>([
                       host.dreamController.loadSettings(),
-                      host.relayService.loadNotificationGateStatus(),
                       host.loadPromptAssets(),
                       host.profileStatusController.load(),
                     ]);
-                    notificationTestMode =
-                        (results[1] as NotificationGateStatus).testModeEnabled;
                     if (context.mounted) sheetSetState(() {});
                   }),
                 );
@@ -189,7 +184,6 @@ class ShellSettingsActions {
                     host.capabilitySettings.backgroundNotifications,
                 backendBaseUrl: host.backendBaseUrl,
                 ownerUserId: host.ownerUserId,
-                notificationTestMode: notificationTestMode,
                 onEditCredential: () async {
                   await host.openAdminTokenSettings();
                   await host.dreamController.loadSettings();
@@ -201,12 +195,6 @@ class ShellSettingsActions {
                 onEditRelay: host.openRelaySettings,
                 onBackgroundNotifications: (enabled) {
                   unawaited(host.changeBackgroundNotifications(enabled));
-                },
-                onNotificationTestMode: (enabled) {
-                  sheetSetState(() => notificationTestMode = enabled);
-                  unawaited(
-                    host.capabilitySettings.setNotificationTestMode(enabled),
-                  );
                 },
                 onOpenCapabilities: host.openCapabilityCheck,
                 onOpenVault: host.openVaultPage,

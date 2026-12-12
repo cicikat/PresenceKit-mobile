@@ -118,6 +118,7 @@ internal object FcmPush {
             prefs.edit().remove(INSTALLATION).remove(GENERATION).remove(SEEN)
                 .remove("fcmLastDelayMs").putBoolean(ENABLED, false).commit()
         }
+        MessageEdgeService.stopIfInactive(app)
         MessageBubble.dismiss(app)
         val manager = app.getSystemService(NotificationManager::class.java)
         if (Build.VERSION.SDK_INT >= 23) {
@@ -312,17 +313,19 @@ internal object FcmPush {
             action = MobileNotificationService.openLatestMessageAction
         }
         val pending = PendingIntent.getActivity(context, 0, intent, PendingIntent.FLAG_IMMUTABLE)
+        if (preview == null) MessageEdgeService.alert()
         if (preview == null && MessageBubble.post(context, pending)) return
-        val builder = if (Build.VERSION.SDK_INT >= 26) {
+        fun builder() = if (Build.VERSION.SDK_INT >= 26) {
             Notification.Builder(context, NotificationChannels.MESSAGE_ID)
         } else {
             @Suppress("DEPRECATION")
             Notification.Builder(context)
         }
         val generic = context.getString(R.string.fcm_new_message)
-        val publicNotification = builder.setSmallIcon(android.R.drawable.ic_dialog_email)
+        val publicNotification = builder().setSmallIcon(android.R.drawable.ic_dialog_email)
             .setContentTitle(context.getString(R.string.app_name)).setContentText(generic).build()
-        val notification = builder
+        val notification = builder().setSmallIcon(android.R.drawable.ic_dialog_email)
+            .setContentTitle(context.getString(R.string.app_name))
             .setContentText(preview?.takeIf { it.isNotBlank() } ?: generic)
             .setVisibility(Notification.VISIBILITY_PRIVATE).setPublicVersion(publicNotification)
             .setContentIntent(pending).setAutoCancel(true).setOnlyAlertOnce(preview != null).build()

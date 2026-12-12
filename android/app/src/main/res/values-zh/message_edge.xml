@@ -1,0 +1,5 @@
+<resources>
+    <string name="edge_open">打开最新消息</string>
+    <string name="edge_stop">关闭悬浮球</string>
+    <string name="edge_on">消息悬浮球已开启</string>
+</resources>

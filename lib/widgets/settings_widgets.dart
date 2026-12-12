@@ -69,12 +69,10 @@ class SettingsPage extends StatelessWidget {
     required this.backgroundNotifications,
     required this.backendBaseUrl,
     required this.ownerUserId,
-    required this.notificationTestMode,
     required this.onEditCredential,
     required this.onEditBackend,
     required this.onEditRelay,
     required this.onBackgroundNotifications,
-    required this.onNotificationTestMode,
     required this.onOpenCapabilities,
     this.onOpenVault,
     required this.stickerEnabled,
@@ -133,12 +131,10 @@ class SettingsPage extends StatelessWidget {
   final bool backgroundNotifications;
   final String backendBaseUrl;
   final String ownerUserId;
-  final bool notificationTestMode;
   final VoidCallback onEditCredential;
   final VoidCallback onEditBackend;
   final Future<void> Function() onEditRelay;
   final ValueChanged<bool> onBackgroundNotifications;
-  final ValueChanged<bool> onNotificationTestMode;
   final VoidCallback onOpenCapabilities;
   final VoidCallback? onOpenVault;
   final bool stickerEnabled;
@@ -265,26 +261,28 @@ class SettingsPage extends StatelessWidget {
                       ),
                     ),
                   ),
-                  if (notificationControls == null) SettingsRow(
-                    c: c,
-                    title: l10n.settingsBackgroundNotificationsTitle,
-                    subtitle: l10n.settingsBackgroundNotificationsSubtitle,
-                    child: Switch(
-                      value: backgroundNotifications,
-                      onChanged: onBackgroundNotifications,
-                    ),
-                  ),
-                  if (notificationControls == null) SettingsRow(
-                    c: c,
-                    title: l10n.settingsRelayTitle,
-                    subtitle: l10n.settingsRelaySubtitle,
-                    child: YxIconButton(
+                  if (notificationControls == null)
+                    SettingsRow(
                       c: c,
-                      icon: Icons.cell_tower_outlined,
-                      onPressed: () => onEditRelay(),
-                      tooltip: l10n.settingsEditRelayTooltip,
+                      title: l10n.settingsBackgroundNotificationsTitle,
+                      subtitle: l10n.settingsBackgroundNotificationsSubtitle,
+                      child: Switch(
+                        value: backgroundNotifications,
+                        onChanged: onBackgroundNotifications,
+                      ),
                     ),
-                  ),
+                  if (notificationControls == null)
+                    SettingsRow(
+                      c: c,
+                      title: l10n.settingsRelayTitle,
+                      subtitle: l10n.settingsRelaySubtitle,
+                      child: YxIconButton(
+                        c: c,
+                        icon: Icons.cell_tower_outlined,
+                        onPressed: () => onEditRelay(),
+                        tooltip: l10n.settingsEditRelayTooltip,
+                      ),
+                    ),
                   SettingsRow(
                     c: c,
                     title: l10n.settingsStickerTitle,
@@ -374,7 +372,7 @@ class SettingsPage extends StatelessWidget {
                   if (profileContent != null) profileContent!,
                 ],
               ),
-                            SettingsAppearanceSection(
+              SettingsAppearanceSection(
                 personalization: personalization,
                 dailyLayout: dailyLayout,
                 dreamLayout: dreamLayout,
@@ -395,7 +393,7 @@ class SettingsPage extends StatelessWidget {
                 onImportChatBackground: onImportChatBackground,
                 onResetChatBackground: onResetChatBackground,
               ),
-                            SettingsDreamSection(
+              SettingsDreamSection(
                 c: c,
                 dreamSettings: dreamSettings,
                 settingsBusy: settingsBusy,
@@ -434,7 +432,10 @@ class SettingsPage extends StatelessWidget {
                     vertical: 8,
                   ),
                   child: ListTile(
-                    leading: Icon(Icons.lock_outline_rounded, color: c.character),
+                    leading: Icon(
+                      Icons.lock_outline_rounded,
+                      color: c.character,
+                    ),
                     title: Text(
                       l10n.vaultTitle,
                       style: _settingsSectionTitleStyle(c),
@@ -452,4 +453,3 @@ class SettingsPage extends StatelessWidget {
     );
   }
 }
-

@@ -1104,12 +1104,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get settingsBackgroundNotificationsSubtitle => '开启后会显示一条常驻通知';
 
   @override
-  String get settingsNotificationTestTitle => '通知闸门测试模式（仅调试）';
-
-  @override
-  String get settingsNotificationTestSubtitle => '临时跳过 30 分钟提醒冷却';
-
-  @override
   String get settingsAppearanceSection => '外观与显示';
 
   @override
@@ -2174,27 +2168,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get overlayPermissionRequired => '请先允许“显示在其他应用上层”，回来后再点一次';
 
   @override
-  String screenPushFailed(String error) {
-    return '屏幕上下文推送失败：$error';
-  }
-
-  @override
-  String get accessibilityRequiredForScreen => '请先开启无障碍服务，才能读取屏幕上下文';
-
-  @override
-  String get screenContextEmpty => '暂时没有可读的屏幕上下文';
-
-  @override
-  String behaviorTestQueued(String label) {
-    return '已写入主动行为测试：$label';
-  }
-
-  @override
-  String behaviorTestFailed(String error) {
-    return '主动行为测试失败：$error';
-  }
-
-  @override
   String get profileNameHint => '留空则显示后端角色名';
 
   @override
@@ -2205,9 +2178,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get backendNodeTitle => '后端节点';
-
-  @override
-  String get backendNodeHelp => '插线调试用 127.0.0.1；脱线使用电脑局域网 IP。';
 
   @override
   String get userIdLabel => '用户 ID';
@@ -2341,7 +2311,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get capabilityOverlayTitle => '悬浮窗权限';
 
   @override
-  String get capabilityOverlaySubtitle => '显示在桌面和其他 App 上层，用于短句提醒和确认。';
+  String get capabilityOverlaySubtitle => '允许在其他应用上方显示悬浮球和提醒。';
 
   @override
   String get capabilityAccessibilityTitle => '无障碍服务';
@@ -2361,13 +2331,13 @@ class AppLocalizationsZh extends AppLocalizations {
       '未授权：电量仍可上报，步数跳过。请在「权限与功能」中显式授权，定时任务不会索权。';
 
   @override
-  String get capabilityScreenContextTitle => '屏幕上下文';
+  String get capabilityScreenContextTitle => '上传屏幕文字';
 
   @override
-  String get capabilityScreenContextEnabled => '已开启：仅上传经过本机过滤的非敏感文本摘要。';
+  String get capabilityScreenContextEnabled => '将过滤后的可见文字发送至后端。';
 
   @override
-  String get capabilityScreenContextDisabled => '默认关闭；能力页仍可读取经过本机过滤的快照。';
+  String get capabilityScreenContextDisabled => '仅开启后，才会向后端发送过滤后的可见文字。';
 
   @override
   String get capabilityDeviceAdminTitle => '设备管理器锁屏';
@@ -2393,9 +2363,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get capabilityNotificationDeliveryPolicy => '每条新消息正常提醒，不设固定冷却';
 
   @override
-  String get capabilityGateTitle => '通知投递状态';
-
-  @override
   String get testingStatus => '测试中';
 
   @override
@@ -2417,19 +2384,12 @@ class AppLocalizationsZh extends AppLocalizations {
   String get notConnectedStatus => '未接通';
 
   @override
-  String get capabilityEditBackendTooltip => '修改后端节点';
-
-  @override
   String get capabilityDetectBackendTooltip => '检测后端连通';
 
   @override
   String capabilityBackendLastError(String error) {
     return '最近连接错误：$error';
   }
-
-  @override
-  String get capabilityBackendNotice =>
-      '能力页只显示手机端可验证的状态；adb reverse 本身在电脑侧执行，手机端通过 127.0.0.1 后端是否可达来判断。';
 
   @override
   String get relayConnected => '已连接';
@@ -2495,38 +2455,10 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String get screenSnapshotEmpty => '暂无屏幕快照';
-
-  @override
-  String get screenDebugTitle => '屏幕上下文调试';
-
-  @override
   String get readAction => '读取';
 
   @override
   String get pushAction => '推送';
-
-  @override
-  String screenWindow(String value) {
-    return '窗口：$value';
-  }
-
-  @override
-  String screenVisible(String value) {
-    return '可见：$value';
-  }
-
-  @override
-  String screenClickable(String value) {
-    return '可点：$value';
-  }
-
-  @override
-  String get behaviorTestTitle => '主动行为测试';
-
-  @override
-  String get behaviorTestDescription =>
-      '写入后端 mobile queue，并立刻轮询一次；悬浮/确认类会在前台直接弹。';
 
   @override
   String get behaviorOverlayTestMessage => '（测试）我在屏幕边等你一下。';
@@ -2553,29 +2485,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get takeoutConfirmLabel => '外卖确认';
 
   @override
-  String get backgroundDeliveryTitle => '后台交付测试';
-
-  @override
-  String get backgroundDeliveryDescription =>
-      '不经过后端，直接测试手机端后台通知 / 存在感悬浮 / 工具确认分流。';
-
-  @override
   String get normalNotificationLabel => '普通通知';
-
-  @override
-  String get presenceOverlayLabel => '存在感悬浮';
-
-  @override
-  String get lockRequestLabel => '锁屏请求';
-
-  @override
-  String get takeoutRequestLabel => '外卖请求';
-
-  @override
-  String get behaviorDecisionTitle => '行为裁决状态';
-
-  @override
-  String get behaviorDecisionEmpty => '还没读取。刷新后会显示后端最近一次行为裁决为什么弹或为什么没弹。';
 
   @override
   String readFailedMessage(String error) {
@@ -2666,29 +2576,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get diagnosticPhoneControlVision => '手机自动化 · 视觉模型';
 
   @override
-  String get capabilityDeveloperDiagnosticsTitle => '开发者诊断';
-
-  @override
-  String get capabilityDeveloperDiagnosticsSubtitle =>
-      '默认关闭；开启后才显示会发起测试行为的调试工具。';
-
-  @override
-  String get phoneControlTestTitle => '手机自动化测试';
-
-  @override
-  String get phoneControlTestDescription =>
-      '直接发起一次手机自动化任务，使用当前角色工具权限；可在后端权限设置中手动关闭。';
-
-  @override
-  String get phoneControlTestHint => '任务描述，例如：帮我点杯奶茶';
-
-  @override
-  String get phoneControlTestButton => '发起测试任务';
-
-  @override
-  String get phoneControlTestEmptyTask => '先写清楚要测试的任务';
-
-  @override
   String get capabilityLastPollNone => '最近周期补偿：暂无';
 
   @override
@@ -2712,18 +2599,7 @@ class AppLocalizationsZh extends AppLocalizations {
       '原生中继服务未运行；前台由 Flutter 每 5 秒读取主动消息';
 
   @override
-  String get capabilityGateTestOn => '测试模式已开启：跳过 30 分钟冷却';
-
-  @override
-  String get capabilityGateTestOff => '普通提醒间隔 30 分钟，消息仍会正常接收';
-
-  @override
   String get noneStatus => '无';
-
-  @override
-  String capabilityGateSummary(String mode, int count, String reason) {
-    return '$mode。\n被吞计数：$count / 最近原因：$reason';
-  }
 
   @override
   String capabilityOverlayLastError(String base, String time, String error) {
@@ -2756,16 +2632,6 @@ class AppLocalizationsZh extends AppLocalizations {
       '\n已连接不等于后端已配置；请检查后端 relay_base_url / relay_topic 与此处完全一致。';
 
   @override
-  String capabilityLoopbackHint(String url) {
-    return '$url · 真机调试依赖 adb reverse tcp:8080 tcp:8080';
-  }
-
-  @override
-  String capabilityRemoteHint(String url) {
-    return '$url · 局域网/VPN/内网穿透需可达';
-  }
-
-  @override
   String get notEnabledStatus => '未开启';
 
   @override
@@ -2775,18 +2641,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String diagnosticReadError(String label, String message) {
     return '$label：读取失败 — $message';
   }
-
-  @override
-  String get backgroundTestPresenceMessage => '我在这里。你不想说话也没关系。';
-
-  @override
-  String get backgroundTestLockMessage => '已经很晚了。要我替你锁一下屏吗？';
-
-  @override
-  String get backgroundTestTakeoutMessage => '你还没吃东西。要不要我帮你打开外卖页看一眼？';
-
-  @override
-  String get backgroundTestDefaultMessage => '我刚才给你发了一句话，回来再看也可以。';
 
   @override
   String get checkingStatus => '检测中';
@@ -3591,16 +3445,38 @@ class AppLocalizationsZh extends AppLocalizations {
   String get lifeMemorySourceEpisodic => '长期记忆';
 
   @override
+  String get notificationBackgroundHelp => '后台收不到消息？';
+
+  @override
+  String get notificationEdgeTitle => '消息悬浮球';
+
+  @override
+  String get notificationEdgeOff => '在屏幕边缘提醒新消息，点按打开聊天。';
+
+  @override
+  String get notificationEdgePermission => '允许显示悬浮窗后，回来开启。';
+
+  @override
+  String get notificationEdgeRunning => '已显示，可拖到屏幕另一侧。';
+
+  @override
+  String get notificationEdgeStopped => '未运行，请检查通知权限后重试。';
+
+  @override
+  String get notificationEdgeHuaweiTitle => '华为手机收不到提醒？';
+
+  @override
+  String get notificationEdgeHuaweiSteps =>
+      '在系统设置中搜索「应用启动管理」，找到 PresenceKit，选择手动管理，允许后台活动。然后回到这里检查悬浮球。';
+
+  @override
   String get notificationBubbleTitle => '系统聊天气泡';
 
   @override
-  String get notificationBubbleHint => '需先开启消息通知。气泡能否留在屏幕上由安卓决定；不显示气泡时仍使用普通通知。';
+  String get notificationBubbleHint => '由 Android 显示为会话气泡。';
 
   @override
   String get notificationBubbleQuiet => '气泡更新不重复提示';
-
-  @override
-  String get notificationBubbleQuietHint => '气泡通知首次出现时才提示。动效遵循安卓设置。';
 
   @override
   String get notificationBubbleSystem => '安卓通知设置';
@@ -3612,34 +3488,26 @@ class AppLocalizationsZh extends AppLocalizations {
   String get notificationSettingsUnknown => '暂时无法读取通知设置，请重试。';
 
   @override
-  String get notificationSettingsOff => '已关闭后台提醒，打开应用仍可收取消息。';
+  String get notificationSettingsOff => '已关闭';
 
   @override
-  String get notificationSettingsCredential => '已开启提醒；请先设置后端地址和访问凭据。';
+  String get notificationSettingsCredential => '请先设置后端地址和访问凭据。';
 
   @override
-  String get notificationSettingsPermission => '已开启提醒；还需要在系统设置中允许消息通知。';
+  String get notificationSettingsPermission => '还需要在系统设置中允许消息通知。';
 
   @override
-  String get notificationSettingsSystem => '已选择系统推送；连接状态可在下方高级设置查看。';
+  String get notificationSettingsSystem => '系统推送';
 
   @override
-  String get notificationSettingsCompatibility => '已开启；离开应用后在后台收取消息，无需悬浮窗。';
+  String get notificationSettingsCompatibility => '后台接收';
 
   @override
   String get notificationSettingsFailed => '未能读取或保存通知设置，请重试。';
 
   @override
-  String get notificationSettingsHint =>
-      '先开启消息通知并允许系统通知即可。无需配置中继，也无需打开悬浮窗；不使用系统推送时，后台会显示常驻通知，并定期收取消息，可能稍有延迟。';
-
-  @override
   String get notificationSettingsAdvanced => '高级：接收方式';
 
   @override
-  String get notificationSettingsRelay => '可选。配置后可加快兼容接收；不配置仍会定期检查消息。';
-
-  @override
-  String get notificationSettingsLocation =>
-      '消息通知统一在「设置 → 消息通知」调整。这里显示系统权限和运行状态。';
+  String get notificationSettingsRelay => '未配置时定期收取消息。';
 }

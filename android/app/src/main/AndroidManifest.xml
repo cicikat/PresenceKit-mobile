@@ -60,6 +60,14 @@
                 android:value="Persistent SSE relay for receiving proactive messages" />
         </service>
         <service
+            android:name=".MessageEdgeService"
+            android:exported="false"
+            android:foregroundServiceType="specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="User-enabled visible floating inbox button for opening messages from other apps; removable from the ongoing notification." />
+        </service>
+        <service
             android:name=".FloatingBubbleService"
             android:exported="false" />
         <service

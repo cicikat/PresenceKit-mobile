@@ -1180,14 +1180,6 @@ class AppLocalizationsEn extends AppLocalizations {
       'Uses a persistent notification for background reception';
 
   @override
-  String get settingsNotificationTestTitle =>
-      'Notification gate test mode (debug only)';
-
-  @override
-  String get settingsNotificationTestSubtitle =>
-      'Temporarily skip the 30-minute notification cooldown';
-
-  @override
   String get settingsAppearanceSection => 'Appearance & display';
 
   @override
@@ -2292,28 +2284,6 @@ class AppLocalizationsEn extends AppLocalizations {
       'Allow display over other apps, then return and try again';
 
   @override
-  String screenPushFailed(String error) {
-    return 'Could not push screen context: $error';
-  }
-
-  @override
-  String get accessibilityRequiredForScreen =>
-      'Enable accessibility before reading screen context';
-
-  @override
-  String get screenContextEmpty => 'No readable screen context available';
-
-  @override
-  String behaviorTestQueued(String label) {
-    return 'Queued proactive behavior test: $label';
-  }
-
-  @override
-  String behaviorTestFailed(String error) {
-    return 'Proactive behavior test failed: $error';
-  }
-
-  @override
   String get profileNameHint => 'Leave blank to use the backend character name';
 
   @override
@@ -2324,10 +2294,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get backendNodeTitle => 'Backend node';
-
-  @override
-  String get backendNodeHelp =>
-      'Use 127.0.0.1 with a cable; use the computer\'s LAN IP when disconnected.';
 
   @override
   String get userIdLabel => 'User ID';
@@ -2470,7 +2436,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get capabilityOverlaySubtitle =>
-      'Displays short reminders and confirmations over the desktop and other apps.';
+      'Allow buttons and alerts over other apps.';
 
   @override
   String get capabilityAccessibilityTitle => 'Accessibility service';
@@ -2492,15 +2458,15 @@ class AppLocalizationsEn extends AppLocalizations {
       'Not granted: battery can still upload; steps are skipped. Authorize explicitly under Permissions & features — timers never prompt.';
 
   @override
-  String get capabilityScreenContextTitle => 'Screen context';
+  String get capabilityScreenContextTitle => 'Share visible screen text';
 
   @override
   String get capabilityScreenContextEnabled =>
-      'Enabled: only locally filtered, non-sensitive text summaries are uploaded.';
+      'Filtered visible text is sent to your server.';
 
   @override
   String get capabilityScreenContextDisabled =>
-      'Off by default; this page can still read a locally filtered snapshot.';
+      'Only sends filtered visible text to your server if enabled.';
 
   @override
   String get capabilityDeviceAdminTitle => 'Device administrator lock';
@@ -2529,9 +2495,6 @@ class AppLocalizationsEn extends AppLocalizations {
       'Notify for each new message without a fixed cooldown';
 
   @override
-  String get capabilityGateTitle => 'Notification delivery';
-
-  @override
   String get testingStatus => 'Testing';
 
   @override
@@ -2553,19 +2516,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get notConnectedStatus => 'Disconnected';
 
   @override
-  String get capabilityEditBackendTooltip => 'Edit backend node';
-
-  @override
   String get capabilityDetectBackendTooltip => 'Check backend connection';
 
   @override
   String capabilityBackendLastError(String error) {
     return 'Latest connection error: $error';
   }
-
-  @override
-  String get capabilityBackendNotice =>
-      'This page shows only status the phone can verify. adb reverse runs on the computer; the phone infers it from backend reachability at 127.0.0.1.';
 
   @override
   String get relayConnected => 'Connected';
@@ -2631,38 +2587,10 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get screenSnapshotEmpty => 'No screen snapshot';
-
-  @override
-  String get screenDebugTitle => 'Screen context debug';
-
-  @override
   String get readAction => 'Read';
 
   @override
   String get pushAction => 'Push';
-
-  @override
-  String screenWindow(String value) {
-    return 'Window: $value';
-  }
-
-  @override
-  String screenVisible(String value) {
-    return 'Visible: $value';
-  }
-
-  @override
-  String screenClickable(String value) {
-    return 'Clickable: $value';
-  }
-
-  @override
-  String get behaviorTestTitle => 'Proactive behavior test';
-
-  @override
-  String get behaviorTestDescription =>
-      'Writes to the backend mobile queue and polls immediately; overlay and confirmation actions appear directly in foreground.';
 
   @override
   String get behaviorOverlayTestMessage =>
@@ -2693,30 +2621,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get takeoutConfirmLabel => 'Takeout confirmation';
 
   @override
-  String get backgroundDeliveryTitle => 'Background delivery test';
-
-  @override
-  String get backgroundDeliveryDescription =>
-      'Tests mobile background notification, presence overlay and tool confirmation routing without the backend.';
-
-  @override
   String get normalNotificationLabel => 'Regular notification';
-
-  @override
-  String get presenceOverlayLabel => 'Presence overlay';
-
-  @override
-  String get lockRequestLabel => 'Lock request';
-
-  @override
-  String get takeoutRequestLabel => 'Takeout request';
-
-  @override
-  String get behaviorDecisionTitle => 'Behavior decision';
-
-  @override
-  String get behaviorDecisionEmpty =>
-      'Not loaded yet. Refresh to see why the latest backend behavior decision did or did not show.';
 
   @override
   String readFailedMessage(String error) {
@@ -2810,30 +2715,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get diagnosticPhoneControlVision => 'Phone control · vision model';
 
   @override
-  String get capabilityDeveloperDiagnosticsTitle => 'Developer diagnostics';
-
-  @override
-  String get capabilityDeveloperDiagnosticsSubtitle =>
-      'Off by default; enables diagnostics that can start test behavior.';
-
-  @override
-  String get phoneControlTestTitle => 'Phone control test';
-
-  @override
-  String get phoneControlTestDescription =>
-      'Starts a phone automation task with the current character tool permissions. You can disable it in backend permission settings.';
-
-  @override
-  String get phoneControlTestHint =>
-      'Task description, e.g. order me a bubble tea';
-
-  @override
-  String get phoneControlTestButton => 'Start test task';
-
-  @override
-  String get phoneControlTestEmptyTask => 'Describe the task to test first';
-
-  @override
   String get capabilityLastPollNone => 'Latest fallback poll: none';
 
   @override
@@ -2857,20 +2738,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'Native relay service is stopped; Flutter checks proactive messages every 5 seconds in foreground';
 
   @override
-  String get capabilityGateTestOn =>
-      'Test mode is on: the 30-minute cooldown is bypassed';
-
-  @override
-  String get capabilityGateTestOff =>
-      'Regular alerts are 30 minutes apart; messages are still received';
-
-  @override
   String get noneStatus => 'None';
-
-  @override
-  String capabilityGateSummary(String mode, int count, String reason) {
-    return '$mode.\nSuppressed: $count / Latest reason: $reason';
-  }
 
   @override
   String capabilityOverlayLastError(String base, String time, String error) {
@@ -2903,16 +2771,6 @@ class AppLocalizationsEn extends AppLocalizations {
       '\nConnected does not mean the backend is configured; ensure backend relay_base_url and relay_topic match exactly.';
 
   @override
-  String capabilityLoopbackHint(String url) {
-    return '$url · Real-device debugging requires adb reverse tcp:8080 tcp:8080';
-  }
-
-  @override
-  String capabilityRemoteHint(String url) {
-    return '$url · LAN/VPN/tunnel address must be reachable';
-  }
-
-  @override
   String get notEnabledStatus => 'Not enabled';
 
   @override
@@ -2922,22 +2780,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String diagnosticReadError(String label, String message) {
     return '$label: read failed — $message';
   }
-
-  @override
-  String get backgroundTestPresenceMessage =>
-      'I\'m here. It\'s okay if you don\'t feel like talking.';
-
-  @override
-  String get backgroundTestLockMessage =>
-      'It\'s getting late. Would you like me to lock the screen?';
-
-  @override
-  String get backgroundTestTakeoutMessage =>
-      'You haven\'t eaten yet. Want me to open the takeout page?';
-
-  @override
-  String get backgroundTestDefaultMessage =>
-      'I sent you a message earlier. You can read it when you get back.';
 
   @override
   String get checkingStatus => 'Checking';
@@ -3767,18 +3609,41 @@ class AppLocalizationsEn extends AppLocalizations {
   String get lifeMemorySourceEpisodic => 'Long-term';
 
   @override
+  String get notificationBackgroundHelp => 'Missing background alerts?';
+
+  @override
+  String get notificationEdgeTitle => 'Floating inbox';
+
+  @override
+  String get notificationEdgeOff => 'Tap the edge button to open new messages.';
+
+  @override
+  String get notificationEdgePermission =>
+      'Allow display over other apps, then turn this on.';
+
+  @override
+  String get notificationEdgeRunning => 'Visible. Drag to either edge.';
+
+  @override
+  String get notificationEdgeStopped =>
+      'Stopped. Check notification permissions and retry.';
+
+  @override
+  String get notificationEdgeHuaweiTitle => 'Missing alerts on Huawei?';
+
+  @override
+  String get notificationEdgeHuaweiSteps =>
+      'Search Settings for App launch. Select PresenceKit, choose manual management, allow Run in background, then return here to check the button.';
+
+  @override
   String get notificationBubbleTitle => 'System chat bubble';
 
   @override
   String get notificationBubbleHint =>
-      'Requires message notifications. Android decides whether the bubble stays visible; otherwise, messages still use notifications.';
+      'Show as an Android conversation bubble.';
 
   @override
   String get notificationBubbleQuiet => 'Quiet bubble updates';
-
-  @override
-  String get notificationBubbleQuietHint =>
-      'Only alert when the bubble notification first appears. Animations follow Android settings.';
 
   @override
   String get notificationBubbleSystem => 'Android notification settings';
@@ -3791,41 +3656,30 @@ class AppLocalizationsEn extends AppLocalizations {
       'Notification settings could not be read. Try again.';
 
   @override
-  String get notificationSettingsOff =>
-      'Background alerts are off. Messages still arrive while the app is open.';
+  String get notificationSettingsOff => 'Off';
 
   @override
   String get notificationSettingsCredential =>
-      'Alerts are selected. Set up your server address and access token first.';
+      'Set your server address and access token first.';
 
   @override
   String get notificationSettingsPermission =>
-      'Alerts are selected. Allow message notifications in Android settings.';
+      'Allow message notifications in system settings.';
 
   @override
-  String get notificationSettingsSystem =>
-      'System push is selected. See its connection state under Advanced.';
+  String get notificationSettingsSystem => 'System push';
 
   @override
-  String get notificationSettingsCompatibility =>
-      'Enabled. Receive messages in the background without a floating window.';
+  String get notificationSettingsCompatibility => 'Background delivery';
 
   @override
   String get notificationSettingsFailed =>
       'Could not read or save notification settings. Try again.';
 
   @override
-  String get notificationSettingsHint =>
-      'Turn on message notifications and allow Android notifications. No relay or floating window is required. Without system push, background reception uses an ongoing notification and periodic checks, so alerts may be delayed.';
-
-  @override
   String get notificationSettingsAdvanced => 'Advanced: delivery options';
 
   @override
   String get notificationSettingsRelay =>
-      'Optional. Speeds up compatibility reception; periodic checks also work without it.';
-
-  @override
-  String get notificationSettingsLocation =>
-      'Manage message notifications under Settings → Message notifications. This page shows permissions and runtime status.';
+      'Checks periodically when no relay is set.';
 }
