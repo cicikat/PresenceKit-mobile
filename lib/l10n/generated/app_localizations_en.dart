@@ -1473,6 +1473,48 @@ class AppLocalizationsEn extends AppLocalizations {
   String get dreamInProgress => 'In progress';
 
   @override
+  String get dreamBook => 'Dream book';
+
+  @override
+  String get dreamBookEmpty => 'No dreams yet';
+
+  @override
+  String get dreamBookFailed => 'Could not open this page';
+
+  @override
+  String get dreamBookPartial => 'Only part of this dream is available.';
+
+  @override
+  String get dreamBookMore => 'Earlier dreams';
+
+  @override
+  String get dreamClosing => 'Finishing this dream before the next one.';
+
+  @override
+  String get dreamNotSaved => 'The dream ended but could not be archived.';
+
+  @override
+  String get dreamNetworkRetry => 'Could not connect. Try again.';
+
+  @override
+  String get dreamReturn => 'Back';
+
+  @override
+  String get dreamStory => 'A dream';
+
+  @override
+  String get dreamFreeEntry => 'Free dream';
+
+  @override
+  String get dreamBookMe => 'Me';
+
+  @override
+  String get dreamBookOther => 'Dreamer';
+
+  @override
+  String get dreamLastPage => 'This dream has ended';
+
+  @override
   String get dreamReady => 'DREAM · READY';
 
   @override
@@ -3301,51 +3343,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String messengerTimestamp(int month, int day, String time) {
     return '$month/$day $time';
   }
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
   @override
   String get wujianChatTab => 'Chat';

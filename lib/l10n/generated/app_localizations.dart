@@ -2659,6 +2659,90 @@ abstract class AppLocalizations {
   /// **'进行中'**
   String get dreamInProgress;
 
+  /// No description provided for @dreamBook.
+  ///
+  /// In zh, this message translates to:
+  /// **'梦册'**
+  String get dreamBook;
+
+  /// No description provided for @dreamBookEmpty.
+  ///
+  /// In zh, this message translates to:
+  /// **'梦册还是空的'**
+  String get dreamBookEmpty;
+
+  /// No description provided for @dreamBookFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'没能翻开这一页'**
+  String get dreamBookFailed;
+
+  /// No description provided for @dreamBookPartial.
+  ///
+  /// In zh, this message translates to:
+  /// **'这场梦只留下了部分片段。'**
+  String get dreamBookPartial;
+
+  /// No description provided for @dreamBookMore.
+  ///
+  /// In zh, this message translates to:
+  /// **'更早的梦'**
+  String get dreamBookMore;
+
+  /// No description provided for @dreamClosing.
+  ///
+  /// In zh, this message translates to:
+  /// **'正在收尾，暂时不能开始新梦。'**
+  String get dreamClosing;
+
+  /// No description provided for @dreamNotSaved.
+  ///
+  /// In zh, this message translates to:
+  /// **'梦已结束，但没能存进梦册。'**
+  String get dreamNotSaved;
+
+  /// No description provided for @dreamNetworkRetry.
+  ///
+  /// In zh, this message translates to:
+  /// **'暂时连不上，请重试。'**
+  String get dreamNetworkRetry;
+
+  /// No description provided for @dreamReturn.
+  ///
+  /// In zh, this message translates to:
+  /// **'返回'**
+  String get dreamReturn;
+
+  /// No description provided for @dreamStory.
+  ///
+  /// In zh, this message translates to:
+  /// **'一场梦'**
+  String get dreamStory;
+
+  /// No description provided for @dreamFreeEntry.
+  ///
+  /// In zh, this message translates to:
+  /// **'自由入梦'**
+  String get dreamFreeEntry;
+
+  /// No description provided for @dreamBookMe.
+  ///
+  /// In zh, this message translates to:
+  /// **'我'**
+  String get dreamBookMe;
+
+  /// No description provided for @dreamBookOther.
+  ///
+  /// In zh, this message translates to:
+  /// **'梦中人'**
+  String get dreamBookOther;
+
+  /// No description provided for @dreamLastPage.
+  ///
+  /// In zh, this message translates to:
+  /// **'这场梦已结束'**
+  String get dreamLastPage;
+
   /// No description provided for @dreamReady.
   ///
   /// In zh, this message translates to:
@@ -3802,13 +3886,13 @@ abstract class AppLocalizations {
   /// No description provided for @dreamLeaveAction.
   ///
   /// In zh, this message translates to:
-  /// **'还是要走'**
+  /// **'醒来'**
   String get dreamLeaveAction;
 
   /// No description provided for @dreamStayAction.
   ///
   /// In zh, this message translates to:
-  /// **'留下'**
+  /// **'再待一会儿'**
   String get dreamStayAction;
 
   /// No description provided for @fileTypeUnsupported.
@@ -5922,52 +6006,6 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'{month}月{day}日 {time}'**
   String messengerTimestamp(int month, int day, String time);
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
   /// No description provided for @wujianChatTab.
   ///

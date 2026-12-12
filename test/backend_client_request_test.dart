@@ -206,6 +206,38 @@ void main() {
     );
   });
 
+  test('dream book reads only the requested character and archive', () async {
+    fakeClient.responseBody = jsonEncode({'char_id': 'one', 'items': []});
+    await backend.readDreamBook(token: 'offline', charId: 'one', offset: 20);
+    expect(fakeClient.method, 'GET');
+    expect(fakeClient.requestedUri!.path, '/dream/archive');
+    expect(fakeClient.requestedUri!.queryParameters, {
+      'char_id': 'one',
+      'offset': '20',
+      'limit': '20',
+    });
+    expect(
+      fakeClient.lastRequestHeaders[HttpHeaders.authorizationHeader],
+      'Bearer offline',
+    );
+    fakeClient.responseBody = jsonEncode({'char_id': 'one', 'dream_id': 'x'});
+    await backend.readDreamBook(token: 'offline', charId: 'one', dreamId: 'x');
+    expect(fakeClient.requestedUri!.path, '/dream/archive/x');
+    expect(fakeClient.requestedUri!.queryParameters, {'char_id': 'one'});
+    await expectLater(
+      backend.readDreamBook(token: 'offline', charId: 'one', dreamId: 'y'),
+      throwsFormatException,
+    );
+    await expectLater(
+      backend.readDreamBook(token: 'offline', charId: 'other', dreamId: 'x'),
+      throwsFormatException,
+    );
+    await expectLater(
+      backend.readDreamBook(token: 'offline', charId: 'one', dreamId: '../x'),
+      throwsFormatException,
+    );
+  });
+
   test(
     'dream transitions parse confirmation and preserve activity auth',
     () async {

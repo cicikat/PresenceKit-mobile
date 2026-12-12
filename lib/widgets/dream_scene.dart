@@ -11,6 +11,7 @@ import '../models/app_models.dart';
 import '../l10n/l10n.dart';
 import 'chat_widgets.dart';
 import 'dream_widgets.dart';
+import 'dream_book.dart';
 import 'common_widgets.dart';
 
 class DreamPage extends StatelessWidget {
@@ -69,17 +70,58 @@ class DreamPage extends StatelessWidget {
     final messages = controller.messages;
     final scrollController = controller.scrollController;
     final active = state?.isActive == true;
+    final closing = controller.closing;
+    final stage = active || closing;
+    final busy = entering || controller.transitioning;
+    final usable = !busy && !controller.waitingForChoice && !closing;
+    final connected = state != null;
+    void openBook() => showDreamBook(context, controller, c);
     return Stack(
       children: [
         Column(
           children: [
-            if (flow)
+            if (!stage)
+              Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 8,
+                ),
+                child: Row(
+                  children: [
+                    IconButton(
+                      tooltip: context.l10n.dreamReturn,
+                      icon: Icon(Icons.chevron_left_rounded, color: c.ink1),
+                      onPressed: busy
+                          ? null
+                          : () => onRoute != null
+                                ? onRoute!(AppRoute.chat)
+                                : onOpenDrawer(),
+                    ),
+                    const Spacer(),
+                    if (controller.canReadBook)
+                      TextButton.icon(
+                        onPressed: busy ? null : openBook,
+                        icon: const Icon(Icons.auto_stories_outlined, size: 17),
+                        label: Text(
+                          context.l10n.dreamBook,
+                          style: serif(c, 15),
+                        ),
+                      ),
+                    IconButton(
+                      onPressed: busy ? null : onOpenDrawer,
+                      tooltip: context.l10n.drawerTooltip,
+                      icon: Icon(Icons.menu_rounded, color: c.ink1),
+                    ),
+                  ],
+                ),
+              )
+            else if (flow)
               DreamFlowHeader(
                 c: c,
                 name: profileDisplayName,
                 active: active,
                 onMenu: onOpenDrawer,
-                onWake: controller.transitioning || entering ? null : onWake,
+                onWake: busy || closing ? null : onWake,
               )
             else if (moonlit)
               Padding(
@@ -108,7 +150,7 @@ class DreamPage extends StatelessWidget {
                       onDark: true,
                       size: 34,
                       imageBytes: profileAvatarBytes,
-                      text: profileDisplayName.characters.first,
+                      text: profileDisplayName.characters.firstOrNull ?? "☾",
                     ),
                     const SizedBox(width: 9),
                     Expanded(
@@ -145,9 +187,7 @@ class DreamPage extends StatelessWidget {
                       ),
                     ),
                     OutlinedButton.icon(
-                      onPressed: controller.transitioning || entering
-                          ? null
-                          : onWake,
+                      onPressed: busy || closing ? null : onWake,
                       icon: const Icon(Icons.wb_sunny_outlined, size: 15),
                       label: Text(context.l10n.dreamWakeAction),
                       style: OutlinedButton.styleFrom(
@@ -160,11 +200,30 @@ class DreamPage extends StatelessWidget {
                   ],
                 ),
               ),
-            if (controller.transitionFailed)
-              MetaLine(c: c, text: context.l10n.dreamTransitionFailed),
+            if (closing || controller.transitionFailed)
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 18),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        closing
+                            ? context.l10n.dreamClosing
+                            : context.l10n.dreamTransitionFailed,
+                        style: serif(c, 14),
+                      ),
+                    ),
+                    if (stage)
+                      TextButton(
+                        onPressed: busy ? null : onWake,
+                        child: Text(context.l10n.retryAction),
+                      ),
+                  ],
+                ),
+              ),
             Expanded(
               key: const ValueKey('dream-timeline'),
-              child: active
+              child: stage
                   ? ListView(
                       controller: scrollController,
                       padding: flow
@@ -181,12 +240,14 @@ class DreamPage extends StatelessWidget {
                             scene: state!.sceneLabel,
                           ),
                         if (!moonlit && !flow)
-                          DreamStateStrip(c: c, state: state!),
-                        if (error != null)
-                          MetaLine(
-                            c: c,
-                            text: context.l10n.dreamConnectionError(error),
+                          ExpansionTile(
+                            shape: const Border(),
+                            collapsedShape: const Border(),
+                            title: Text(state!.sceneLabel, style: serif(c, 16)),
+                            children: [DreamStateStrip(c: c, state: state)],
                           ),
+                        if (error != null)
+                          MetaLine(c: c, text: context.l10n.dreamNetworkRetry),
                         const SizedBox(height: 14),
                         for (final message in messages)
                           if (message.role == 'system')
@@ -256,24 +317,32 @@ class DreamPage extends StatelessWidget {
                     )
                   : DreamEntrance(
                       c: c,
-                      loading: loadingState,
+                      name: profileDisplayName,
+                      loading: !connected && loadingState,
+                      retry: !connected && error != null
+                          ? controller.loadState
+                          : null,
                       entering: entering,
                       error: error,
                       stats: stats,
                       onEnter: controller.enter,
                     ),
             ),
-            DreamComposer(
-              key: const ValueKey('dream-composer'),
-              c: c,
-              sending: sending,
-              prefs: prefs,
-              enabled: active && !controller.transitioning,
-              onSend: controller.send,
-            ),
+            if (stage)
+              Offstage(
+                offstage: !usable,
+                child: DreamComposer(
+                  key: const ValueKey('dream-composer'),
+                  c: c,
+                  sending: sending,
+                  prefs: prefs,
+                  enabled: active && usable,
+                  onSend: controller.send,
+                ),
+              ),
           ],
         ),
-        if (moonlit)
+        if (moonlit && stage)
           Positioned(
             right: 12,
             top: 160,
@@ -282,7 +351,7 @@ class DreamPage extends StatelessWidget {
               name: profileDisplayName,
               onMenu: onOpenDrawer,
               onRoute: onRoute,
-              onWake: controller.transitioning || entering ? null : onWake,
+              onWake: busy || closing ? null : onWake,
             ),
           ),
       ],

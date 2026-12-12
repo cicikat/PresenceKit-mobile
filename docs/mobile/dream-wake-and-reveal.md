@@ -1,16 +1,20 @@
 # 梦境醒来与分段显示（2026-09-13）
 
-手机醒来沿用 `POST /dream/wake` 的软挽留；选择留下走 `/dream/resume`，坚持离开或侧栏切页走 `/dream/exit`。关闭判定对齐桌面 `dreamWakeTransition.ts`：非 retained，且 `closed_now=true`，或 `already_closed=true` 且 `archive_ok!=false`。不能仅凭 HTTP 200、旧 `exited` 或没有挽留就清空消息并切页。恢复也检查 `ok` 和 `resumed`，失败保留现场并显示双语重试提示。
+手机醒来沿用 `POST /dream/wake` 的软挽留；选择留下走 `/dream/resume`，坚持离开走 `/dream/exit`。关闭判定对齐桌面 `dreamWakeTransition.ts`：非 retained，且 `closed_now=true`，或 `already_closed=true` 且 `archive_ok!=false`。不能仅凭 HTTP 200、旧 `exited` 或没有挽留就清空消息并切页。恢复也检查 `ok` 和 `resumed`，失败保留现场并显示双语重试提示。
 
 DreamController 对转换请求防重入；确认关闭后失效旧请求，迟到的聊天/状态响应不能恢复页面。请求失败不会自动再发强退请求。主聊天、Dream 消息列表保持独立。
 
 梦境按协议 segment 类型及空行依次追加段落。对白、动作、感受、环境和旁白复用主聊天 AnimatedRevealText 的 40 字素/秒展示；正文左对齐，保留梦境各类字号和颜色。点击只完成当前段落，段落使用稳定消息 ID，开始显示后消费动画标记，避免轮询、离屏重建时重播。滚动接近底部时跟随内容增长，阅读上文时不强拉到底部。禁止重复发送已在处理的草稿，移除原先重复追加用户消息的隐式队列。
 
+## 扉页、正文和梦册
+
+未入梦只显示返回、可用时的梦册和自由入梦，切页不发送退出请求。入梦后四种阅读布局沿用原有外观与输入；等候确认或收尾时隐藏输入、保留草稿，DREAM_CLOSING 不开放新场。侧栏切页与醒来走相同挽留选择，不因系统返回默认退出。梦册按当前角色分页，只读详情不进入聊天消息流。角色切换使现有列表与在途结果失效。本端未新增剧本选择、立绘、续梦或服务器配置。
+
 ## 三面与调用链核对
 
 - 后端管理面已有 dream-settings、observe-dream、observe-dream-operations；本次不新增业务配置、落盘状态、trace 或队列，无新观测端点需求。
 - 桌面只读核对关闭判定、挽留和恢复语义；本次仅修改手机仓库。梦境外观继续使用既有本机偏好，不需新增桌面设置、能力权限、Android 服务或降级配置。
-- 仍经 BackendClient Bearer 与后端 activity scope；请求路径、payload 和后端契约未改变，只补齐已有返回字段消费。Dream HTTP 回复完整返回后做本机逐字展示，不是网络 SSE。mobile poll/ack、msg_id/turn_id、TTL、ntfy、通知和 Reality 去重链路均未改动。
+- 仍经 BackendClient Bearer 与后端 activity scope；入梦、发言、醒来契约保持兼容；梦册只读现有 /dream/archive 与详情接口，校验角色、场次和界面代际。Dream HTTP 回复完整返回后做本机逐字展示，不是网络 SSE。mobile poll/ack、msg_id/turn_id、TTL、ntfy、通知和 Reality 去重链路均未改动。
 - 关闭失败包括网络错误和归档未确认，保留消息供重试；已关闭结果可幂等确认。状态请求 generation 防止退出后的旧响应写回。
 
 ## 验收边界
