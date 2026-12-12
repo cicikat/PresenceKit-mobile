@@ -35,7 +35,14 @@ internal object MessageBubble {
     fun configure(context: Context, enabled: Boolean, quiet: Boolean): Boolean {
         if (enabled && Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return false
         if (!prefs(context).edit().putBoolean(ENABLED, enabled).putBoolean(QUIET, quiet).commit()) return false
-        if (!enabled) dismiss(context)
+        if (!enabled) {
+            dismiss(context)
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) runCatching {
+                val shortcuts = context.getSystemService(ShortcutManager::class.java)
+                shortcuts.removeDynamicShortcuts(listOf(SHORTCUT))
+                shortcuts.removeLongLivedShortcuts(listOf(SHORTCUT))
+            }
+        }
         return true
     }
 
