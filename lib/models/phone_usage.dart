@@ -153,7 +153,9 @@ UsageMap projectPhoneUsage(
   if (settings.statistics && (local || p.history)) {
     for (final period in ['week', 'month']) {
       final s = summary[period];
-      if (s is! Map || s['timezone'] is! String || s['mixed_timezone'] is! bool) {
+      if (s is! Map ||
+          s['timezone'] is! String ||
+          s['mixed_timezone'] is! bool) {
         continue;
       }
       result[period] = {

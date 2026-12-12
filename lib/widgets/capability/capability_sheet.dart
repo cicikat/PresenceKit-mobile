@@ -153,7 +153,10 @@ class _CapabilitySheetState extends State<CapabilitySheet>
 
   void _refresh() {
     if (!mounted) return;
-    setState(() => _statusFuture = widget.onLoadStatus());
+    final next = widget.onLoadStatus();
+    setState(() {
+      _statusFuture = next;
+    });
   }
 
   Future<void> _run(

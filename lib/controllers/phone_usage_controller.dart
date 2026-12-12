@@ -152,9 +152,10 @@ class PhoneUsageController extends ChangeNotifier {
     unawaited(
       _queue(() async {
         await b.restore();
-        if (!b.policy.shares || b.pending || !_belongs(b)) return;
+        bool bound() => _disposed || _belongs(b);
+        if (!b.policy.shares || b.pending || !bound()) return;
         try {
-          await b.post(() => _belongs(b), {'paused': true});
+          await b.post(bound, {'paused': true});
         } catch (_) {
           /* the durable pause is retried before the next sample */
         }
@@ -174,6 +175,25 @@ class PhoneUsageController extends ChangeNotifier {
         : UsageIssue.offline;
     available = false;
     shared = {};
+  }
+
+  Future<void> _failure(Object error, PhoneUsageBinding b) async {
+    if (b.policy.shares &&
+        (error is FormatException ||
+            error is BackendException &&
+                const [
+                  401,
+                  403,
+                  404,
+                  405,
+                  409,
+                  410,
+                ].contains(error.statusCode))) {
+      await b.invalidate();
+      if (!_belongs(b)) return;
+      _status(device, b);
+    }
+    if (_belongs(b)) _report(error, b);
   }
 
   void _status(UsageMap data, PhoneUsageBinding b) {
@@ -227,7 +247,17 @@ class PhoneUsageController extends ChangeNotifier {
           }
         }
         if (!live()) return;
-        if (b.pending || inspect || (b.policy.shares && !available)) {
+        if (inspect && !b.pending && !b.policy.shares) {
+          // Local-only recording and review must not depend on a reachable node.
+          try {
+            final remote = await b.remote(live);
+            _server(remote);
+            b.revision = remote['revision'];
+          } catch (error) {
+            if (!live()) return;
+            _report(error, b);
+          }
+        } else if (b.pending || (b.policy.shares && (inspect || !available))) {
           final remote = await b.remote(live);
           if (b.pending) {
             final cleared = await b.commit(
@@ -278,7 +308,10 @@ class PhoneUsageController extends ChangeNotifier {
         device = {...device, 'last_sample_at': sample['last_sample_at']};
         preview = projectPhoneUsage(summary, settings, local: true);
         final payload = projectPhoneUsage(summary, settings);
-        if (!b.policy.transmitting || !live() || b.pending || payload.isEmpty) {
+        if (!b.policy.transmitting ||
+            !live() ||
+            b.pending ||
+            !payload.containsKey('recent')) {
           shared = {};
           return;
         }
@@ -287,7 +320,7 @@ class PhoneUsageController extends ChangeNotifier {
         _server(sent);
         shared = payload;
       } catch (e) {
-        if (live()) _report(e, b);
+        if (live()) await _failure(e, b);
       } finally {
         _sampling = false;
         if (live()) _emit();
@@ -351,7 +384,7 @@ class PhoneUsageController extends ChangeNotifier {
           unawaited(refresh(inspect: true));
         }
       } catch (e) {
-        if (_belongs(b)) _report(e, b);
+        if (_belongs(b)) await _failure(e, b);
       } finally {
         if (_belongs(b)) {
           busy = false;

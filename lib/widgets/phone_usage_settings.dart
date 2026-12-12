@@ -73,6 +73,10 @@ class _UsagePanel extends State<PhoneUsageSettingsPanel>
     if (last != null && ctl.settings.policy.shares) {
       return l.usageUpdated(_time(last));
     }
+    final local = ctl.device['last_sample_at'];
+    if (!ctl.settings.policy.shares && local is int && local > 0) {
+      return '${l.usageOfflineLocal} · ${l.usageWhen(_time(local))}';
+    }
     return ctl.settings.policy.shares ? l.usageForeground : l.usageOfflineLocal;
   }
 

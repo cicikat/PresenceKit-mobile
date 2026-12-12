@@ -14,6 +14,9 @@ import 'package:presencekit_mobile/services/backend_client.dart';
 import 'package:presencekit_mobile/services/app_settings_store.dart';
 import 'package:presencekit_mobile/services/platform_settings_channel.dart';
 import 'package:presencekit_mobile/widgets/ambient_permissions.dart';
+import 'package:presencekit_mobile/widgets/capability/capability_sheet.dart';
+import 'package:presencekit_mobile/models/background_status.dart';
+import 'package:presencekit_mobile/models/capability_status.dart';
 
 class _Trusted extends AppSettingsStore {
   @override
@@ -56,8 +59,9 @@ class _Backend extends BackendClient {
     calls.add(method);
     if (fail != null) throw BackendException('synthetic', statusCode: fail);
     if (method == 'PATCH') {
-      if (body!['revision'] != revision)
+      if (body!['revision'] != revision) {
         throw const BackendException('conflict', statusCode: 409);
+      }
       policy = body['policy'];
       revision += 47;
     }
@@ -118,10 +122,11 @@ class _Native {
     calls.add(call.method);
     final args = call.arguments as Map;
     final key = args['scope'] as String;
-    expect(key, matches(RegExp('^[a-f0-9]{64}\$')));
+    expectSync(key, matches(RegExp('^[a-f0-9]{64}\$')));
     if (call.method == 'saveState') state[key] = args['state'];
-    if (call.method == 'loadState' || call.method == 'saveState')
+    if (call.method == 'loadState' || call.method == 'saveState') {
       return {'state': state[key]};
+    }
     if (call.method == 'configure') prefs[key] = UsageMap.from(args);
     if (call.method == 'clear') prefs.remove(key);
     if (call.method == 'sample' && gate != null) {
@@ -242,6 +247,26 @@ void main() {
       expect(backend.entries.length, count);
     },
   );
+  test(
+    'a denied lease cannot resume on reconnect without explicit opt-in',
+    () async {
+      await allow();
+      backend.entries.clear();
+      backend.fail = 403;
+      await ctl.refresh(inspect: true);
+      expect(ctl.settings.policy.read, isFalse);
+      backend.fail = null;
+      await ctl.refresh();
+      expect(backend.policy['read'], isFalse);
+      expect(backend.entries, isEmpty);
+    },
+  );
+  test('local-only review remains available with an offline server', () async {
+    backend.fail = 503;
+    await allow({'statistics': true});
+    expect(ctl.preview['week']['covered_days'], 2);
+    expect(backend.entries, isEmpty);
+  });
   test('clear while offline survives restart and revokes first', () async {
     await allow();
     backend.fail = 503;
@@ -437,6 +462,107 @@ void main() {
       ),
     ),
   );
+  testWidgets(
+    'permissions sheet reaches phone usage; returning from Android settings does not grant sharing',
+    (tester) async {
+      native.granted = false;
+      Future<void> noop() async {}
+      await tester.pumpWidget(
+        MaterialApp(
+          locale: const Locale('en'),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: Scaffold(
+            body: CapabilitySheet(
+              c: YxPalette.light,
+              controlsOnly: true,
+              phoneUsage: ctl,
+              usageCharacter: () => 'Casey',
+              onAmbientChanged: (_, _) async {},
+              onLoadStatus: () async => const CapabilityStatus(
+                notificationsEnabled: true,
+                overlayEnabled: true,
+                accessibilityEnabled: false,
+                deviceAdminEnabled: false,
+                activityRecognitionEnabled: false,
+                backgroundNotificationsEnabled: false,
+                backgroundServiceRunning: false,
+                backgroundPollStatus: BackgroundPollStatus(),
+                relayConnectionStatus: RelayConnectionStatus(),
+                notificationGateStatus: NotificationGateStatus(),
+                overlayErrorStatus: OverlayErrorStatus(),
+                ignoringBatteryOptimizations: false,
+                screenContextUploadEnabled: false,
+                backendBaseUrl: 'https://example.invalid',
+                backendReachable: true,
+                backendBusy: false,
+                backendError: null,
+              ),
+              onRequestNotifications: noop,
+              onRequestIgnoreBatteryOptimizations: noop,
+              onRequestOverlay: noop,
+              onRequestAccessibility: noop,
+              onRequestDeviceAdmin: noop,
+              onRequestActivityRecognition: noop,
+              onToggleBackgroundNotifications: (_) async {},
+              onToggleScreenContextUpload: (_) async {},
+              onTestBackend: noop,
+              onPushScreenContext: noop,
+              onCaptureScreenContext: () async => null,
+              onPushCapturedScreenContext: (_) async {},
+              onPushBehaviorTest: (_) async {},
+              onDebugBackgroundDelivery:
+                  ({required content, behaviorJson}) async => false,
+              onLoadBehaviorStatus: () async => throw UnimplementedError(),
+              onFetchDiagnostics: () async => throw UnimplementedError(),
+              onTestPhoneControl: (_) async => throw UnimplementedError(),
+              onEditBackend: () {},
+              historyLoaded: false,
+              loadingHistory: false,
+              historyError: null,
+              gardenLoaded: false,
+              loadingGarden: false,
+              gardenError: null,
+              mobileActive: true,
+              pollingMobile: false,
+              mobileError: null,
+              mobileReceivedCount: 0,
+              lastMobileContent: null,
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      for (final target in [
+        find.byTooltip('Phone usage'),
+        find.text('Allow usage access in system settings'),
+      ]) {
+        await tester.ensureVisible(target);
+        await tester.pumpAndSettle();
+        await tester.tap(target);
+        await tester.pumpAndSettle();
+      }
+      expect(native.calls, contains('openSettings'));
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+      native.granted = true;
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await tester.pump();
+      await tester.pumpAndSettle();
+      expect(
+        ctl.granted,
+        isTrue,
+        reason: '${native.calls} ${ctl.device} ${ctl.issue}',
+      );
+      expect(backend.entries, isEmpty);
+      expect(native.calls, isNot(contains('configure')));
+      expect(tester.takeException(), isNull);
+      await tester.pumpWidget(const SizedBox());
+    },
+  );
   testWidgets('observation page never modifies settings', (tester) async {
     await tester.pumpWidget(page(readOnly: true));
     await tester.pumpAndSettle();
@@ -461,8 +587,8 @@ void main() {
         await tester.pumpWidget(page(dark: dark));
         await tester.pumpAndSettle();
         await tap(find.byTooltip(dark ? '手机使用' : 'Phone usage'));
-        expect(ctl.granted,isTrue, reason:'${ctl.issue}, ${native.calls}, ${ctl.device}');
-        expect(find.byKey(const ValueKey('usage-enabled')),findsOneWidget,reason:tester.widgetList<Text>(find.byType(Text)).map((e)=>e.data).join(', '));
+        expect(ctl.granted, isTrue);
+        expect(find.byKey(const ValueKey('usage-enabled')), findsOneWidget);
         await tap(find.byKey(const ValueKey('usage-enabled')));
         await tap(find.byKey(const ValueKey('usage-statistics')));
         expect(find.textContaining('Alice'), findsOneWidget);
