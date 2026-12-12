@@ -53,8 +53,10 @@ internal class AndroidUsageSource(private val context: Context) : UsageSource {
             val kind = when (row.eventType) {
                 UsageEvents.Event.MOVE_TO_FOREGROUND -> UsageKind.RESUME
                 UsageEvents.Event.MOVE_TO_BACKGROUND, UsageEvents.Event.ACTIVITY_STOPPED -> UsageKind.END
-                UsageEvents.Event.SCREEN_INTERACTIVE, UsageEvents.Event.KEYGUARD_HIDDEN -> UsageKind.ON
-                UsageEvents.Event.SCREEN_NON_INTERACTIVE, UsageEvents.Event.KEYGUARD_SHOWN -> UsageKind.OFF
+                UsageEvents.Event.SCREEN_INTERACTIVE -> UsageKind.ON
+                UsageEvents.Event.SCREEN_NON_INTERACTIVE -> UsageKind.OFF
+                UsageEvents.Event.KEYGUARD_SHOWN -> UsageKind.LOCK
+                UsageEvents.Event.KEYGUARD_HIDDEN -> UsageKind.UNLOCK
                 UsageEvents.Event.DEVICE_SHUTDOWN, UsageEvents.Event.DEVICE_STARTUP -> UsageKind.RESET
                 else -> continue
             }

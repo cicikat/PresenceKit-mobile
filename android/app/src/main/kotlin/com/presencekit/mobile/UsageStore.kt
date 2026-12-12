@@ -58,6 +58,7 @@ internal class UsageProfile(
             mapOf(
                 "date" to day.date.toString(), "zone" to day.zone.id, "screen" to day.screen,
                 "sessions" to day.sessions, "coverage" to day.coverage,
+                "first" to day.firstAt, "until" to day.untilAt,
                 "totals" to day.totals.map { (tag, time) -> tag.fields() + ("duration" to time) },
             )
         }
@@ -85,6 +86,7 @@ internal class UsageProfile(
                 val day = UsageDay(
                     LocalDate.parse(row.getString("date")), ZoneId.of(row.getString("zone")),
                     row.getLong("screen"), row.getInt("sessions"), row.getLong("coverage"),
+                    row.getLong("first"), row.getLong("until"),
                 )
                 val totals = row.getJSONArray("totals")
                 repeat(totals.length()) { i ->

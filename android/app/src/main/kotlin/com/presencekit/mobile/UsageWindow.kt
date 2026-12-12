@@ -12,7 +12,7 @@ internal data class UsageTag(val category: String, val alias: String? = null) {
     }
 }
 
-internal enum class UsageKind { RESUME, END, OFF, ON, RESET }
+internal enum class UsageKind { RESUME, END, OFF, ON, LOCK, UNLOCK, RESET }
 
 internal data class UsageRow(
     val at: Long,
@@ -28,6 +28,8 @@ internal data class UsageDay(
     var screen: Long = 0L,
     var sessions: Int = 0,
     var coverage: Long = 0L,
+    var firstAt: Long = Long.MAX_VALUE,
+    var untilAt: Long = 0L,
     val totals: MutableMap<UsageTag, Long> = mutableMapOf(),
 )
 
@@ -38,13 +40,16 @@ internal class UsageBook(val days: MutableList<UsageDay> = mutableListOf()) {
     }
 
     fun add(from: Long, until: Long, zone: ZoneId, awake: Boolean, session: Boolean, tag: UsageTag?) {
-        var start = from
+        // A backward wall-clock correction must not double-count an interval, even after restart.
+        var start = maxOf(from, days.maxOfOrNull { it.untilAt } ?: 0L)
         while (start < until) {
             val date = Instant.ofEpochMilli(start).atZone(zone).toLocalDate()
             val end = minOf(until, date.plusDays(1).atStartOfDay(zone).toInstant().toEpochMilli())
             val day = days.firstOrNull { it.date == date && it.zone == zone }
                 ?: UsageDay(date, zone).also { days.add(it) }
             val duration = end - start
+            day.firstAt = minOf(day.firstAt, start)
+            day.untilAt = end
             day.coverage += duration
             if (awake) {
                 day.screen += duration
@@ -58,7 +63,10 @@ internal class UsageBook(val days: MutableList<UsageDay> = mutableListOf()) {
     fun summary(now: Long, zone: ZoneId, weekly: Boolean, detail: String): Map<String, Any> {
         val today = Instant.ofEpochMilli(now).atZone(zone).toLocalDate()
         val first = if (weekly) today.minusDays(today.dayOfWeek.value - 1L) else today.withDayOfMonth(1)
-        val selected = days.filter { it.date in first..today && it.coverage > 0 }
+        val startAt = first.atStartOfDay(zone).toInstant().toEpochMilli()
+        val inPeriod = days.filter { it.date in first..today && it.coverage > 0 }
+        // Old-zone buckets straddling the requested boundary cannot be split after aggregation.
+        val selected = inPeriod.filter { it.firstAt >= startAt && it.untilAt <= now }
         val aggregate = mutableMapOf<UsageTag, Long>()
         if (detail != "total") {
             for (day in selected) for ((tag, duration) in day.totals) {
@@ -68,7 +76,7 @@ internal class UsageBook(val days: MutableList<UsageDay> = mutableListOf()) {
         }
         return mapOf(
             "observed_at" to now / 1000,
-            "start_at" to first.atStartOfDay(zone).toEpochSecond(),
+            "start_at" to startAt / 1000,
             "timezone" to zone.id,
             "covered_days" to selected.map { it.date }.distinct().size,
             "period_days" to (today.toEpochDay() - first.toEpochDay() + 1).toInt(),
@@ -76,7 +84,7 @@ internal class UsageBook(val days: MutableList<UsageDay> = mutableListOf()) {
             "sessions" to selected.sumOf { it.sessions },
             "top" to aggregate.entries.sortedByDescending { it.value }.filter { it.value >= 1000 }
                 .take(5).map { it.key.fields() + ("seconds" to it.value / 1000) },
-            "mixed_timezone" to selected.any { it.zone != zone },
+            "mixed_timezone" to inPeriod.any { it.zone != zone },
         )
     }
 }
@@ -99,6 +107,7 @@ internal class UsageWindow(
     private val switches = ArrayDeque<Long>()
     private val screen = ArrayDeque<Pair<Long, Long>>()
     private var session = false
+    private var locked = false
     private var pending: Segment? = null
 
     fun consume(rows: List<UsageRow>, end: Long, book: UsageBook?) {
@@ -106,11 +115,13 @@ internal class UsageWindow(
         for (row in rows.filter { it.at in cursor until end }.distinct().sortedBy { it.at }) {
             advance(row.at, book)
             when (row.kind) {
-                UsageKind.ON -> {
-                    if (!awake) session = true
-                    awake = true
+                UsageKind.ON, UsageKind.UNLOCK -> {
+                    if (row.kind == UsageKind.UNLOCK) locked = false
+                    if (!awake && !locked) session = true
+                    awake = !locked
                 }
-                UsageKind.OFF, UsageKind.RESET -> {
+                UsageKind.OFF, UsageKind.RESET, UsageKind.LOCK -> {
+                    if (row.kind != UsageKind.OFF) locked = true
                     awake = false
                     pending = null
                     active.clear()

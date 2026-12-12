@@ -89,6 +89,23 @@ class UsageWindowTest {
     }
 
     @Test
+    fun `keyguard prevents lock screen wakeups counting and clock rollback never doubles a day`() {
+        val window = UsageWindow(start, zone, "host")
+        val book = UsageBook()
+        val rows = listOf(
+            row(1, UsageKind.LOCK), row(2, UsageKind.OFF), row(3, UsageKind.ON),
+            row(4, UsageKind.RESUME, "test", tag = game), row(6, UsageKind.END, "test"),
+            row(7, UsageKind.UNLOCK),
+        )
+        window.consume(rows, start + 9000, book)
+        assertEquals(3000L, book.days.single().screen)
+        assertFalse(window.recent(start + 9000, "alias").containsKey("category"))
+        book.add(start, start + 9000, zone, true, false, game)
+        assertEquals(3000L, book.days.single().screen)
+        assertTrue(book.days.single().totals.isEmpty())
+    }
+
+    @Test
     fun `two fresh reads preserve a closed long segment without refreshing its clock`() {
         val window = UsageWindow(start, zone, "host")
         val closed = start + 1_802_000
