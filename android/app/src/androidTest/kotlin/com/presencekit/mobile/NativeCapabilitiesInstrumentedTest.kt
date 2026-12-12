@@ -44,7 +44,7 @@ class NativeCapabilitiesInstrumentedTest {
         val messages = manager.getNotificationChannel(NotificationChannels.MESSAGE_ID)
         assertNotNull(service)
         assertNotNull(messages)
-        assertEquals(NotificationManager.IMPORTANCE_MIN, service!!.importance)
+        assertEquals(NotificationManager.IMPORTANCE_LOW, service!!.importance)
         assertEquals(NotificationManager.IMPORTANCE_HIGH, messages!!.importance)
     }
 

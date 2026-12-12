@@ -45,7 +45,7 @@ import java.util.concurrent.atomic.AtomicInteger
                     if (config == null) {
                         schedulePollingFallback("relay configuration unavailable")
                         running = false
-                        stopSelf()
+                        if (foregroundStarted && !FcmPush.foreground) runOneShotPoll(0)
                         return@Thread
                     }
                     activatePollingFallbackIfThresholdReached()
@@ -75,6 +75,7 @@ import java.util.concurrent.atomic.AtomicInteger
                 }
             } finally {
                 relayInFlight = false
+                if (running && !FcmPush.foreground && foregroundStarted) runRelayIfIdle()
             }
         }.apply {
             name = "companion-mobile-relay"
@@ -100,6 +101,7 @@ import java.util.concurrent.atomic.AtomicInteger
                 connection.errorStream?.close()
                 throw IOException("HTTP $statusCode")
             }
+            if (!running || FcmPush.foreground || activeRelayConnection !== connection) return
             val generation = activateRelayConsumer()
             BufferedReader(InputStreamReader(connection.inputStream, Charsets.UTF_8)).use { reader ->
                 readRelayStream(reader, generation)

@@ -51,7 +51,8 @@ internal object FcmPush {
     private fun prefs(context: Context): SharedPreferences =
         context.getSharedPreferences(BackendSecurityPolicy.PREFS_NAME, Context.MODE_PRIVATE)
 
-    fun enabled(prefs: SharedPreferences): Boolean = prefs.getBoolean(ENABLED, false)
+    fun enabled(prefs: SharedPreferences): Boolean =
+        !prefs.getBoolean(NotificationBar.MIGRATED, false) && prefs.getBoolean(ENABLED, false)
 
     private fun hasFirebase(context: Context) = FirebaseApp.getApps(context).isNotEmpty()
 

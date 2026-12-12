@@ -68,7 +68,6 @@ class MobileNotificationService : Service() {
 
     override fun onCreate() {
         super.onCreate()
-        isServiceRunning = true
         createNotificationChannel()
         networkObserver = MobileNetworkObserver(this) {
             networkGeneration.incrementAndGet()
@@ -82,7 +81,6 @@ class MobileNotificationService : Service() {
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        ensureForeground("\u7b49\u5f85\u65b0\u6d88\u606f")
         val scheduledOneShot = intent?.getBooleanExtra(scheduledOneShotExtra, false) == true
         val debugContent = intent?.getStringExtra("debugDeliveryContent").orEmpty()
         if (debugContent.isNotBlank() && intent != null) {
@@ -93,42 +91,66 @@ class MobileNotificationService : Service() {
             return START_NOT_STICKY
         }
         val prefs = servicePrefs()
-        val token = BackendSecurityPolicy.adminToken(this, prefs)
-        val baseUrl = backendBaseUrl()
-        val gateError = when {
-            scheduledOneShot && !prefs.getBoolean("backgroundNotificationsEnabled", false) ->
-                "background notifications disabled"
-            token.isBlank() -> "token invalid: missing credential"
-            baseUrl == null || !BackendSecurityPolicy.isAllowedBaseUrl(baseUrl, prefs) ->
-                "origin rejected"
-            else -> null
-        }
-        if (gateError != null) {
-            recordBackgroundError(gateError)
+        if (!NotificationBar.migrate(prefs, false) || NotificationBar.gate(this, prefs) != null) {
             stopForegroundAndSelf(startId)
             return START_NOT_STICKY
         }
-        if (scheduledOneShot) {
-            fallbackPollScheduled = false
-            if (!running && relayConfig() != null) {
-                running = true
-                timeoutTriggered = false
-                startConsumerCoordinator(startId)
-            }
-            if (consumerSource == ConsumerSource.RELAY) {
-                runConnectedSafetyPoll()
-                return START_STICKY
-            }
-            runOneShotPoll(startId)
-            return if (running) START_STICKY else START_NOT_STICKY
+        try {
+            ensureForeground("connecting")
+        } catch (error: RuntimeException) {
+            recordBackgroundError("service start rejected: ${error.javaClass.simpleName}")
+            stopForegroundAndSelf(startId)
+            return START_NOT_STICKY
         }
-        if (!running) {
-            Log.d(tag, "starting background consumer")
-            running = true
-            timeoutTriggered = false
-            startConsumerCoordinator(startId)
+        instance = this
+        isServiceRunning = true
+        NotificationBar.markStarted(prefs)
+        if (FcmPush.foreground) pauseConsumer()
+        else {
+            prefs.edit().putBoolean("mobileAppInForeground", false).apply()
+            background(scheduledOneShot)
         }
         return START_STICKY
+    }
+
+    internal fun route() = when {
+        consumerSource == ConsumerSource.RELAY -> "relay"
+        !running || fallbackPollScheduled -> "poll"
+        else -> "connecting"
+    }
+
+    internal fun refreshIdentity() {
+        updateForegroundNotification(if (servicePrefs().contains("lastBackgroundError")) "offline" else "online")
+    }
+
+    internal fun pauseConsumer(refresh: Boolean = true) {
+        running = false
+        pollGeneration.incrementAndGet()
+        networkGeneration.incrementAndGet()
+        consumerSource = ConsumerSource.WAITING_RELAY
+        relaySignalPollPending = false
+        activeRelayConnection?.disconnect()
+        activePollConnection?.disconnect()
+        cancelSupplementalPoll()
+        fallbackPollScheduled = false
+        if (refresh) refreshIdentity()
+    }
+
+    internal fun background(scheduled: Boolean = false) {
+        if (FcmPush.foreground || !foregroundStarted || !isServiceRunning) return
+        if (NotificationBar.gate(this, servicePrefs()) != null) {
+            NotificationBar.stop(this, servicePrefs())
+            return
+        }
+        if (scheduled) fallbackPollScheduled = false
+        if (!running) {
+            running = true
+            timeoutTriggered = false
+            startConsumerCoordinator(0)
+        } else if (scheduled) {
+            if (consumerSource == ConsumerSource.RELAY) runConnectedSafetyPoll()
+            else runOneShotPoll(0)
+        }
     }
 
     override fun onTimeout(startId: Int, fgsType: Int) {
@@ -167,7 +189,7 @@ class MobileNotificationService : Service() {
         val config = relayConfig()
         if (config == null) {
             recordRelayStatus("unconfigured", null)
-            updateForegroundNotification("\u4e2d\u7ee7\u672a\u914d\u7f6e\uff0c\u4ec5\u5468\u671f\u8865\u507f")
+            updateForegroundNotification("connecting")
             running = false
             runOneShotPoll(startId)
             return
@@ -175,44 +197,9 @@ class MobileNotificationService : Service() {
         consumerSource = ConsumerSource.WAITING_RELAY
         relayUnavailableSince = System.currentTimeMillis()
         recordRelayStatus("connecting", null)
-        updateForegroundNotification("\u6b63\u5728\u8fde\u63a5\u4e2d\u7ee7")
+        updateForegroundNotification("connecting")
         runRelayIfIdle()
     }
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-    // An open SSE socket does not prove every wake signal arrived. This
-    // bounded authenticated poll drains durable queue entries whose signal
-    // was lost without tearing down the relay connection.
-
-
-
-
-
-
-
 
     override fun onDestroy() {
         synchronized(this) {
@@ -220,7 +207,11 @@ class MobileNotificationService : Service() {
             lastForegroundText = null
         }
         Log.d(tag, "service destroyed")
-        isServiceRunning = false
+        if (instance === this) {
+            instance = null
+            isServiceRunning = false
+            NotificationBar.markStopped(servicePrefs())
+        }
         running = false
         networkObserver?.stop()
         networkObserver = null
@@ -235,56 +226,18 @@ class MobileNotificationService : Service() {
     override fun onBind(intent: Intent?): IBinder? = null
 
     internal fun stopForegroundAndSelf(startId: Int) {
+        pauseConsumer(refresh = false)
+        if (instance === this) isServiceRunning = false
         foregroundStarted = false
         servicePrefs().edit().putBoolean("backgroundNotificationServiceRunning", false).apply()
         stopForeground(true)
         stopSelf(startId)
     }
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
     // 专用于补偿轮询端点：将连接引用暴露给 onDestroy() 以便主动 disconnect()。
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
     companion object {
+        @Volatile internal var instance: MobileNotificationService? = null
         const val openLatestMessageAction = "com.presencekit.mobile.OPEN_LATEST_MESSAGE"
 
         @Volatile
@@ -334,8 +287,6 @@ class MobileNotificationService : Service() {
         }
     }
 
-
-
     internal data class OverlayRequest(
         val mode: String,
         val route: String,
@@ -354,19 +305,10 @@ class MobileNotificationService : Service() {
         RELAY,
     }
 
-
-
-
-
     // Title for a background message. Prefer the envelope speaker (`char_id`)
     // so a non-current role is still named correctly; never switch the local
     // Reality session. Cached current-session name remains the fallback for
     // unscoped/legacy envelopes.
-
-
-
-
-
 
     // Banner preview budget: ~15 CJK chars/line, 2 lines max before it looks
     // cramped on a heads-up notification \u2014 measured empirically on-device, not
@@ -380,12 +322,5 @@ class MobileNotificationService : Service() {
     // one reply into multiple chat bubbles) is ever shown in the popup; the
     // rest is truncated with an ellipsis, same as if that first paragraph
     // alone had run past the 2-line budget. Full text is one tap away in-app.
-
-
-
-
-
-
-
 
 }

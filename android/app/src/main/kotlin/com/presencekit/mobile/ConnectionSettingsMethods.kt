@@ -57,6 +57,7 @@ internal fun NativeActivityRuntime.dispatchConnectionSettingsMethods(call: Metho
                             val next = BackendSecurityPolicy.originFor(value)
                             if (previous != next && FcmPush.enabled(prefs)) FcmPush.disconnect(this)
                             prefs.edit().putString("backendBaseUrl", value).apply()
+                            if (previous != next) NotificationBar.reconcile(this, prefs)
                             if (previous != next) {
                                 MobileDeliveryStateStore.of(prefs).clearCursorForScopeChange()
                             }
@@ -72,7 +73,11 @@ internal fun NativeActivityRuntime.dispatchConnectionSettingsMethods(call: Metho
                         val value = call.argument<String>("value").orEmpty().trim()
                         val previous = BackendSecurityPolicy.adminToken(this, prefs)
                         if (previous != value && FcmPush.enabled(prefs)) FcmPush.disconnect(this)
-                        if (BackendSecurityPolicy.replaceAdminToken(this, prefs, value)) result.success(null)
+                        if (BackendSecurityPolicy.replaceAdminToken(this, prefs, value)) {
+                            if (value.isEmpty()) NotificationBar.stop(this, prefs)
+                            else NotificationBar.reconcile(this, prefs)
+                            result.success(null)
+                        }
                         else result.error("credential_write_failed", "Could not securely save credential", null)
                     }
                     "getOwnerUserId" -> {
@@ -90,6 +95,7 @@ internal fun NativeActivityRuntime.dispatchConnectionSettingsMethods(call: Metho
                             prefs.edit().putString(BackendSecurityPolicy.OWNER_USER_ID_KEY, value).apply()
                         }
                         if (previous != value) {
+                            NotificationBar.reconcile(this, prefs)
                             MobileDeliveryStateStore.of(prefs).clearCursorForScopeChange()
                         }
                         result.success(null)
@@ -116,6 +122,7 @@ internal fun NativeActivityRuntime.dispatchConnectionSettingsMethods(call: Metho
                             call.argument<String>("owner"),
                             nextCharacter,
                         )
+                        NotificationBar.reconcile(this, prefs)
                         if (rebind && !nextCharacter.isNullOrBlank()) {
                             FcmPush.setEnabled(this, true, nextCharacter)
                         }
@@ -161,6 +168,7 @@ internal fun NativeActivityRuntime.dispatchConnectionSettingsMethods(call: Metho
                     "setProfileDisplayName" -> {
                         val value = call.argument<String>("value").orEmpty().trim()
                         saveProfileDisplayName(prefs, characterSlot(call), value)
+                        MobileNotificationService.instance?.refreshIdentity()
                         result.success(null)
                     }
                     "cacheCharacterDisplayName" -> {
@@ -170,11 +178,16 @@ internal fun NativeActivityRuntime.dispatchConnectionSettingsMethods(call: Metho
                         // Clicking a notification still only sets pendingOpenLatestMessage and
                         // does not switch this-device session character.
                         val value = call.argument<String>("value").orEmpty().trim()
+                        val origin = BackendSecurityPolicy.originFor(prefs.getString("backendBaseUrl", "").orEmpty()).orEmpty()
+                        val owner = BackendSecurityPolicy.ownerUserId(prefs)
+                        val selected = prefs.getString("sessionCharacterId.$origin|$owner", null)?.trim().orEmpty()
+                        val scoped = "cachedCharacterDisplayName.$origin|$owner|$selected"
                         if (value.isBlank()) {
-                            prefs.edit().remove("cachedCharacterDisplayName").apply()
+                            prefs.edit().remove("cachedCharacterDisplayName").remove(scoped).apply()
                         } else {
-                            prefs.edit().putString("cachedCharacterDisplayName", value).apply()
+                            prefs.edit().putString("cachedCharacterDisplayName", value).putString(scoped, value).apply()
                         }
+                        MobileNotificationService.instance?.refreshIdentity()
                         result.success(null)
                     }
                     "pickProfileImage" -> {
@@ -201,10 +214,12 @@ internal fun NativeActivityRuntime.dispatchConnectionSettingsMethods(call: Metho
                             result.success(false)
                         } else {
                             result.success(saveProfileAvatar(bytes, characterSlot(call)))
+                            MobileNotificationService.instance?.refreshIdentity()
                         }
                     }
                     "deleteProfileAvatar" -> {
                         deleteProfileAvatar(characterSlot(call))
+                        MobileNotificationService.instance?.refreshIdentity()
                         result.success(null)
                     }
                     "getChatAppearance" -> {

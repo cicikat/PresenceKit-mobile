@@ -77,28 +77,33 @@ internal fun NativeActivityRuntime.dispatchProfileSettingsMethods(call: MethodCa
                     "getBackgroundNotificationsEnabled" -> {
                         result.success(prefs.getBoolean("backgroundNotificationsEnabled", false))
                     }
+                    "getNotificationBarStatus" -> {
+                        if (!NotificationBar.migrate(prefs, false)) {
+                            result.error("save_failed", "Notification migration was not saved", null)
+                        } else {
+                            result.success(NotificationBar.status(this, prefs))
+                            if (prefs.getBoolean("notificationBarPowerHint", false)) {
+                                prefs.edit().putBoolean("notificationBarPowerHint", false).apply()
+                            }
+                        }
+                    }
                     "setBackgroundNotificationsEnabled" -> {
-                        val value = call.argument<Boolean>("value") ?: true
-                        if (!prefs.edit().putBoolean("backgroundNotificationsEnabled", value).commit()) {
+                        val value = call.argument<Boolean>("value") == true
+                        if (!NotificationBar.save(prefs, value)) {
                             result.error("save_failed", "Notification preference was not saved", null)
                             return true
                         }
-                        if (value && FcmPush.enabled(prefs)) FcmPush.disconnect(this)
                         if (!value) {
                             MessageEdgeService.stopIfInactive(this)
-                            MessageBubble.dismiss(this)
-                            stopService(Intent(this, MobileNotificationService::class.java))
-                            MobileNotificationService.cancelScheduledFallback(this)
-                            prefs.edit().putBoolean("backgroundNotificationServiceRunning", false).apply()
+                            MessageBubble.configure(this, false, false)
+                            NotificationBar.stop(this, prefs)
+                        } else {
+                            NotificationBar.reconcile(this, prefs, manual = true)
                         }
                         result.success(null)
                     }
                     "startBackgroundNotifications" -> {
-                        if (!prefs.getBoolean("mobileAppInForeground", true) &&
-                            shouldRunRelayService(prefs)
-                        ) {
-                            startMobileNotificationService()
-                        }
+                        NotificationBar.reconcile(this, prefs)
                         result.success(null)
                     }
                     "debugBackgroundDelivery" -> {
@@ -150,7 +155,7 @@ internal fun NativeActivityRuntime.dispatchProfileSettingsMethods(call: MethodCa
                     "getFcmPushStatus" -> result.success(FcmPush.status(this))
                     "setFcmPushEnabled" -> {
                         val enabled = call.argument<Boolean>("enabled") == true
-                        val changed = FcmPush.setEnabled(this, enabled, call.argument<String>("charId"))
+                        val changed = !prefs.getBoolean(NotificationBar.MIGRATED, false) && FcmPush.setEnabled(this, enabled, call.argument<String>("charId"))
                         if (!changed) {
                             result.error("push_unavailable", "System message alerts are unavailable", null)
                             return true
@@ -177,6 +182,7 @@ internal fun NativeActivityRuntime.dispatchProfileSettingsMethods(call: MethodCa
                     "getBackgroundPollStatus" -> {
                         result.success(
                             mapOf(
+                                "transport" to NotificationBar.status(this, prefs)["transport"],
                                 "lastBackgroundPollAt" to prefs.getLong("lastBackgroundPollAt", 0L),
                                 "pendingCount" to MobileDeliveryStateStore.of(prefs).pendingCount(),
                                 "pendingLimit" to MobileDeliveryStateStore.PENDING_CAP,

@@ -57,7 +57,7 @@
             android:foregroundServiceType="specialUse">
             <property
                 android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
-                android:value="Persistent SSE relay for receiving proactive messages" />
+                android:value="Visible user-controlled character notification bar and background message delivery via SSE or periodic checks" />
         </service>
         <service
             android:name=".UsageSamplingService"

@@ -34,6 +34,9 @@ class MainActivity : FlutterActivity() {
     private var phoneUsage: PhoneUsageBridge? = null
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        val prefs = getSharedPreferences(BackendSecurityPolicy.PREFS_NAME, Context.MODE_PRIVATE)
+        NotificationBar.detectKilled(this, prefs)
+        NotificationBar.migrate(prefs, NotificationBar.fresh(this, prefs))
         runtime.recordNotificationOpen(intent)
         runtime.enterFullscreen()
     }
@@ -47,15 +50,11 @@ class MainActivity : FlutterActivity() {
     override fun onResume() {
         super.onResume()
         FcmPush.foreground = true
-        MessageEdgeService.onVisible(this)
-        FcmPush.refresh(this)
         runtime.ambientSensors.refresh(true)
         phoneUsage?.foreground(true)
         val prefs = getSharedPreferences(BackendSecurityPolicy.PREFS_NAME, Context.MODE_PRIVATE)
         prefs.edit().putBoolean("mobileAppInForeground", true).apply()
-        stopService(Intent(this, MobileNotificationService::class.java))
-        MobileNotificationService.cancelScheduledFallback(this)
-        prefs.edit().putBoolean("backgroundNotificationServiceRunning", false).apply()
+        if (NotificationBar.migrate(prefs, false)) NotificationBar.reconcile(runtime, prefs)
         runtime.enterFullscreen()
     }
 
@@ -76,23 +75,17 @@ class MainActivity : FlutterActivity() {
         FcmPush.foreground = false
         val prefs = getSharedPreferences(BackendSecurityPolicy.PREFS_NAME, Context.MODE_PRIVATE)
         prefs.edit().putBoolean("mobileAppInForeground", false).apply()
-        val backendBaseUrl = prefs.getString("backendBaseUrl", null)?.trim().orEmpty()
-            .ifEmpty { "http://127.0.0.1:8080" }
-        if (!FcmPush.enabled(prefs) && prefs.getBoolean("backgroundNotificationsEnabled", false) &&
-            BackendSecurityPolicy.adminToken(this, prefs).isNotBlank() &&
-            BackendSecurityPolicy.isAllowedBaseUrl(backendBaseUrl, prefs)
-        ) {
-            runtime.startMobileNotificationService()
-        }
+        // A background transition never starts a new foreground service.
+        MobileNotificationService.instance?.background()
     }
 
     override fun onRequestPermissionsResult(
         requestCode: Int, permissions: Array<out String>, grantResults: IntArray,
     ) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
-        FcmPush.refresh(this)
-        // Flutter notification settings re-read the native consent on resume;
-        // denying system permission does not erase the saved reception choice.
+        if (requestCode == 2401) {
+            NotificationBar.reconcile(runtime, getSharedPreferences(BackendSecurityPolicy.PREFS_NAME, Context.MODE_PRIVATE))
+        }
     }
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {

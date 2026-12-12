@@ -37,12 +37,12 @@ import java.util.concurrent.atomic.AtomicInteger
     internal fun MobileNotificationService.runOneShotPoll(startId: Int) {
         if (servicePrefs().getBoolean("mobileAppInForeground", false)) {
             cancelSupplementalPoll()
-            if (!running) stopForegroundAndSelf(startId)
+            if (!foregroundStarted) stopForegroundAndSelf(startId)
             return
         }
         if (consumerSource == MobileNotificationService.ConsumerSource.RELAY) {
             cancelSupplementalPoll()
-            if (!running) stopForegroundAndSelf(startId)
+            if (!foregroundStarted) stopForegroundAndSelf(startId)
             return
         }
         val started = synchronized(pollStateLock) {
@@ -57,9 +57,12 @@ import java.util.concurrent.atomic.AtomicInteger
             scheduleSupplementalPoll(supplementalPollIntervalMs)
             return
         }
+        val epoch = pollGeneration.get()
         Thread {
             try {
-                pollOnce(allowRelayFallback = true)
+                if (pollGeneration.get() != epoch || FcmPush.foreground) return@Thread
+                val ok = pollOnce(allowRelayFallback = true)
+                if (epoch == pollGeneration.get()) updateForegroundNotification(if (ok) "online" else "offline")
             } finally {
                 synchronized(pollStateLock) {
                     pollInFlight = false
@@ -67,9 +70,6 @@ import java.util.concurrent.atomic.AtomicInteger
                 resumePendingRelaySignalPoll()
                 if (consumerSource != MobileNotificationService.ConsumerSource.RELAY && shouldScheduleSupplementalPoll()) {
                     scheduleSupplementalPoll(supplementalPollIntervalMs)
-                }
-                if (!running) {
-                    stopForegroundAndSelf(startId)
                 }
             }
         }.apply {
@@ -115,7 +115,8 @@ import java.util.concurrent.atomic.AtomicInteger
     internal fun MobileNotificationService.shouldScheduleSupplementalPoll(): Boolean {
         val prefs = servicePrefs()
         val baseUrl = backendBaseUrl()
-        return prefs.getBoolean("backgroundNotificationsEnabled", false) &&
+        return !FcmPush.foreground && !prefs.getBoolean("mobileAppInForeground", false) &&
+            prefs.getBoolean("backgroundNotificationsEnabled", false) &&
             BackendSecurityPolicy.adminToken(this, prefs).isNotBlank() &&
             baseUrl != null &&
             BackendSecurityPolicy.isAllowedBaseUrl(baseUrl, prefs)
@@ -166,6 +167,8 @@ import java.util.concurrent.atomic.AtomicInteger
     ): Boolean {
         val prefs = servicePrefs()
         val gen = pollGeneration.get()
+        if (prefs.getBoolean(NotificationBar.MIGRATED, false) &&
+            (FcmPush.foreground || !prefs.getBoolean(NotificationBar.ENABLED, false))) return false
         if (!allowRelayConnected && consumerSource == MobileNotificationService.ConsumerSource.RELAY ||
             running && !allowRelayFallback
         ) {
