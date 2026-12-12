@@ -26,8 +26,7 @@ class UsageSamplingService : Service() {
     private var current: Lease? = null
     private val lockEvents = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
-            val owner = current ?: return
-            if (active(owner) && owner.allowed()) owner.event("tick")
+            tickIfVisible()
         }
     }
 
@@ -39,13 +38,30 @@ class UsageSamplingService : Service() {
     }
     private val tick = object : Runnable {
         override fun run() {
-            val owner = current ?: return
-            if (lease !== owner || !owner.allowed() || !visible(this@UsageSamplingService)) {
-                stopSelf()
-                return
-            }
-            owner.event("tick")
-            main.postDelayed(this, 20_000)
+            if (tickIfVisible()) main.postDelayed(this, 20_000)
+        }
+    }
+
+    private fun tickIfVisible(): Boolean {
+        val owner = current ?: return false
+        if (!active(owner) || !owner.allowed() || !visible(this)) {
+            finishSession()
+            stopSelf()
+            return false
+        }
+        owner.event("tick")
+        return active(owner)
+    }
+
+    // stopSelf is asynchronous. Retire the lease before another broadcast or timer can tick.
+    private fun finishSession() {
+        main.removeCallbacks(tick)
+        val owner = current ?: return
+        current = null
+        if (running === owner) running = null
+        if (lease === owner) {
+            lease = null
+            owner.event("stopped")
         }
     }
 
@@ -53,6 +69,7 @@ class UsageSamplingService : Service() {
         val request = lease
         if (request == null || intent?.action != START || !request.allowed()) {
             if (request != null && current == null) current = request
+            finishSession()
             stopSelf()
             return START_NOT_STICKY
         }
@@ -79,20 +96,16 @@ class UsageSamplingService : Service() {
             request.event("started")
             main.removeCallbacks(tick)
             main.postDelayed(tick, 8_000)
-        }.onFailure { stopSelf() }
+        }.onFailure {
+            finishSession()
+            stopSelf()
+        }
         return START_NOT_STICKY
     }
 
     override fun onDestroy() {
         unregisterReceiver(lockEvents)
-        main.removeCallbacks(tick)
-        current?.let { owner ->
-            if (running === owner) running = null
-            if (lease === owner) {
-                lease = null
-                owner.event("stopped")
-            }
-        }
+        finishSession()
         stopForeground(STOP_FOREGROUND_REMOVE)
         super.onDestroy()
     }

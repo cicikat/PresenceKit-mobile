@@ -132,8 +132,17 @@ class MessageEdgeService : Service() {
             it.getBoolean("backgroundNotificationsEnabled", false) || FcmPush.enabled(it)
         }
 
+        private fun barAllowsEdge(context: Context): Boolean {
+            val prefs = prefs(context)
+            return if (prefs.getBoolean(NotificationBar.MIGRATED, false)) {
+                NotificationBar.gate(context, prefs) == null
+            } else {
+                receiving(context) && NotificationChannels.canShowMessages(context)
+            }
+        }
+
         private fun allowed(context: Context) = Build.VERSION.SDK_INT >= 26 &&
-            Settings.canDrawOverlays(context) && receiving(context) && NotificationChannels.canShowMessages(context) &&
+            Settings.canDrawOverlays(context) && barAllowsEdge(context) &&
             context.getSystemService(NotificationManager::class.java)
                 .getNotificationChannel(CHANNEL)?.importance != NotificationManager.IMPORTANCE_NONE
 
