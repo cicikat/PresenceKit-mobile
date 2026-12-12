@@ -13,6 +13,7 @@ import '../chat_session_coordinator.dart';
 import '../mobile_realtime_controller.dart';
 import '../chat_scroll_controller.dart';
 import '../conversation_control.dart';
+import 'chat_tasks.dart';
 
 enum ChatDeliverySource { initialSync, catchUp, live }
 
@@ -76,6 +77,7 @@ class ChatRuntimeState {
   final ChatScrollController scrollController = ChatScrollController();
   bool controlRereadDates = false;
   late final ConversationControl conversationControl;
+  late final ChatTasks tasks;
   bool controlBusy = false;
   final List<ChatMessage> history = [];
   final List<ChatMessage> sent = [];
@@ -111,6 +113,7 @@ class ChatRuntimeState {
   final Duration queueWaitTimeout;
   Timer? queueExpiryTimer;
   final preDispatchStops = <String, Completer<BackendChatResponse>>{};
+  final taskAcceptances = <String, Completer<BackendChatResponse?>>{};
   String? localWaitRequest;
   bool loadingHistory = false;
   bool loadingMoreHistory = false;

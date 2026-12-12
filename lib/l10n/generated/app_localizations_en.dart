@@ -250,6 +250,33 @@ class AppLocalizationsEn extends AppLocalizations {
       'Still waiting for a reply. You can keep chatting.';
 
   @override
+  String get chatJobLabel => 'Background task';
+
+  @override
+  String get chatJobQueued => 'Accepted';
+
+  @override
+  String get chatJobRunning => 'In progress';
+
+  @override
+  String get chatJobWaiting => 'Waiting for your confirmation';
+
+  @override
+  String get chatJobDone => 'Completed';
+
+  @override
+  String get chatJobFailed => 'Task failed';
+
+  @override
+  String get chatJobCancelled => 'Cancelled';
+
+  @override
+  String get chatJobUnknown => 'Progress unavailable';
+
+  @override
+  String get chatJobRefresh => 'Check progress';
+
+  @override
   String get chatCheckReply => 'Check for a reply';
 
   @override

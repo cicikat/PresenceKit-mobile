@@ -218,6 +218,7 @@ class ChatDispatch {
       return;
     }
     final stop = Completer<BackendChatResponse>();
+    final acceptedTask = Completer<BackendChatResponse?>();
     runtime.preDispatchStops[row.requestId] = stop;
     final user = callbacks.internalRenderOutgoing(row);
     final anchor = ChatMessage(
@@ -276,6 +277,8 @@ class ChatDispatch {
           }
           runtime.preDispatchStops.remove(row.requestId);
           dispatched = true;
+          runtime.taskAcceptances[row.requestId] = acceptedTask;
+          runtime.tasks.schedule();
           final backend = runtime.backend();
           final snapshot = runtime.voiceScope?.call();
           if (snapshot != null &&
@@ -303,27 +306,40 @@ class ChatDispatch {
                 );
         },
       );
-      final response = await Future.any([pending, stop.future]).timeout(
-        runtime.outgoingAttemptTimeout,
-        onTimeout: () {
-          expired = true;
-          // The remote operation may still finish. Retain its original ID and
-          // consume its late result without keeping the sending slot occupied.
-          unawaited(
-            pending.then<void>(
-              (response) => internalReconcileLateOutgoing(
-                response,
-                row,
-                scope,
-                user,
-                anchor,
-              ),
-              onError: (Object error, StackTrace stack) {},
+      void reconcileLater() {
+        unawaited(
+          pending.then<void>(
+            (response) => internalReconcileLateOutgoing(
+              response,
+              row,
+              scope,
+              user,
+              anchor,
             ),
+            onError: (Object error, StackTrace stack) {},
+          ),
+        );
+      }
+
+      final response =
+          await Future.any<BackendChatResponse?>([
+            pending,
+            stop.future,
+            acceptedTask.future,
+          ]).timeout(
+            runtime.outgoingAttemptTimeout,
+            onTimeout: () {
+              expired = true;
+              reconcileLater();
+              throw TimeoutException('mobile_send_wait_expired');
+            },
           );
-          throw TimeoutException('mobile_send_wait_expired');
-        },
-      );
+      if (response == null) {
+        // The server already stored this task. A delayed HTTP response
+        // cannot block the next send or justify dispatching this one again.
+        reconcileLater();
+        return;
+      }
       if (response.criticalWritten == false) {
         throw const BackendException(
           'execution_outcome_unknown',
@@ -397,10 +413,14 @@ class ChatDispatch {
       }
     } finally {
       expired = true;
+      runtime.taskAcceptances.remove(row.requestId);
       runtime.preDispatchStops.remove(row.requestId);
       if (callbacks.internalScopeStillLive(generation, scope)) {
         if (!confirmed) runtime.sent.removeWhere((m) => m.id == anchor.id);
         runtime.sending = false;
+        if (dispatched) {
+          runtime.tasks.schedule(const Duration(milliseconds: 350));
+        }
         callbacks.internalEndLocalWait(requestId: row.requestId);
         if (runtime.pollingEnabled) {
           callbacks.internalBeginNextQueuedWait(scope);

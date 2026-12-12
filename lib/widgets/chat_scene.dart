@@ -19,6 +19,7 @@ import 'edge_refresh.dart';
 import 'reasoning_widgets.dart';
 import 'tool_activity_widgets.dart';
 import 'chat_artifact_widgets.dart';
+import 'chat_task_card.dart';
 
 class ChatScene extends StatelessWidget {
   const ChatScene({
@@ -142,19 +143,16 @@ class ChatScene extends StatelessWidget {
     final himTyping = controller.himTyping;
     final loadingMoreHistory = controller.loadingMoreHistory;
     final historyLoaded = controller.historyLoaded;
-    final historyMessages = controller.history;
-    final sentMessages = controller.sent;
+    final timeline = controller.timeline;
     final visibleMessageLimit = controller.visibleMessageLimit;
     final scrollController = controller.scrollController;
     final showJumpToLatest = controller.showJumpToLatest;
     final unreadHimCount = controller.unreadHimCount;
     final presence = PresenceSnapshot.current(l10n);
-    final totalMessageCount = historyMessages.length + sentMessages.length;
+    final totalMessageCount = timeline.length;
     ChatMessage? messageAt(int index) {
       if (index < 0 || index >= totalMessageCount) return null;
-      return index < historyMessages.length
-          ? historyMessages[index]
-          : sentMessages[index - historyMessages.length];
+      return timeline[index];
     }
     final hiddenMessageCount = math.max(
       0,
@@ -180,15 +178,14 @@ class ChatScene extends StatelessWidget {
       if (classic) MetaLine(c: c, text: todayLine),
       if (letter && historyLoaded && totalMessageCount == 0 && !himTyping)
         WujianChatEmptyState(c: c),
-      if (!letter && historyLoaded && historyMessages.isEmpty)
+      if (!letter && historyLoaded && timeline.isEmpty)
         MetaLine(c: c, text: l10n.chatEmptyHistory),
       SizedBox(height: hasReferenceShell(layout) ? 0 : 14),
     ];
     final rowIds = <Object>[
       for (var i = 0; i < metaItems.length; i++) 'meta-$i',
-      for (final message
-          in historyMessages.followedBy(sentMessages).skip(hiddenMessageCount))
-        message.id,
+      for (final message in timeline.skip(hiddenMessageCount))
+        message.task == null ? message.id : 'task-${message.task!.id}',
       if (himTyping) 'typing',
     ];
     return Stack(
@@ -316,17 +313,17 @@ class ChatScene extends StatelessWidget {
                     }
                     final globalMessageIndex =
                         hiddenMessageCount + messageIndex;
-                    final m = globalMessageIndex < historyMessages.length
-                        ? historyMessages[globalMessageIndex]
-                        : sentMessages[globalMessageIndex -
-                              historyMessages.length];
-                    final previous = globalMessageIndex > 0
-                        ? (globalMessageIndex - 1 < historyMessages.length
-                              ? historyMessages[globalMessageIndex - 1]
-                              : sentMessages[globalMessageIndex -
-                                    1 -
-                                    historyMessages.length])
-                        : null;
+                    final m = timeline[globalMessageIndex];
+                    final previous = messageAt(globalMessageIndex - 1);
+                    if (m.task case final task?) {
+                      return ChatTaskCard(
+                        key: ValueKey('task-${task.id}'),
+                        c: c,
+                        task: task,
+                        unavailable: m.taskUnavailable,
+                        refresh: controller.refreshTasks,
+                      );
+                    }
                     final showDateDivider =
                         m.dateKey != null && m.dateKey != previous?.dateKey;
                     if (m.role == 'tool') {
@@ -372,12 +369,7 @@ class ChatScene extends StatelessWidget {
                           activities: group,
                         );
                       }
-                      final nextIndex = globalMessageIndex + 1;
-                      final next = nextIndex < historyMessages.length
-                          ? historyMessages[nextIndex]
-                          : nextIndex < totalMessageCount
-                          ? sentMessages[nextIndex - historyMessages.length]
-                          : null;
+                      final next = messageAt(globalMessageIndex + 1);
                       return ToolActivityRow(
                         key: ValueKey('tool-${m.toolActivity!.eventId}'),
                         c: c,
@@ -440,8 +432,7 @@ class ChatScene extends StatelessWidget {
                         ),
                       );
                     }
-                    final preceding = historyMessages
-                        .followedBy(sentMessages)
+                    final preceding = timeline
                         .take(globalMessageIndex)
                         .where((row) => row.role == 'you' || row.role == 'him');
                     final previousMessage = preceding.lastOrNull;

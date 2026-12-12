@@ -6,6 +6,7 @@ class ToolActivity {
     required this.name,
     required this.status,
     this.turnId,
+    this.taskId,
     this.requestId,
     this.seq,
     this.summary,
@@ -44,6 +45,7 @@ class ToolActivity {
   /// (Phase B display projection). Null for standalone (e.g. autonomy)
   /// activities, which keep their own timestamp position.
   final String? turnId;
+  final String? taskId;
 
   /// Request that produced this activity, when the server provides it.
   final String? requestId;
@@ -71,6 +73,7 @@ class ToolActivity {
       name: field('tool_name'),
       status: field('status'),
       turnId: field('turn_id').isEmpty ? null : field('turn_id'),
+      taskId: field('task_id').isEmpty ? null : field('task_id'),
       requestId: field('request_id').isEmpty ? null : field('request_id'),
       seq: value['seq'] is num ? (value['seq'] as num).toInt() : null,
       summary: summary.isEmpty ? null : summary,

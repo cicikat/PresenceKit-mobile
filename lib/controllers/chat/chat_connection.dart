@@ -59,6 +59,7 @@ class ChatConnection {
       return runtime.session.initialSync!;
     }
     if (runtime.session.initialSyncComplete) {
+      unawaited(runtime.tasks.sync());
       runtime.realtime.start();
       internalEnsurePollTimer();
       await callbacks.pollIfBackgroundUnavailable();
@@ -92,6 +93,7 @@ class ChatConnection {
     internalEnsurePollTimer();
     await historyWork;
     if (runtime.session.isStale(generation)) return;
+    unawaited(runtime.tasks.sync());
     runtime.realtime.start();
     if (runtime.historyLoaded && runtime.historyError == null) {
       runtime.session.initialSyncComplete = true;
@@ -138,6 +140,7 @@ class ChatConnection {
   }
 
   void internalCancelReceiveWork() {
+    runtime.tasks.stop();
     runtime.realtime.stop();
     runtime.receiveEpoch++;
     runtime.pollTimer?.cancel();
@@ -152,6 +155,7 @@ class ChatConnection {
     if (!runtime.pollingEnabled || runtime.session.disposed) return;
     internalCancelReceiveWork();
     runtime.backend().resetConnectionPool();
+    unawaited(runtime.tasks.sync());
     runtime.receiveFailures = 0;
     runtime.realtime.start();
     internalEnsurePollTimer();
@@ -309,6 +313,7 @@ class ChatConnection {
     await internalReplayPendingEnvelopes();
     if (runtime.session.isStale(generation)) return;
     final historyWork = callbacks.loadHistory(reconcileLocal: true);
+    unawaited(runtime.tasks.sync());
     await callbacks.activateMobile(source: ChatDeliverySource.catchUp);
     if (runtime.session.isStale(generation)) return;
     if (runtime.mobileActive && runtime.mobileError == null) {
@@ -320,6 +325,7 @@ class ChatConnection {
   }
 
   Future<void> resetForConnectionChange({bool restart = true}) async {
+    runtime.tasks.stop(clear: true);
     runtime.conversationControl.stop(reset: true);
     runtime.controlRereadDates = false;
     runtime.session.beginEpoch();

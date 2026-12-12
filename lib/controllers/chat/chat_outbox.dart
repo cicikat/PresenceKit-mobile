@@ -183,12 +183,13 @@ class ChatOutbox {
   }
 
   Future<void> internalRetryOutgoing(String requestId) async {
+    if (runtime.acceptedRequestIds.contains(requestId)) return;
     final scope = callbacks.internalCaptureScope(runtime.session.generation);
     try {
       final rows = await runtime.outbox.readScope(internalOutboxScope(scope));
       if (!callbacks.internalScopeStillLive(scope.generation, scope)) return;
       final row = rows.where((row) => row.requestId == requestId).firstOrNull;
-      if (row == null) return;
+      if (row == null || runtime.acceptedRequestIds.contains(requestId)) return;
       if (row.state == OutboxState.outcomeUnknown ||
           row.state == OutboxState.sending) {
         await callbacks.refreshConnection();

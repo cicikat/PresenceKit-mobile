@@ -27,6 +27,7 @@ import 'chat/chat_reveal.dart';
 import 'chat/chat_history.dart';
 import 'chat/chat_receive.dart';
 import 'chat/chat_runtime_state.dart';
+import 'chat/chat_tasks.dart';
 
 class ChatController extends ChangeNotifier {
   final _drafts = ChatDraftController();
@@ -132,6 +133,7 @@ class ChatController extends ChangeNotifier {
         }
       },
     );
+    runtime.tasks = ChatTasks(runtime, (request) => _reveal.internalSettleSend(requestId: request), notifyListeners);
     _receive.onCredentialRequest = onCredentialRequest;
     runtime.realtime = MobileRealtimeController(
       backend: runtime.backend,
@@ -406,6 +408,8 @@ class ChatController extends ChangeNotifier {
   set controlBusy(bool value) => runtime.controlBusy = value;
   List<ChatMessage> get history => runtime.history;
   List<ChatMessage> get sent => runtime.sent;
+  List<ChatMessage> get timeline => runtime.tasks.project([...history, ...sent]);
+  Future<void> refreshTasks() => runtime.tasks.sync();
   String? get outboxError => runtime.outboxError;
   set outboxError(String? value) => runtime.outboxError = value;
   MobileRealtimeController get realtime => runtime.realtime;
@@ -552,7 +556,7 @@ class ChatController extends ChangeNotifier {
 
   bool canRetryMessage(ChatMessage message) {
     final row = runtime.outboxRows[message.requestId];
-    return row != null &&
+    return row != null && !runtime.acceptedRequestIds.contains(row.requestId) &&
         (row.locallyStopped ||
             row.state == OutboxState.retryableFailed ||
             (row.state == OutboxState.blocked &&
@@ -591,7 +595,7 @@ class ChatController extends ChangeNotifier {
       notifyListeners();
     }
     if (position.extentBefore < 200) {
-      final total = runtime.history.length + runtime.sent.length;
+      final total = timeline.length;
       if (!internalRevealOlder(total)) unawaited(_history.loadOlderHistory());
     }
   }

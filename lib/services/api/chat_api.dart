@@ -14,6 +14,7 @@ import '../../models/app_models.dart'
         ReplyTarget;
 import '../../models/screen_context.dart';
 import '../../models/chat_delivery_receipt.dart';
+import '../../models/chat_task.dart';
 import '../http_request_budget.dart';
 import '../mobile_realtime_socket.dart';
 import 'backend_transport.dart';
@@ -23,6 +24,43 @@ import 'backend_transport.dart';
 /// only references to transport-core privates were renamed to the
 /// core's internal members.
 mixin BackendChatApi on BackendTransportCore {
+  Future<List<ChatTask>> chatTasks({
+    required String token,
+    required String sessionId,
+    required bool Function() stillCurrent,
+  }) async {
+    final data = await requestInternal(
+      '/v1/chat/tasks',
+      token: token,
+      sessionId: sessionId,
+      canDispatch: stillCurrent,
+      timeout: const Duration(seconds: 8),
+    );
+    final rows = data['tasks'];
+    if (rows is! List) throw const BackendException('invalid_task_list');
+    return rows.map(ChatTask.parse).whereType<ChatTask>().toList();
+  }
+
+  Future<bool> acknowledgeTaskReply({
+    required String taskId,
+    required String messageId,
+    required String token,
+    required String sessionId,
+    required bool Function() stillCurrent,
+  }) async {
+    final response = await requestInternal(
+      '/v1/chat/tasks/ack',
+      method: 'POST',
+      token: token,
+      sessionId: sessionId,
+      body: {'task_id': taskId, 'msg_id': messageId},
+      canDispatch: stillCurrent,
+      timeout: const Duration(seconds: 8),
+      useSharedClient: false,
+    );
+    return response['ok'] == true;
+  }
+
   void cancelMobileRealtime() {
     for (final client in transportMobileUpgrades.toList()) {
       client.close(force: true);
@@ -477,6 +515,7 @@ mixin BackendChatApi on BackendTransportCore {
       final scoped = sessionId?.trim();
       if (scoped != null && scoped.isNotEmpty) {
         request.headers.set(presenceSessionHeader, scoped);
+        if (channel == 'mobile') request.headers.set('X-Presence-Tasks', '1');
       }
       final boundary =
           '----presence-mobile-${DateTime.now().millisecondsSinceEpoch}';

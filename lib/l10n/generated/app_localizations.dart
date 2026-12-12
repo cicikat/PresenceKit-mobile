@@ -524,6 +524,60 @@ abstract class AppLocalizations {
   /// **'回复还没收到，可以继续发送'**
   String get chatReplyDelayed;
 
+  /// No description provided for @chatJobLabel.
+  ///
+  /// In zh, this message translates to:
+  /// **'后台任务'**
+  String get chatJobLabel;
+
+  /// No description provided for @chatJobQueued.
+  ///
+  /// In zh, this message translates to:
+  /// **'已接收'**
+  String get chatJobQueued;
+
+  /// No description provided for @chatJobRunning.
+  ///
+  /// In zh, this message translates to:
+  /// **'进行中'**
+  String get chatJobRunning;
+
+  /// No description provided for @chatJobWaiting.
+  ///
+  /// In zh, this message translates to:
+  /// **'等你确认'**
+  String get chatJobWaiting;
+
+  /// No description provided for @chatJobDone.
+  ///
+  /// In zh, this message translates to:
+  /// **'已完成'**
+  String get chatJobDone;
+
+  /// No description provided for @chatJobFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'任务失败'**
+  String get chatJobFailed;
+
+  /// No description provided for @chatJobCancelled.
+  ///
+  /// In zh, this message translates to:
+  /// **'已取消'**
+  String get chatJobCancelled;
+
+  /// No description provided for @chatJobUnknown.
+  ///
+  /// In zh, this message translates to:
+  /// **'暂时查不到进度'**
+  String get chatJobUnknown;
+
+  /// No description provided for @chatJobRefresh.
+  ///
+  /// In zh, this message translates to:
+  /// **'查询进度'**
+  String get chatJobRefresh;
+
   /// No description provided for @chatCheckReply.
   ///
   /// In zh, this message translates to:

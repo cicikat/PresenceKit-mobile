@@ -118,6 +118,9 @@ abstract class BackendTransportCore {
       final scoped = sessionId?.trim();
       if (scoped != null && scoped.isNotEmpty) {
         request.headers.set(presenceSessionHeader, scoped);
+        if (path == '/mobile/chat' && method == 'POST') {
+          request.headers.set('X-Presence-Tasks', '1');
+        }
       }
       if (body != null) {
         request.headers.contentType = ContentType.json;

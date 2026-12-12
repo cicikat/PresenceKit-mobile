@@ -234,6 +234,33 @@ class AppLocalizationsZh extends AppLocalizations {
   String get chatReplyDelayed => '回复还没收到，可以继续发送';
 
   @override
+  String get chatJobLabel => '后台任务';
+
+  @override
+  String get chatJobQueued => '已接收';
+
+  @override
+  String get chatJobRunning => '进行中';
+
+  @override
+  String get chatJobWaiting => '等你确认';
+
+  @override
+  String get chatJobDone => '已完成';
+
+  @override
+  String get chatJobFailed => '任务失败';
+
+  @override
+  String get chatJobCancelled => '已取消';
+
+  @override
+  String get chatJobUnknown => '暂时查不到进度';
+
+  @override
+  String get chatJobRefresh => '查询进度';
+
+  @override
   String get chatCheckReply => '查看回复';
 
   @override

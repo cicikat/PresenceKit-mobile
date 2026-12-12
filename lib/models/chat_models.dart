@@ -3,6 +3,7 @@
 // names in model_helpers.dart so sibling model files can share them.
 
 import 'chat_artifact.dart';
+import 'chat_task.dart';
 import 'chat_history_display.dart';
 import 'screen_context.dart';
 import 'tool_activity.dart';
@@ -28,6 +29,8 @@ class ChatMessage {
     this.attachments = const [],
     this.uploadNote = '',
     this.toolActivity,
+    this.task,
+    this.taskUnavailable = false,
     this.turnId,
     this.userTurnId,
     this.requestId,
@@ -64,6 +67,8 @@ class ChatMessage {
   final List<PickedUploadFile> attachments;
   final String uploadNote;
   final ToolActivity? toolActivity;
+  final ChatTask? task;
+  final bool taskUnavailable;
 
   /// Server identity, independent of the text rendered for an upload preview.
   final String? turnId;
@@ -111,6 +116,8 @@ class ChatMessage {
     attachments: attachments,
     uploadNote: uploadNote,
     toolActivity: toolActivity,
+    task: task,
+    taskUnavailable: taskUnavailable,
     turnId: turnId,
     userTurnId: userTurnId,
     requestId: requestId,
@@ -152,6 +159,8 @@ class ChatMessage {
     attachments: attachments,
     uploadNote: uploadNote,
     toolActivity: toolActivity,
+    task: task,
+    taskUnavailable: taskUnavailable,
     turnId: turnId ?? this.turnId,
     userTurnId: userTurnId ?? this.userTurnId,
     requestId: requestId ?? this.requestId,
