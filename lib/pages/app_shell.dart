@@ -299,6 +299,7 @@ class _CompanionAppState extends State<CompanionApp>
       _lifeRecordsController.start();
       _applySystemUi();
       if (_hasAdminToken) {
+        unawaited(_profileAppearance.syncNotificationSubscriber());
         _chatController.resumePolling();
         _vaultActions.presentPendingIfAny();
         unawaited(_consumeNotificationOpen());

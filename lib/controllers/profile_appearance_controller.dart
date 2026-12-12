@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import '../models/app_models.dart';
 import '../models/session_scope.dart';
 import '../services/backend_client.dart';
+import '../services/platform_settings_channel.dart';
 import '../services/character_naming.dart';
 import '../services/device_services.dart';
 
@@ -51,7 +52,54 @@ class ProfileAppearanceController extends ChangeNotifier {
   String? promptAssetsError;
   SessionScopeCapability sessionScopeCapability =
       SessionScopeCapability.unsupported;
-  PresenceSessionGrant? presenceGrant;
+  PresenceSessionGrant? _presenceGrant;
+  PresenceSessionGrant? get presenceGrant => _presenceGrant;
+  set presenceGrant(PresenceSessionGrant? grant) {
+    _presenceGrant = grant;
+    unawaited(syncNotificationSubscriber());
+  }
+
+  /// Bootstrap follows the current Reality grant, never the last used server.
+  /// Android owns both credentials and the decision to exchange the grant.
+  Future<void> syncNotificationSubscriber() async {
+    if (!PlatformSettingsChannel.available) return;
+    final grant = grantFor(currentCharacterId);
+    final endpoint = Uri.tryParse(_currentOrigin ?? '');
+    final owner = _currentOwner;
+    final expires = grant?.expiresAt?.millisecondsSinceEpoch;
+    final usable =
+        !_disposed &&
+        _accessToken != null &&
+        endpoint != null &&
+        endpoint.scheme == 'https' &&
+        endpoint.hasAuthority &&
+        endpoint.userInfo.isEmpty &&
+        !endpoint.hasQuery &&
+        !endpoint.hasFragment &&
+        (endpoint.path.isEmpty || endpoint.path == '/') &&
+        grant != null &&
+        grant.domain == 'reality' &&
+        grant.ownerId.isNotEmpty &&
+        (owner == null || grant.ownerId == owner) &&
+        expires != null;
+    try {
+      await PlatformSettingsChannel.deliveryCall<void>(
+        'syncNotificationSubscriber',
+        usable
+            ? <String, Object>{
+                'origin': endpoint.origin,
+                'owner': grant.ownerId,
+                'character': grant.charId,
+                'session': grant.sessionId,
+                'expires': expires ~/ 1000,
+              }
+            : null,
+      );
+    } catch (_) {
+      // No transport details in UI or logs; normal receive remains independent.
+    }
+  }
+
   String? sessionBindError;
   bool bindingPresenceSession = false;
   int _sessionBindGeneration = 0;
@@ -66,6 +114,7 @@ class ProfileAppearanceController extends ChangeNotifier {
   @override
   void dispose() {
     _disposed = true;
+    presenceGrant = null;
     _assetsGeneration++;
     _sessionBindGeneration++;
     super.dispose();
@@ -466,6 +515,8 @@ class ProfileAppearanceController extends ChangeNotifier {
     }
     _backend().invalidateVoiceReceipts();
     final generation = ++_sessionBindGeneration;
+    final origin = _currentOrigin;
+    final owner = _currentOwner;
     bindingPresenceSession = true;
     sessionBindError = null;
     notifyListeners();
@@ -486,6 +537,11 @@ class ProfileAppearanceController extends ChangeNotifier {
         charId: requested,
       );
       if (_disposed || generation != _sessionBindGeneration) return null;
+      if (origin != _currentOrigin ||
+          owner != _currentOwner ||
+          token != _accessToken) {
+        return null;
+      }
       if (SessionScope.normalize(grant.charId) != requested) {
         sessionBindError = 'character_unavailable';
         presenceGrant = null;

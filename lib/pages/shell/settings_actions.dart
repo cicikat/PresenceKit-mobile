@@ -79,7 +79,10 @@ class ShellSettingsActions {
                   onSignIn: () async {
                     await host.openAdminTokenSettings();
                   },
-                  onChanged: host.capabilitySettings.restore,
+                  onChanged: () async {
+                    unawaited(host.profileAppearance.syncNotificationSubscriber());
+                    await host.capabilitySettings.restore();
+                  },
                 ),
                 profileContent: host.buildProfile(
                   onChanged: () {
