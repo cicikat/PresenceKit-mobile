@@ -13,11 +13,7 @@ import 'studio_space_detail_page.dart';
 /// Data comes only from [StudioController]; unavailable backend endpoints
 /// render the honest empty state.
 class StudioHubPage extends StatefulWidget {
-  const StudioHubPage({
-    super.key,
-    required this.c,
-    required this.controller,
-  });
+  const StudioHubPage({super.key, required this.c, required this.controller});
 
   final YxPalette c;
   final StudioController controller;
@@ -76,22 +72,26 @@ class _StudioHubPageState extends State<StudioHubPage> {
             ),
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
-              child: Row(
-                children: [
-                  _segment(
-                    label:
-                        '${l10n.studioAllSpaces} (${controller.spaces?.length ?? 0})',
-                    selected: !_showLibrary,
-                    onTap: () => setState(() => _showLibrary = false),
-                  ),
-                  const SizedBox(width: 8),
-                  _segment(
-                    label:
-                        '${l10n.studioAllItems} (${controller.library?.length ?? 0})',
-                    selected: _showLibrary,
-                    onTap: () => setState(() => _showLibrary = true),
-                  ),
-                ],
+              child: Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: Wrap(
+                  spacing: 8,
+                  runSpacing: 6,
+                  children: [
+                    _segment(
+                      label:
+                          '${l10n.studioAllSpaces} (${controller.spaces?.length ?? 0})',
+                      selected: !_showLibrary,
+                      onTap: () => setState(() => _showLibrary = false),
+                    ),
+                    _segment(
+                      label:
+                          '${l10n.studioAllItems} (${controller.library?.length ?? 0})',
+                      selected: _showLibrary,
+                      onTap: () => setState(() => _showLibrary = true),
+                    ),
+                  ],
+                ),
               ),
             ),
             if (!_showLibrary)
@@ -130,9 +130,7 @@ class _StudioHubPageState extends State<StudioHubPage> {
         decoration: BoxDecoration(
           color: selected ? c.characterSoft : c.surfaceSoft,
           borderRadius: BorderRadius.circular(10),
-          border: Border.all(
-            color: selected ? c.character : c.surfaceEdge,
-          ),
+          border: Border.all(color: selected ? c.character : c.surfaceEdge),
         ),
         child: Text(
           label,
@@ -182,9 +180,7 @@ class _StudioHubPageState extends State<StudioHubPage> {
       crossAxisSpacing: 10,
       childAspectRatio: 1.15,
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
-      children: [
-        for (final space in spaces) _tile(context, space),
-      ],
+      children: [for (final space in spaces) _tile(context, space)],
     );
   }
 

@@ -3412,6 +3412,12 @@ class AppLocalizationsZh extends AppLocalizations {
   String get studioEmpty => '还没有取回任何空间。后端空间接口上线后，这里会显示真实空间。';
 
   @override
+  String get studioAllContent => '全部内容 · 原版';
+
+  @override
+  String get studioDesignedView => '空间设计';
+
+  @override
   String get studioItemsEmpty => '这个空间里还没有产物。';
 
   @override

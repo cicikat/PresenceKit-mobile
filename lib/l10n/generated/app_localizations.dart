@@ -6433,6 +6433,18 @@ abstract class AppLocalizations {
   /// **'还没有取回任何空间。后端空间接口上线后，这里会显示真实空间。'**
   String get studioEmpty;
 
+  /// No description provided for @studioAllContent.
+  ///
+  /// In zh, this message translates to:
+  /// **'全部内容 · 原版'**
+  String get studioAllContent;
+
+  /// No description provided for @studioDesignedView.
+  ///
+  /// In zh, this message translates to:
+  /// **'空间设计'**
+  String get studioDesignedView;
+
   /// No description provided for @studioItemsEmpty.
   ///
   /// In zh, this message translates to:

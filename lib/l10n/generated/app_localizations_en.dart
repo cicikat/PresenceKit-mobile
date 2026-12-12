@@ -3584,6 +3584,12 @@ class AppLocalizationsEn extends AppLocalizations {
       'No spaces yet. Real spaces appear here once the spaces service is live.';
 
   @override
+  String get studioAllContent => 'All content · Original view';
+
+  @override
+  String get studioDesignedView => 'Designed view';
+
+  @override
   String get studioItemsEmpty => 'Nothing in this space yet.';
 
   @override

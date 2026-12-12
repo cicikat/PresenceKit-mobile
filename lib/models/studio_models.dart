@@ -1,4 +1,5 @@
 import 'chat_artifact.dart';
+import 'studio_space_view.dart';
 
 /// Studio / spaces data shapes (Phase 4.1 + desktop alignment), parsed from
 /// `/spaces`, `/spaces/{id}`, `/studio/library`, and `/studio/self-item`.
@@ -14,6 +15,7 @@ class StudioSpace {
     this.revision = 1,
     this.itemCount = 0,
     this.items = const [],
+    this.view,
   });
 
   final String id;
@@ -25,6 +27,7 @@ class StudioSpace {
   final int revision;
   final int itemCount;
   final List<StudioItem> items;
+  final StudioSpaceView? view;
 
   static StudioSpace? fromJson(Map<String, dynamic> json) {
     final id = (json['id'] ?? '').toString().trim();
@@ -41,11 +44,13 @@ class StudioSpace {
                 ),
               )
               .whereType<StudioItem>()
+              .where((item) => item.spaceId == id)
               .toList(growable: false)
         : const <StudioItem>[];
     final count = json['item_count'] is num
         ? (json['item_count'] as num).toInt()
         : items.length;
+    final revision = json['revision'];
     return StudioSpace(
       id: id,
       title: (json['title'] ?? json['name'] ?? id).toString(),
@@ -53,9 +58,17 @@ class StudioSpace {
       tag: (json['tag'] ?? json['kind'] ?? layout).toString(),
       layout: layout.isEmpty ? 'canvas' : layout,
       owner: (json['owner'] ?? '').toString(),
-      revision: json['revision'] is num ? (json['revision'] as num).toInt() : 1,
+      revision: revision is num ? revision.toInt() : 1,
       itemCount: count,
       items: items,
+      view:
+          revision is int &&
+              items.map((item) => item.id).toSet().length == items.length
+          ? StudioSpaceView.parse(json['view_v1'], {
+              for (final item in items)
+                if (item.spaceId == id) item.id,
+            }, revision)
+          : null,
     );
   }
 }
@@ -107,6 +120,7 @@ class StudioItem {
   const StudioItem({
     required this.id,
     required this.title,
+    this.titleFromContent = false,
     this.kind = '',
     this.ref = '',
     this.spaceId = '',
@@ -117,6 +131,7 @@ class StudioItem {
 
   final String id;
   final String title;
+  final bool titleFromContent;
   final String kind;
   final String ref;
   final String spaceId;
@@ -286,6 +301,7 @@ class StudioItem {
     return StudioItem(
       id: id,
       title: title,
+      titleFromContent: explicitTitle.isEmpty && kind == 'note',
       kind: kind,
       ref: ref,
       spaceId: (json['space_id'] ?? json['spaceId'] ?? fallbackSpaceId)

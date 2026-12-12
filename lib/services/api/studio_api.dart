@@ -35,33 +35,44 @@ mixin BackendStudioApi on BackendTransportCore {
     String? spaceId,
     String? charId,
   }) async {
+    if (spaceId != null) {
+      return (await fetchStudioSpace(
+        token: token,
+        spaceId: spaceId,
+        charId: charId,
+      ))?.items;
+    }
     try {
       final query = BackendTransportCore.charQueryInternal(charId);
-      if (spaceId == null) {
-        final result = await requestInternal(
-          '/studio/library$query',
-          token: token,
-        );
-        return StudioItem.fromLibraryJson(result);
+      final result = await requestInternal(
+        '/studio/library$query',
+        token: token,
+      );
+      return StudioItem.fromLibraryJson(result);
+    } on BackendException catch (e) {
+      if (e.statusCode == 404 || e.statusCode == 405 || e.statusCode == 501) {
+        return null;
       }
+      rethrow;
+    }
+  }
+
+  Future<StudioSpace?> fetchStudioSpace({
+    required String token,
+    required String spaceId,
+    String? charId,
+  }) async {
+    try {
+      final query = BackendTransportCore.charQueryInternal(charId);
       final result = await requestInternal(
         '/spaces/${Uri.encodeComponent(spaceId)}$query',
         token: token,
       );
-      final space = StudioSpace.fromJson(result);
-      if (space != null) return space.items;
-      final raw = result['items'];
-      if (raw is! List) return const [];
-      return raw
-          .whereType<Map>()
-          .map(
-            (item) => StudioItem.fromJson(
-              Map<String, dynamic>.from(item),
-              fallbackSpaceId: spaceId,
-            ),
-          )
-          .whereType<StudioItem>()
-          .toList(growable: false);
+      if (result.containsKey('id')) {
+        final space = StudioSpace.fromJson(result);
+        return space?.id == spaceId ? space : null;
+      }
+      return StudioSpace.fromJson({'id': spaceId, 'items': result['items']});
     } on BackendException catch (e) {
       if (e.statusCode == 404 || e.statusCode == 405 || e.statusCode == 501) {
         return null;

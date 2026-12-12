@@ -68,6 +68,23 @@ class _FakeWidgetBackend extends BackendClient {
   ];
 
   @override
+  Future<StudioSpace?> fetchStudioSpace({
+    required String token,
+    required String spaceId,
+    String? charId,
+  }) async => StudioSpace(
+    id: spaceId,
+    title: spaceId,
+    items:
+        (await fetchStudioItems(
+          token: token,
+          spaceId: spaceId,
+          charId: charId,
+        )) ??
+        [],
+  );
+
+  @override
   Future<List<StudioItem>?> fetchStudioItems({
     required String token,
     String? spaceId,

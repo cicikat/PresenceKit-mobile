@@ -1717,6 +1717,8 @@
   "studioAllItems": "All creations",
   "studioSearchHint": "Search spaces or content…",
   "studioEmpty": "No spaces yet. Real spaces appear here once the spaces service is live.",
+  "studioAllContent": "All content · Original view",
+  "studioDesignedView": "Designed view",
   "studioItemsEmpty": "Nothing in this space yet.",
   "studioBackToHub": "Back to all spaces",
   "mcpSectionTitle": "Connected external abilities",

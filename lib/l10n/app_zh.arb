@@ -1717,6 +1717,8 @@
   "studioAllItems": "全部产物",
   "studioSearchHint": "搜索空间或内容…",
   "studioEmpty": "还没有取回任何空间。后端空间接口上线后，这里会显示真实空间。",
+  "studioAllContent": "全部内容 · 原版",
+  "studioDesignedView": "空间设计",
   "studioItemsEmpty": "这个空间里还没有产物。",
   "studioBackToHub": "返回全部空间",
   "mcpSectionTitle": "已连接的外部能力",

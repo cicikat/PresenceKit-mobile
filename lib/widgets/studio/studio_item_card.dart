@@ -52,6 +52,43 @@ class StudioItemCard extends StatelessWidget {
     _ => Icons.description_outlined,
   };
 
+  Future<void>? openReferencedContent(BuildContext context) {
+    if (item.kind == 'file' ||
+        (item.kind == 'self_ref' && item.ref.isNotEmpty)) {
+      return _openSelfItem(context);
+    }
+    if (item.kind == 'diary_ref' &&
+        item.ref.isNotEmpty &&
+        controller.loadDiaryEntry != null) {
+      return _openDiary(context);
+    }
+    if (controller.resolveArtifact(item) != null) {
+      return _openArtifact(context);
+    }
+    return null;
+  }
+
+  Future<void> _showScopedDialog(BuildContext context, WidgetBuilder builder) {
+    final scope = controller.identityGeneration;
+    return showDialog<void>(
+      context: context,
+      builder: (context) => ListenableBuilder(
+        listenable: controller,
+        builder: (context, _) => scope == controller.identityGeneration
+            ? builder(context)
+            : AlertDialog(
+                content: Text(context.l10n.studioPreviewUnavailable),
+                actions: [
+                  TextButton(
+                    onPressed: () => Navigator.pop(context),
+                    child: Text(context.l10n.closeTooltip),
+                  ),
+                ],
+              ),
+      ),
+    );
+  }
+
   Future<void> _openSelfItem(BuildContext context) async {
     final isFile = item.kind == 'file';
     final name =
@@ -65,9 +102,9 @@ class StudioItemCard extends StatelessWidget {
     final loader = isFile
         ? controller.loadSpaceFile(item)
         : controller.loadSelfItem(item.ref);
-    await showDialog<void>(
-      context: context,
-      builder: (ctx) => AlertDialog(
+    await _showScopedDialog(
+      context,
+      (ctx) => AlertDialog(
         title: Text(item.title),
         content: SizedBox(
           width: double.maxFinite,
@@ -165,9 +202,9 @@ class StudioItemCard extends StatelessWidget {
     if (artifact == null) return;
     final loader = controller.fetchArtifactBytes(artifact);
     final zh = Localizations.localeOf(context).languageCode == 'zh';
-    await showDialog<void>(
-      context: context,
-      builder: (ctx) => FutureBuilder<Uint8List>(
+    await _showScopedDialog(
+      context,
+      (ctx) => FutureBuilder<Uint8List>(
         future: loader,
         builder: (ctx, s) {
           final bytes = s.data;
@@ -246,9 +283,10 @@ class StudioItemCard extends StatelessWidget {
     required Future<String> Function() load,
   }) async {
     final l10n = context.l10n;
-    await showDialog<void>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
+    final future = load();
+    await _showScopedDialog(
+      context,
+      (dialogContext) => AlertDialog(
         backgroundColor: c.surface,
         title: Text(
           title,
@@ -259,7 +297,7 @@ class StudioItemCard extends StatelessWidget {
         content: SizedBox(
           width: double.maxFinite,
           child: FutureBuilder<String>(
-            future: load(),
+            future: future,
             builder: (context, snapshot) {
               if (snapshot.connectionState != ConnectionState.done) {
                 return const SizedBox(
@@ -326,7 +364,14 @@ class StudioItemCard extends StatelessWidget {
               ),
               if (typeLabel.isNotEmpty) ...[
                 const SizedBox(width: 8),
-                Text(typeLabel, style: mono(c, 10, color: c.ink3)),
+                Flexible(
+                  child: Text(
+                    typeLabel,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: mono(c, 10, color: c.ink3),
+                  ),
+                ),
               ],
             ],
           ),

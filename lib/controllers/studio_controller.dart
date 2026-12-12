@@ -81,12 +81,25 @@ class StudioController extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<List<StudioItem>?> loadSpaceItems(String spaceId) =>
-      backend().fetchStudioItems(
-        token: token(),
-        spaceId: spaceId,
-        charId: charId?.call(),
-      );
+  int get identityGeneration => _generation;
+
+  Future<StudioSpace?> loadSpace(String spaceId) async {
+    final generation = _generation;
+    final owner = charId?.call();
+    final access = token();
+    final space = await backend().fetchStudioSpace(
+      token: access,
+      spaceId: spaceId,
+      charId: owner,
+    );
+    if (_disposed ||
+        generation != _generation ||
+        owner != charId?.call() ||
+        access != token()) {
+      return null;
+    }
+    return space;
+  }
 
   Future<StudioSelfItemContent> loadSelfItem(String path) async {
     final gen = _generation, owner = charId?.call(), access = token();

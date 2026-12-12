@@ -27,9 +27,24 @@ class _StudioBackend extends BackendClient {
   Future<List<StudioSpace>?> fetchStudioSpaces({
     required String token,
     String? charId,
-  }) async => const [
-    StudioSpace(id: 'sp1', title: '共同记账本', subtitle: '他建的空间'),
-  ];
+  }) async => const [StudioSpace(id: 'sp1', title: '共同记账本', subtitle: '他建的空间')];
+
+  @override
+  Future<StudioSpace?> fetchStudioSpace({
+    required String token,
+    required String spaceId,
+    String? charId,
+  }) async => StudioSpace(
+    id: spaceId,
+    title: spaceId,
+    items:
+        (await fetchStudioItems(
+          token: token,
+          spaceId: spaceId,
+          charId: charId,
+        )) ??
+        [],
+  );
 
   @override
   Future<List<StudioItem>?> fetchStudioItems({
@@ -77,7 +92,7 @@ void main() {
       expect(api.contains('fetchStudioItems'), isTrue);
       expect(api.contains('/studio/library'), isTrue);
       expect(api.contains('/spaces/'), isTrue);
-      expect(controller.contains('loadSpaceItems'), isTrue);
+      expect(controller.contains('loadSpace'), isTrue);
       expect(controller.contains('visibleSpaces'), isTrue);
     });
 
