@@ -230,13 +230,13 @@ void main() {
         barActivity('e1', 'read_schedule', 'success'),
         barActivity('e2', 'build_checklist', 'error'),
       ]);
-      await tester.tap(find.byKey(const ValueKey('tool-group-e1')));
+      await tester.tap(find.text('2 tool calls'));
       await tester.pump();
       expect(find.text('read_schedule'), findsOneWidget);
       expect(find.text('build_checklist'), findsOneWidget);
       expect(find.text('Call succeeded'), findsOneWidget);
       expect(find.text('Call failed'), findsOneWidget);
-      await tester.tap(find.byKey(const ValueKey('tool-group-e1')));
+      await tester.tap(find.text('2 tool calls'));
       await tester.pump();
       expect(find.text('read_schedule'), findsNothing);
       expect(find.text('build_checklist'), findsNothing);
