@@ -9,6 +9,194 @@ class AppLocalizationsEn extends AppLocalizations {
   AppLocalizationsEn([String locale = 'en']) : super(locale);
 
   @override
+  String get usageTitle => 'Phone usage';
+
+  @override
+  String get usageLocal => 'Record on this phone';
+
+  @override
+  String get usageForeground =>
+      'Samples only while open. Paused when you leave.';
+
+  @override
+  String get usageReview => 'Review on return';
+
+  @override
+  String get usageReviewHint =>
+      'Include activity while away when you open the app again.';
+
+  @override
+  String get usageStats => 'Weekly and monthly totals';
+
+  @override
+  String get usageStatsHint =>
+      'Daily totals for up to 35 days. Turning this off clears them.';
+
+  @override
+  String get usageRead => 'Allow on-demand queries';
+
+  @override
+  String get usageReadHint =>
+      'Briefly sync recent summaries while open. Paused when you leave.';
+
+  @override
+  String get usageProactive => 'Allow check-ins';
+
+  @override
+  String get usageProactiveHint =>
+      'Only consider lasting changes, not every switch.';
+
+  @override
+  String get usageHistory => 'Share weekly and monthly totals';
+
+  @override
+  String get usageMute => 'Mute check-ins';
+
+  @override
+  String get usageDetail => 'Sharing detail';
+
+  @override
+  String get usageAlias => 'Chosen aliases';
+
+  @override
+  String get usageTotals => 'Totals only';
+
+  @override
+  String get usageCategory => 'App categories';
+
+  @override
+  String get usageChoose => 'Choose apps to share by alias';
+
+  @override
+  String get usageNoApps => 'No eligible apps recorded yet.';
+
+  @override
+  String get usageAliasHint => '1–24 characters. Leave blank to remove.';
+
+  @override
+  String get usageAliasBad =>
+      'Use letters, Chinese characters, numbers, spaces, - or _.';
+
+  @override
+  String get usageOnlyLocal => 'On this phone';
+
+  @override
+  String get usageShared => 'Last synced summary';
+
+  @override
+  String get usageClear => 'Clear local totals and turn off';
+
+  @override
+  String get usageClearHint =>
+      'Remove local totals and aliases for this character and revoke sharing. System records and past chats remain.';
+
+  @override
+  String get usageUpgrade => 'Update your server to enable sharing.';
+
+  @override
+  String get usagePending =>
+      'Sharing paused. Revocation will finish when online.';
+
+  @override
+  String get usageChanged => 'Permissions changed. Choose again.';
+
+  @override
+  String get usageOffline => 'Cannot sync now. Check the connection.';
+
+  @override
+  String get usageUnbound => 'Connect a character to configure this.';
+
+  @override
+  String get usageEmpty => 'No readings yet';
+
+  @override
+  String get usagePaused => 'Paused';
+
+  @override
+  String get usageWeek => 'This week';
+
+  @override
+  String get usageMonth => 'This month';
+
+  @override
+  String get usageRecently => 'Recent';
+
+  @override
+  String get usageGames => 'Games';
+
+  @override
+  String get usageMedia => 'Media';
+
+  @override
+  String get usageSocial => 'Social';
+
+  @override
+  String get usageReading => 'Reading';
+
+  @override
+  String get usageWork => 'Work';
+
+  @override
+  String get usageOther => 'Other';
+
+  @override
+  String get usageUnknown => 'Unclassified';
+
+  @override
+  String get usageMixed => 'Multiple time zones';
+
+  @override
+  String usageUpdated(String time) {
+    return 'Last synced $time';
+  }
+
+  @override
+  String usageRole(String name) {
+    return 'Share with $name';
+  }
+
+  @override
+  String usageCoverage(int days, int total) {
+    return 'Covered $days / $total days';
+  }
+
+  @override
+  String usageLength(int minutes, int seconds) {
+    return '$minutes min $seconds sec';
+  }
+
+  @override
+  String usageCount(int count) {
+    return '$count screen sessions';
+  }
+
+  @override
+  String get usageScreen => 'Screen time';
+
+  @override
+  String get usageContinuous => 'Continuous use';
+
+  @override
+  String get usageOld => 'Previous';
+
+  @override
+  String get usageOfflineLocal => 'On device only';
+
+  @override
+  String usageWhen(String time) {
+    return 'As of $time';
+  }
+
+  @override
+  String get usageGranted => 'Usage access granted';
+
+  @override
+  String get usageAliasWarning => 'Only the aliases you choose are shared.';
+
+  @override
+  String get usageLocalOnlyHint => 'Totals stay on this phone unless shared.';
+
+  @override
   String get chatDeleteRound => 'Delete this round';
 
   @override
@@ -3301,51 +3489,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String messengerTimestamp(int month, int day, String time) {
     return '$month/$day $time';
   }
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
   @override
   String get wujianChatTab => 'Chat';

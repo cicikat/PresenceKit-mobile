@@ -9,6 +9,186 @@ class AppLocalizationsZh extends AppLocalizations {
   AppLocalizationsZh([String locale = 'zh']) : super(locale);
 
   @override
+  String get usageTitle => '手机使用';
+
+  @override
+  String get usageLocal => '在本机记录';
+
+  @override
+  String get usageForeground => '仅在前台采样，离开后暂停';
+
+  @override
+  String get usageReview => '回来时回顾';
+
+  @override
+  String get usageReviewHint => '再次打开时，补看离开期间的使用情况';
+
+  @override
+  String get usageStats => '本周和本月统计';
+
+  @override
+  String get usageStatsHint => '仅保留近 35 天，每天合计。关闭会清除统计。';
+
+  @override
+  String get usageRead => '允许按需查询';
+
+  @override
+  String get usageReadHint => '前台短时同步最近摘要，离开后暂停';
+
+  @override
+  String get usageProactive => '允许据此主动联系';
+
+  @override
+  String get usageProactiveHint => '仅让稳定变化成为候选，不逐次提醒';
+
+  @override
+  String get usageHistory => '允许查看周月概览';
+
+  @override
+  String get usageMute => '暂停主动联系';
+
+  @override
+  String get usageDetail => '分享范围';
+
+  @override
+  String get usageAlias => '指定别名';
+
+  @override
+  String get usageTotals => '仅总量';
+
+  @override
+  String get usageCategory => '应用类别';
+
+  @override
+  String get usageChoose => '选择要分享别名的应用';
+
+  @override
+  String get usageNoApps => '尚未记录到可选的应用';
+
+  @override
+  String get usageAliasHint => '1 至 24 个字，留空取消分享';
+
+  @override
+  String get usageAliasBad => '仅限中英文、数字、空格、短横线和下划线';
+
+  @override
+  String get usageOnlyLocal => '本机预览';
+
+  @override
+  String get usageShared => '最近同步的摘要';
+
+  @override
+  String get usageClear => '清除本机统计并停用';
+
+  @override
+  String get usageClearHint => '清除本角色在这部手机上的统计和别名，并撤回分享。系统记录和既有聊天不变。';
+
+  @override
+  String get usageUpgrade => '请更新服务端后再分享';
+
+  @override
+  String get usagePending => '已暂停分享，联网后完成撤回';
+
+  @override
+  String get usageChanged => '授权已变化，请重新选择';
+
+  @override
+  String get usageOffline => '暂时无法同步，请检查连接';
+
+  @override
+  String get usageUnbound => '先连接角色再设置';
+
+  @override
+  String get usageEmpty => '还没有可用的记录';
+
+  @override
+  String get usagePaused => '已暂停';
+
+  @override
+  String get usageWeek => '本周';
+
+  @override
+  String get usageMonth => '本月';
+
+  @override
+  String get usageRecently => '最近';
+
+  @override
+  String get usageGames => '游戏';
+
+  @override
+  String get usageMedia => '影音';
+
+  @override
+  String get usageSocial => '社交';
+
+  @override
+  String get usageReading => '阅读';
+
+  @override
+  String get usageWork => '工作';
+
+  @override
+  String get usageOther => '其他';
+
+  @override
+  String get usageUnknown => '未分类';
+
+  @override
+  String get usageMixed => '跨时区';
+
+  @override
+  String usageUpdated(String time) {
+    return '上次同步 $time';
+  }
+
+  @override
+  String usageRole(String name) {
+    return '分享给 $name';
+  }
+
+  @override
+  String usageCoverage(int days, int total) {
+    return '覆盖 $days / $total 天';
+  }
+
+  @override
+  String usageLength(int minutes, int seconds) {
+    return '$minutes 分 $seconds 秒';
+  }
+
+  @override
+  String usageCount(int count) {
+    return '亮屏 $count 次';
+  }
+
+  @override
+  String get usageScreen => '亮屏时长';
+
+  @override
+  String get usageContinuous => '连续使用';
+
+  @override
+  String get usageOld => '先前';
+
+  @override
+  String get usageOfflineLocal => '仅本机';
+
+  @override
+  String usageWhen(String time) {
+    return '截至 $time';
+  }
+
+  @override
+  String get usageGranted => '已允许查看使用情况';
+
+  @override
+  String get usageAliasWarning => '仅分享你填写的别名，不上传原名';
+
+  @override
+  String get usageLocalOnlyHint => '不开启分享时，统计只留在本机';
+
+  @override
   String get chatDeleteRound => '删除本轮';
 
   @override
@@ -3143,52 +3323,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String messengerTimestamp(int month, int day, String time) {
     return '$month月$day日 $time';
   }
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
   @override
   String get wujianChatTab => '对话';

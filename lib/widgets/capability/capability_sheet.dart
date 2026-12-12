@@ -1,6 +1,7 @@
 import 'capability_status_text.dart';
 import 'sheet_header.dart';
 import '../../controllers/capability_diagnostics_controller.dart';
+import '../../controllers/phone_usage_controller.dart';
 // Capability widget split from capability_widgets.dart (Phase 3). Class
 // bodies are verbatim; four sheet-internal private widgets were renamed
 // public because Dart privates cannot cross libraries.
@@ -29,6 +30,8 @@ class CapabilitySheet extends StatefulWidget {
     this.pushCharacter,
     required this.onLoadStatus,
     this.onAmbientChanged,
+    this.phoneUsage,
+    this.usageCharacter,
     this.onLoadAmbientPolicy,
     this.onSaveAmbientPolicy,
     required this.onRequestNotifications,
@@ -68,6 +71,8 @@ class CapabilitySheet extends StatefulWidget {
   final Future<CapabilityStatus> Function() onLoadStatus;
   final Future<void> Function(String kind, bool enabled)? onAmbientChanged;
   final Future<Map<String, dynamic>> Function()? onLoadAmbientPolicy;
+  final PhoneUsageController? phoneUsage;
+  final String Function()? usageCharacter;
   final Future<Map<String, dynamic>> Function(Map<String, dynamic>, String?)?
   onSaveAmbientPolicy;
   final Future<void> Function() onRequestNotifications;
@@ -293,6 +298,8 @@ class _CapabilitySheetState extends State<CapabilitySheet>
                   if (widget.onAmbientChanged != null)
                     AmbientPermissions(
                       c: c,
+                      phoneUsage: widget.phoneUsage,
+                      character: widget.usageCharacter,
                       onChanged: widget.onAmbientChanged!,
                       readOnly: !widget.controlsOnly,
                     ),

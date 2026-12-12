@@ -40,6 +40,18 @@ mixin BackendSettingsApi on BackendTransportCore {
     }
   }
 
+  Future<Map<String, dynamic>> phoneUsage({
+    required String token,
+    required String sessionId,
+    required bool Function() canDispatch,
+    String method = 'GET',
+    Map<String, dynamic>? body,
+  }) => requestInternal(
+    '/sensor/phone-usage', token: token, sessionId: sessionId,
+    method: method, body: body, canDispatch: canDispatch,
+    timeout: const Duration(seconds: 8),
+  );
+
   Future<void> pushAmbient({
     required String token,
     required String sessionId,
@@ -330,6 +342,7 @@ mixin BackendSettingsApi on BackendTransportCore {
   /// 区分"没在充电"和"不知道"，层 3.7 只在确定充电时加后缀。
   Future<void> pushSensorData({
     required String token,
+    int? observedAt,
     int? steps,
     int? battery,
     bool? charging,
@@ -341,6 +354,7 @@ mixin BackendSettingsApi on BackendTransportCore {
       token: token,
       method: 'POST',
       body: {
+        if (observedAt != null) 'observed_at': observedAt,
         if (steps != null) 'steps': steps,
         if (battery != null) 'battery': battery,
         if (charging != null) 'charging': charging,

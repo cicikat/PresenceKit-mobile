@@ -7,6 +7,7 @@ import '../services/backend_client.dart';
 import '../services/device_services.dart';
 import '../services/platform_settings_channel.dart';
 import '../models/session_scope.dart';
+import 'phone_usage_controller.dart';
 
 /// Coordinates local device capabilities; UI decides how to present [lastError].
 ///
@@ -19,6 +20,7 @@ class DeviceController extends ChangeNotifier {
     required BackendClient Function() backend,
     required String? Function() token,
     String? Function()? character,
+    String? Function()? owner,
     bool Function()? restored,
     bool Function()? foreground,
   }) : _device = device,
@@ -27,7 +29,13 @@ class DeviceController extends ChangeNotifier {
        _token = token,
        _character = character,
        _restored = restored ?? _alwaysTrue,
-       _foreground = foreground ?? _alwaysTrue;
+       _foreground = foreground ?? _alwaysTrue,
+       phoneUsage = PhoneUsageController(
+         backend: backend, token: token, character: character,
+         owner: owner, foreground: foreground ?? _alwaysTrue,
+       );
+
+  final PhoneUsageController phoneUsage;
 
   static bool _alwaysTrue() => true;
 
@@ -84,10 +92,14 @@ class DeviceController extends ChangeNotifier {
     unawaited(pushScreenContext(silent: true));
     unawaited(pushSensorData());
     if (PlatformSettingsChannel.available && _character != null) {
+      unawaited(phoneUsage.refresh());
       unawaited(pushAmbient());
       _ambientTimer = Timer.periodic(
         const Duration(seconds: 30),
-        (_) => unawaited(pushAmbient()),
+        (_) {
+          unawaited(pushAmbient());
+          unawaited(phoneUsage.refresh());
+        },
       );
     }
     _screenTimer = Timer.periodic(
@@ -120,6 +132,7 @@ class DeviceController extends ChangeNotifier {
       case AppLifecycleState.paused:
       case AppLifecycleState.hidden:
       case AppLifecycleState.detached:
+        phoneUsage.pause();
         unawaited(pushAmbient(clearAll: true));
         stop();
         break;
@@ -127,6 +140,7 @@ class DeviceController extends ChangeNotifier {
   }
 
   void invalidateForIdentityChange() {
+    phoneUsage.detach();
     _ambientGrant = null;
     _generation++;
     lastError = null;
@@ -274,6 +288,7 @@ class DeviceController extends ChangeNotifier {
     final generation = _generation;
     final backend = _backend();
     try {
+      final observedAt = DateTime.now().millisecondsSinceEpoch ~/ 1000;
       final battery = await _screen.readBatteryStatus();
       // Skip steps without permission; do not prompt from timers/start.
       final steps = await _screen.hasActivityPermission()
@@ -285,6 +300,7 @@ class DeviceController extends ChangeNotifier {
       if (battery.isEmpty && steps == null) return;
       await backend.pushSensorData(
         token: token,
+        observedAt: observedAt,
         battery: battery.percent,
         charging: battery.charging,
         plugged: battery.plugged,
@@ -356,6 +372,7 @@ class DeviceController extends ChangeNotifier {
 
   @override
   void dispose() {
+    phoneUsage.dispose();
     _disposed = true;
     _generation++;
     _started = false;

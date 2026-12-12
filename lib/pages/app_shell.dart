@@ -172,12 +172,14 @@ class _CompanionAppState extends State<CompanionApp>
       screen: _screenService,
       backend: () => _backend,
       token: () => _adminToken,
+      owner: () => _profileAppearance.presenceGrant?.ownerId ?? _ownerUserId,
       character: () => _currentCharacterId,
       restored: () => _restoreComplete,
       foreground: () =>
           _lifecycle == AppLifecycleState.resumed ||
           _lifecycle == AppLifecycleState.inactive,
     );
+    _profileAppearance.addListener(_deviceController.phoneUsage.checkIdentity);
     _capabilitySettings = CapabilitySettingsController(
       settings: _settings,
       device: _deviceService,
@@ -344,6 +346,7 @@ class _CompanionAppState extends State<CompanionApp>
     WidgetsBinding.instance.removeObserver(this);
     _gardenController.dispose();
     _diaryController.dispose();
+    _profileAppearance.removeListener(_deviceController.phoneUsage.checkIdentity);
     _deviceController.dispose();
     _voiceInputController.dispose();
     _chatController.dispose();

@@ -68,12 +68,14 @@ class _Backend extends BackendClient {
   @override
   Future<void> pushSensorData({
     required String token,
+    int? observedAt,
     int? steps,
     int? battery,
     bool? charging,
     String? plugged,
     int? screenSessions,
   }) async {
+    expect(observedAt, greaterThan(0));
     store.pushes.add({'battery': battery, 'steps': steps});
   }
 

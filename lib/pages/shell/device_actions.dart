@@ -339,6 +339,8 @@ class ShellDeviceActions {
         c: host.c,
         onLoadStatus: host.capabilitySettings.loadStatus,
         onAmbientChanged: host.deviceController.handleAmbientChanged,
+        phoneUsage: host.deviceController.phoneUsage,
+        usageCharacter: () => host.profileAppearance.profileDisplayName,
         onLoadAmbientPolicy: host.deviceController.loadAmbientPolicy,
         onSaveAmbientPolicy:
             host.deviceController.saveAmbientPolicyForCharacter,

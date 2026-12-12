@@ -98,6 +98,342 @@ abstract class AppLocalizations {
     Locale('zh'),
   ];
 
+  /// No description provided for @usageTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'手机使用'**
+  String get usageTitle;
+
+  /// No description provided for @usageLocal.
+  ///
+  /// In zh, this message translates to:
+  /// **'在本机记录'**
+  String get usageLocal;
+
+  /// No description provided for @usageForeground.
+  ///
+  /// In zh, this message translates to:
+  /// **'仅在前台采样，离开后暂停'**
+  String get usageForeground;
+
+  /// No description provided for @usageReview.
+  ///
+  /// In zh, this message translates to:
+  /// **'回来时回顾'**
+  String get usageReview;
+
+  /// No description provided for @usageReviewHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'再次打开时，补看离开期间的使用情况'**
+  String get usageReviewHint;
+
+  /// No description provided for @usageStats.
+  ///
+  /// In zh, this message translates to:
+  /// **'本周和本月统计'**
+  String get usageStats;
+
+  /// No description provided for @usageStatsHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'仅保留近 35 天，每天合计。关闭会清除统计。'**
+  String get usageStatsHint;
+
+  /// No description provided for @usageRead.
+  ///
+  /// In zh, this message translates to:
+  /// **'允许按需查询'**
+  String get usageRead;
+
+  /// No description provided for @usageReadHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'前台短时同步最近摘要，离开后暂停'**
+  String get usageReadHint;
+
+  /// No description provided for @usageProactive.
+  ///
+  /// In zh, this message translates to:
+  /// **'允许据此主动联系'**
+  String get usageProactive;
+
+  /// No description provided for @usageProactiveHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'仅让稳定变化成为候选，不逐次提醒'**
+  String get usageProactiveHint;
+
+  /// No description provided for @usageHistory.
+  ///
+  /// In zh, this message translates to:
+  /// **'允许查看周月概览'**
+  String get usageHistory;
+
+  /// No description provided for @usageMute.
+  ///
+  /// In zh, this message translates to:
+  /// **'暂停主动联系'**
+  String get usageMute;
+
+  /// No description provided for @usageDetail.
+  ///
+  /// In zh, this message translates to:
+  /// **'分享范围'**
+  String get usageDetail;
+
+  /// No description provided for @usageAlias.
+  ///
+  /// In zh, this message translates to:
+  /// **'指定别名'**
+  String get usageAlias;
+
+  /// No description provided for @usageTotals.
+  ///
+  /// In zh, this message translates to:
+  /// **'仅总量'**
+  String get usageTotals;
+
+  /// No description provided for @usageCategory.
+  ///
+  /// In zh, this message translates to:
+  /// **'应用类别'**
+  String get usageCategory;
+
+  /// No description provided for @usageChoose.
+  ///
+  /// In zh, this message translates to:
+  /// **'选择要分享别名的应用'**
+  String get usageChoose;
+
+  /// No description provided for @usageNoApps.
+  ///
+  /// In zh, this message translates to:
+  /// **'尚未记录到可选的应用'**
+  String get usageNoApps;
+
+  /// No description provided for @usageAliasHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'1 至 24 个字，留空取消分享'**
+  String get usageAliasHint;
+
+  /// No description provided for @usageAliasBad.
+  ///
+  /// In zh, this message translates to:
+  /// **'仅限中英文、数字、空格、短横线和下划线'**
+  String get usageAliasBad;
+
+  /// No description provided for @usageOnlyLocal.
+  ///
+  /// In zh, this message translates to:
+  /// **'本机预览'**
+  String get usageOnlyLocal;
+
+  /// No description provided for @usageShared.
+  ///
+  /// In zh, this message translates to:
+  /// **'最近同步的摘要'**
+  String get usageShared;
+
+  /// No description provided for @usageClear.
+  ///
+  /// In zh, this message translates to:
+  /// **'清除本机统计并停用'**
+  String get usageClear;
+
+  /// No description provided for @usageClearHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'清除本角色在这部手机上的统计和别名，并撤回分享。系统记录和既有聊天不变。'**
+  String get usageClearHint;
+
+  /// No description provided for @usageUpgrade.
+  ///
+  /// In zh, this message translates to:
+  /// **'请更新服务端后再分享'**
+  String get usageUpgrade;
+
+  /// No description provided for @usagePending.
+  ///
+  /// In zh, this message translates to:
+  /// **'已暂停分享，联网后完成撤回'**
+  String get usagePending;
+
+  /// No description provided for @usageChanged.
+  ///
+  /// In zh, this message translates to:
+  /// **'授权已变化，请重新选择'**
+  String get usageChanged;
+
+  /// No description provided for @usageOffline.
+  ///
+  /// In zh, this message translates to:
+  /// **'暂时无法同步，请检查连接'**
+  String get usageOffline;
+
+  /// No description provided for @usageUnbound.
+  ///
+  /// In zh, this message translates to:
+  /// **'先连接角色再设置'**
+  String get usageUnbound;
+
+  /// No description provided for @usageEmpty.
+  ///
+  /// In zh, this message translates to:
+  /// **'还没有可用的记录'**
+  String get usageEmpty;
+
+  /// No description provided for @usagePaused.
+  ///
+  /// In zh, this message translates to:
+  /// **'已暂停'**
+  String get usagePaused;
+
+  /// No description provided for @usageWeek.
+  ///
+  /// In zh, this message translates to:
+  /// **'本周'**
+  String get usageWeek;
+
+  /// No description provided for @usageMonth.
+  ///
+  /// In zh, this message translates to:
+  /// **'本月'**
+  String get usageMonth;
+
+  /// No description provided for @usageRecently.
+  ///
+  /// In zh, this message translates to:
+  /// **'最近'**
+  String get usageRecently;
+
+  /// No description provided for @usageGames.
+  ///
+  /// In zh, this message translates to:
+  /// **'游戏'**
+  String get usageGames;
+
+  /// No description provided for @usageMedia.
+  ///
+  /// In zh, this message translates to:
+  /// **'影音'**
+  String get usageMedia;
+
+  /// No description provided for @usageSocial.
+  ///
+  /// In zh, this message translates to:
+  /// **'社交'**
+  String get usageSocial;
+
+  /// No description provided for @usageReading.
+  ///
+  /// In zh, this message translates to:
+  /// **'阅读'**
+  String get usageReading;
+
+  /// No description provided for @usageWork.
+  ///
+  /// In zh, this message translates to:
+  /// **'工作'**
+  String get usageWork;
+
+  /// No description provided for @usageOther.
+  ///
+  /// In zh, this message translates to:
+  /// **'其他'**
+  String get usageOther;
+
+  /// No description provided for @usageUnknown.
+  ///
+  /// In zh, this message translates to:
+  /// **'未分类'**
+  String get usageUnknown;
+
+  /// No description provided for @usageMixed.
+  ///
+  /// In zh, this message translates to:
+  /// **'跨时区'**
+  String get usageMixed;
+
+  /// No description provided for @usageUpdated.
+  ///
+  /// In zh, this message translates to:
+  /// **'上次同步 {time}'**
+  String usageUpdated(String time);
+
+  /// No description provided for @usageRole.
+  ///
+  /// In zh, this message translates to:
+  /// **'分享给 {name}'**
+  String usageRole(String name);
+
+  /// No description provided for @usageCoverage.
+  ///
+  /// In zh, this message translates to:
+  /// **'覆盖 {days} / {total} 天'**
+  String usageCoverage(int days, int total);
+
+  /// No description provided for @usageLength.
+  ///
+  /// In zh, this message translates to:
+  /// **'{minutes} 分 {seconds} 秒'**
+  String usageLength(int minutes, int seconds);
+
+  /// No description provided for @usageCount.
+  ///
+  /// In zh, this message translates to:
+  /// **'亮屏 {count} 次'**
+  String usageCount(int count);
+
+  /// No description provided for @usageScreen.
+  ///
+  /// In zh, this message translates to:
+  /// **'亮屏时长'**
+  String get usageScreen;
+
+  /// No description provided for @usageContinuous.
+  ///
+  /// In zh, this message translates to:
+  /// **'连续使用'**
+  String get usageContinuous;
+
+  /// No description provided for @usageOld.
+  ///
+  /// In zh, this message translates to:
+  /// **'先前'**
+  String get usageOld;
+
+  /// No description provided for @usageOfflineLocal.
+  ///
+  /// In zh, this message translates to:
+  /// **'仅本机'**
+  String get usageOfflineLocal;
+
+  /// No description provided for @usageWhen.
+  ///
+  /// In zh, this message translates to:
+  /// **'截至 {time}'**
+  String usageWhen(String time);
+
+  /// No description provided for @usageGranted.
+  ///
+  /// In zh, this message translates to:
+  /// **'已允许查看使用情况'**
+  String get usageGranted;
+
+  /// No description provided for @usageAliasWarning.
+  ///
+  /// In zh, this message translates to:
+  /// **'仅分享你填写的别名，不上传原名'**
+  String get usageAliasWarning;
+
+  /// No description provided for @usageLocalOnlyHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'不开启分享时，统计只留在本机'**
+  String get usageLocalOnlyHint;
+
   /// No description provided for @chatDeleteRound.
   ///
   /// In zh, this message translates to:
@@ -5922,52 +6258,6 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'{month}月{day}日 {time}'**
   String messengerTimestamp(int month, int day, String time);
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
   /// No description provided for @wujianChatTab.
   ///

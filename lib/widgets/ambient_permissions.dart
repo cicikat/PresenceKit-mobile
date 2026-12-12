@@ -7,6 +7,8 @@ import 'capability_widgets.dart';
 import 'settings_editor_widgets.dart';
 
 import '../services/platform_settings_channel.dart';
+import '../controllers/phone_usage_controller.dart';
+import 'phone_usage_settings.dart';
 
 class AmbientPermissions extends StatefulWidget {
   const AmbientPermissions({
@@ -14,11 +16,15 @@ class AmbientPermissions extends StatefulWidget {
     required this.onChanged,
     this.readOnly = false,
     this.c,
+    this.phoneUsage,
+    this.character,
   });
 
   final Future<void> Function(String kind, bool enabled) onChanged;
   final bool readOnly;
   final YxPalette? c;
+  final PhoneUsageController? phoneUsage;
+  final String Function()? character;
 
   @override
   State<AmbientPermissions> createState() => _AmbientPermissionsState();
@@ -176,7 +182,8 @@ class _AmbientPermissionsState extends State<AmbientPermissions>
         for (final (kind, title, detail) in [
           ('light', l10n.ambientLightTitle, l10n.ambientLightDescription),
           ('motion', l10n.ambientMotionTitle, l10n.ambientMotionDescription),
-          ('usage', l10n.ambientUsageTitle, l10n.ambientUsageDescription),
+          if (widget.phoneUsage == null)
+            ('usage', l10n.ambientUsageTitle, l10n.ambientUsageDescription),
         ])
           if (widget.readOnly || settings == null)
             CapabilityRow(
@@ -220,7 +227,13 @@ class _AmbientPermissionsState extends State<AmbientPermissions>
                     : (value) => _toggle(kind, value),
               ),
             ),
-        if (!widget.readOnly &&
+        if (widget.phoneUsage != null)
+          PhoneUsageSettingsPanel(
+            c:c,controller:widget.phoneUsage!,character:widget.character,
+            readOnly:widget.readOnly, legacy:settings?['usage']==true,
+            onLegacy: settings==null || _busy || _loading ? null : (value)=>_toggle('usage',value),
+          ),
+        if (widget.phoneUsage == null && !widget.readOnly &&
             settings != null &&
             settings['usageSupported'] == true &&
             settings['usageGranted'] != true)
