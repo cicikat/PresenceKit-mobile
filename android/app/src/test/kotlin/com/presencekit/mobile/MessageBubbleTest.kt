@@ -1,6 +1,8 @@
 package com.presencekit.mobile
 
+import android.app.Notification
 import android.app.NotificationManager
+import android.os.Bundle
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -27,8 +29,10 @@ class MessageBubbleTest {
         service.deliverBackgroundMessage(null, "visible preview\nprivate body", null, null)
         val manager = context.getSystemService(NotificationManager::class.java)
         val notification = manager.activeNotifications.single { it.id >= 20000 }.notification
-        assertEquals("visible preview", notification.extras.getCharSequence("android.text").toString())
-        assertNull(notification.extras.getString("android.shortcutId"))
+        @Suppress("DEPRECATION")
+        val messages = notification.extras.getParcelableArray(Notification.EXTRA_MESSAGES)
+        assertEquals("visible preview", (messages!!.single() as Bundle).getCharSequence("text"))
+        assertNull(notification.shortcutId)
         assertFalse(manager.activeNotifications.any { it.id == MessageBubble.ID })
     }
 }
