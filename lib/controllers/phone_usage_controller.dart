@@ -49,6 +49,128 @@ class PhoneUsageController extends ChangeNotifier {
   bool get supported => device['supported'] == true;
   bool get hasConsent => settings.enabled && granted;
   bool get canEdit => !busy && scope != null;
+  bool get supportsMonitor => device['continuous_supported'] == true;
+  bool get notifications => device['notification_allowed'] == true;
+  bool get allEnabled {
+    final p = settings.policy;
+    return hasConsent &&
+        settings.review &&
+        settings.statistics &&
+        p.read &&
+        p.history &&
+        p.proactive &&
+        !p.muted &&
+        p.level != 'totals';
+  }
+
+  // A background grant is session-only. It never survives a process or role change.
+  PhoneUsageBinding? _monitor;
+  bool get monitoring => _monitor != null && identical(_monitor, _binding);
+  bool _installed = false;
+
+  Future<void> enableAll(String expected) async {
+    if (!canEdit || scope != expected || !granted || !_foreground()) return;
+    await change(expected, {
+      'enabled': true,
+      'review': true,
+      'statistics': true,
+      'level': settings.policy.level == 'alias' ? 'alias' : 'category',
+      'read': true,
+      'history': true,
+      'proactive': true,
+      'muted': false,
+    });
+    if (scope == expected && allEnabled && supportsMonitor && notifications) {
+      await startMonitor(expected);
+    }
+  }
+
+  Future<void> startMonitor(String expected) async {
+    final b = _binding;
+    if (b == null ||
+        !_belongs(b) ||
+        b.scope != expected ||
+        !canEdit ||
+        !_foreground() ||
+        !hasConsent ||
+        !settings.review ||
+        !supportsMonitor ||
+        !notifications ||
+        monitoring ||
+        issue != null) {
+      return;
+    }
+    final ticket = _epoch;
+    busy = true;
+    _emit();
+    PhoneUsageBinding.channel.setMethodCallHandler(_nativeEvent);
+    _installed = true;
+    try {
+      final answer = await b.native('startMonitoring');
+      if (!_live(b, ticket) || answer['started'] != true) {
+        await b.native('stopMonitoring');
+        return;
+      }
+      _monitor = b;
+    } catch (_) {
+      unawaited(_stop(b));
+    } finally {
+      if (_belongs(b)) {
+        busy = false;
+        _emit();
+      }
+    }
+  }
+
+  Future<void> _stop(PhoneUsageBinding b) async {
+    try {
+      await b.native('stopMonitoring');
+    } catch (_) {
+      // No Dart recipient remains enabled even if the notification is late.
+    }
+  }
+
+  void stopMonitor() {
+    final b = _monitor;
+    if (b == null) return;
+    _monitor = null;
+    _epoch++;
+    unawaited(_stop(b));
+    pause();
+  }
+
+  Future<void> _nativeEvent(MethodCall call) async {
+    final b = _monitor;
+    if (b == null || b.scope != call.arguments || !_belongs(b)) return;
+    if (call.method == 'tick') {
+      if (!_foreground()) await refresh(background: true);
+    } else if (call.method == 'stopped' || call.method == 'revoked') {
+      _monitor = null;
+      pause();
+      if (call.method == 'revoked') {
+        device = {...device, 'granted': false};
+        _emit();
+        await _queue(() async {
+          if (!_belongs(b)) return;
+          await b.invalidate();
+          final local = await b.native(
+            'configure',
+            settings.edit({'enabled': false}).native,
+          );
+          if (!_belongs(b)) return;
+          _status(local, b);
+          try {
+            bool valid() => _belongs(b) && b.pending;
+            final old = await b.remote(valid);
+            await b.commit(valid, old['revision'], const PhoneUsagePolicy());
+          } catch (_) {
+            if (_belongs(b)) issue = UsageIssue.pending;
+          }
+          if (_belongs(b)) _emit();
+        });
+      }
+    }
+  }
 
   void _emit() {
     if (!_disposed) notifyListeners();
@@ -109,6 +231,8 @@ class PhoneUsageController extends ChangeNotifier {
 
   void detach() {
     final b = _binding;
+    if (_monitor != null) unawaited(_stop(_monitor!));
+    _monitor = null;
     _reset();
     _emit();
     if (b == null) return;
@@ -143,6 +267,7 @@ class PhoneUsageController extends ChangeNotifier {
   }
 
   void pause() {
+    if (monitoring) return;
     final b = _binding;
     _epoch++;
     preview = {};
@@ -197,7 +322,11 @@ class PhoneUsageController extends ChangeNotifier {
   }
 
   void _status(UsageMap data, PhoneUsageBinding b) {
-    device = data;
+    device = {
+      for (final key in ['continuous_supported', 'notification_allowed'])
+        if (device.containsKey(key)) key: device[key],
+      ...data,
+    };
     settings = PhoneUsageSettings.from(data, b.policy);
   }
 
@@ -206,8 +335,11 @@ class PhoneUsageController extends ChangeNotifier {
     receivedAt = data['received_at'] is int ? data['received_at'] : null;
   }
 
-  Future<void> refresh({bool inspect = false}) {
-    if (_disposed || !_foreground() || (!inspect && _sampling)) {
+  Future<void> refresh({bool inspect = false, bool background = false}) {
+    final inSession = background && monitoring;
+    if (_disposed ||
+        (!_foreground() && !inSession) ||
+        (!inspect && _sampling)) {
       return Future.value();
     }
     checkIdentity();
@@ -221,7 +353,10 @@ class PhoneUsageController extends ChangeNotifier {
     }
     _binding = b;
     final ticket = _epoch;
-    bool live() => _live(b, ticket);
+    bool live() =>
+        _belongs(b) &&
+        ticket == _epoch &&
+        (inSession ? identical(_monitor, b) && !_foreground() : _foreground());
     _sampling = true;
     return _queue(() async {
       try {
@@ -230,6 +365,11 @@ class PhoneUsageController extends ChangeNotifier {
         if (!live()) return;
         final local = await b.native('status');
         if (!live()) return;
+        if (monitoring && local['continuous_running'] != true) {
+          stopMonitor();
+          if (_foreground()) unawaited(refresh(inspect: true));
+          return;
+        }
         _status(local, b);
         issue = null;
         if (!supported) issue = UsageIssue.unsupported;
@@ -286,7 +426,10 @@ class PhoneUsageController extends ChangeNotifier {
         if (!hasConsent || !supported || !live()) return;
         if (b.paused && b.policy.shares) await b.post(live, {'paused': true});
         if (!live() ||
-            (!b.policy.transmitting && !settings.statistics && !inspect)) {
+            (!b.policy.transmitting &&
+                !settings.statistics &&
+                !inspect &&
+                !inSession)) {
           return;
         }
         final sample = await b.native('sample', {
@@ -294,6 +437,10 @@ class PhoneUsageController extends ChangeNotifier {
           'history': settings.statistics,
         });
         if (!live()) return;
+        if (inSession && sample['continuous_running'] != true) {
+          stopMonitor();
+          return;
+        }
         if (sample['granted'] != true || sample['enabled'] != true) {
           preview = {};
           shared = {};
@@ -339,6 +486,10 @@ class PhoneUsageController extends ChangeNotifier {
     }
     final desired = clear ? const PhoneUsageSettings() : settings.edit(patch);
     if (desired.enabled && (!granted || !supported)) return Future.value();
+    if (monitoring && (!desired.enabled || !desired.review)) {
+      _monitor = null;
+      unawaited(_stop(b));
+    }
     final ticket = ++_epoch;
     bool live() => _live(b, ticket);
     busy = true;
@@ -420,6 +571,9 @@ class PhoneUsageController extends ChangeNotifier {
 
   @override
   void dispose() {
+    if (_installed) PhoneUsageBinding.channel.setMethodCallHandler(null);
+    if (_monitor != null) unawaited(_stop(_monitor!));
+    _monitor = null;
     pause();
     _disposed = true;
     _epoch++;

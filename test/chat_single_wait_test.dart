@@ -7,8 +7,6 @@ import 'package:presencekit_mobile/models/app_models.dart';
 import 'package:presencekit_mobile/services/app_settings_store.dart';
 import 'package:presencekit_mobile/services/backend_client.dart';
 import 'package:presencekit_mobile/services/device_services.dart';
-import 'package:presencekit_mobile/widgets/chat_scene.dart';
-
 import 'package:presencekit_mobile/services/mobile_outbox_store.dart';
 import 'package:presencekit_mobile/widgets/chat_widgets.dart';
 import 'package:presencekit_mobile/models/ui_layout.dart';

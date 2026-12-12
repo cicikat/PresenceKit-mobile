@@ -104,6 +104,90 @@ abstract class AppLocalizations {
   /// **'手机使用'**
   String get usageTitle;
 
+  /// No description provided for @usageAll.
+  ///
+  /// In zh, this message translates to:
+  /// **'全部'**
+  String get usageAll;
+
+  /// No description provided for @usageAllTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'开启全部手机使用感知？'**
+  String get usageAllTitle;
+
+  /// No description provided for @usageAllBody.
+  ///
+  /// In zh, this message translates to:
+  /// **'记录解锁时的前台应用类别、切换和时长，回来时补记。每天的合计在本机保留 35 天。\n\n允许当前角色查询近期摘要和周月概览，并据此主动联系。只分享类别及你已选的别名，不发原名、应用清单或屏幕内容。\n\n切换应用时，通知栏会显示本次感知，可随时停止。'**
+  String get usageAllBody;
+
+  /// No description provided for @usageAllConfirm.
+  ///
+  /// In zh, this message translates to:
+  /// **'开启全部'**
+  String get usageAllConfirm;
+
+  /// No description provided for @usageCustom.
+  ///
+  /// In zh, this message translates to:
+  /// **'分项设置'**
+  String get usageCustom;
+
+  /// No description provided for @usageMonitorOn.
+  ///
+  /// In zh, this message translates to:
+  /// **'正在感知前台应用切换'**
+  String get usageMonitorOn;
+
+  /// No description provided for @usageMonitorOff.
+  ///
+  /// In zh, this message translates to:
+  /// **'切换应用时暂停，回来后补记'**
+  String get usageMonitorOff;
+
+  /// No description provided for @usageSession.
+  ///
+  /// In zh, this message translates to:
+  /// **'切换应用时继续感知'**
+  String get usageSession;
+
+  /// No description provided for @usageNeedsNotice.
+  ///
+  /// In zh, this message translates to:
+  /// **'请允许感知通知，才能在切换应用时继续。'**
+  String get usageNeedsNotice;
+
+  /// No description provided for @usageSessionHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'仅限本次，可从通知栏停止。'**
+  String get usageSessionHint;
+
+  /// No description provided for @usageTransitionOpen.
+  ///
+  /// In zh, this message translates to:
+  /// **'刚打开'**
+  String get usageTransitionOpen;
+
+  /// No description provided for @usageTransitionSwitch.
+  ///
+  /// In zh, this message translates to:
+  /// **'切换至'**
+  String get usageTransitionSwitch;
+
+  /// No description provided for @usageTransitionContinue.
+  ///
+  /// In zh, this message translates to:
+  /// **'持续使用'**
+  String get usageTransitionContinue;
+
+  /// No description provided for @usageTransitionClose.
+  ///
+  /// In zh, this message translates to:
+  /// **'最近使用'**
+  String get usageTransitionClose;
+
   /// No description provided for @usageLocal.
   ///
   /// In zh, this message translates to:
@@ -149,7 +233,7 @@ abstract class AppLocalizations {
   /// No description provided for @usageReadHint.
   ///
   /// In zh, this message translates to:
-  /// **'前台短时同步最近摘要，离开后暂停'**
+  /// **'仅能查询最近一分钟内同步的摘要'**
   String get usageReadHint;
 
   /// No description provided for @usageProactive.

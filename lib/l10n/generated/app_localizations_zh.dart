@@ -12,6 +12,49 @@ class AppLocalizationsZh extends AppLocalizations {
   String get usageTitle => '手机使用';
 
   @override
+  String get usageAll => '全部';
+
+  @override
+  String get usageAllTitle => '开启全部手机使用感知？';
+
+  @override
+  String get usageAllBody =>
+      '记录解锁时的前台应用类别、切换和时长，回来时补记。每天的合计在本机保留 35 天。\n\n允许当前角色查询近期摘要和周月概览，并据此主动联系。只分享类别及你已选的别名，不发原名、应用清单或屏幕内容。\n\n切换应用时，通知栏会显示本次感知，可随时停止。';
+
+  @override
+  String get usageAllConfirm => '开启全部';
+
+  @override
+  String get usageCustom => '分项设置';
+
+  @override
+  String get usageMonitorOn => '正在感知前台应用切换';
+
+  @override
+  String get usageMonitorOff => '切换应用时暂停，回来后补记';
+
+  @override
+  String get usageSession => '切换应用时继续感知';
+
+  @override
+  String get usageNeedsNotice => '请允许感知通知，才能在切换应用时继续。';
+
+  @override
+  String get usageSessionHint => '仅限本次，可从通知栏停止。';
+
+  @override
+  String get usageTransitionOpen => '刚打开';
+
+  @override
+  String get usageTransitionSwitch => '切换至';
+
+  @override
+  String get usageTransitionContinue => '持续使用';
+
+  @override
+  String get usageTransitionClose => '最近使用';
+
+  @override
   String get usageLocal => '在本机记录';
 
   @override
@@ -33,7 +76,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get usageRead => '允许按需查询';
 
   @override
-  String get usageReadHint => '前台短时同步最近摘要，离开后暂停';
+  String get usageReadHint => '仅能查询最近一分钟内同步的摘要';
 
   @override
   String get usageProactive => '允许据此主动联系';

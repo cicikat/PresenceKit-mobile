@@ -12,6 +12,51 @@ class AppLocalizationsEn extends AppLocalizations {
   String get usageTitle => 'Phone usage';
 
   @override
+  String get usageAll => 'All';
+
+  @override
+  String get usageAllTitle => 'Enable all phone usage features?';
+
+  @override
+  String get usageAllBody =>
+      'Record unlocked foreground app categories, changes and duration, with review on return. Keep daily totals locally for 35 days.\n\nAllow this character to check recent, weekly and monthly summaries and initiate contact. Only categories and aliases you chose are shared, not original names, app lists or screen content.\n\nYou can stop this session from its notification.';
+
+  @override
+  String get usageAllConfirm => 'Enable all';
+
+  @override
+  String get usageCustom => 'Customize';
+
+  @override
+  String get usageMonitorOn => 'Observing foreground app changes';
+
+  @override
+  String get usageMonitorOff => 'Paused while away. Review on return.';
+
+  @override
+  String get usageSession => 'Continue while switching apps';
+
+  @override
+  String get usageNeedsNotice =>
+      'Allow notifications to continue while switching apps.';
+
+  @override
+  String get usageSessionHint =>
+      'This session only. Stop from the notification.';
+
+  @override
+  String get usageTransitionOpen => 'Opened';
+
+  @override
+  String get usageTransitionSwitch => 'Switched to';
+
+  @override
+  String get usageTransitionContinue => 'Continued';
+
+  @override
+  String get usageTransitionClose => 'Recently used';
+
+  @override
   String get usageLocal => 'Record on this phone';
 
   @override
@@ -37,7 +82,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get usageReadHint =>
-      'Briefly sync recent summaries while open. Paused when you leave.';
+      'Only summaries from the past minute are available.';
 
   @override
   String get usageProactive => 'Allow check-ins';

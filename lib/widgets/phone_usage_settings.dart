@@ -4,6 +4,7 @@ import '../controllers/phone_usage_controller.dart';
 import '../l10n/l10n.dart';
 import '../models/app_models.dart';
 import '../models/phone_usage.dart';
+import '../services/platform_settings_channel.dart';
 import 'common_widgets.dart';
 import 'capability_widgets.dart';
 import 'settings_editor_widgets.dart';
@@ -32,6 +33,10 @@ class _UsagePanel extends State<PhoneUsageSettingsPanel>
   PhoneUsageController get ctl => widget.controller;
   YxPalette get c => widget.c;
   bool _expanded = false;
+  bool _custom = false;
+  String? _pending;
+  bool _waitingForNotice = false;
+  DateTime? _until;
   String? _opened;
   @override
   void initState() {
@@ -45,7 +50,103 @@ class _UsagePanel extends State<PhoneUsageSettingsPanel>
   void _inspect() => unawaited(ctl.refresh(inspect: true));
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed) _inspect();
+    if (state == AppLifecycleState.resumed) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) unawaited(_resume());
+      });
+    }
+  }
+
+  Future<void> _resume() async {
+    final expected = _pending;
+    final notice = _waitingForNotice;
+    _waitingForNotice = false;
+    _pending = null;
+    await ctl.refresh(inspect: true);
+    if (!mounted ||
+        expected == null ||
+        expected != ctl.scope ||
+        !_expanded ||
+        widget.readOnly ||
+        !DateTime.now().isBefore(_until!)) {
+      return;
+    }
+    if (notice) {
+      if (ctl.granted && ctl.notifications) await ctl.startMonitor(expected);
+      return;
+    }
+    if (ctl.granted) await _enable(expected);
+  }
+
+  Future<void> _enable(String expected) async {
+    if (ctl.scope != expected || !ctl.canEdit) return;
+    if (!ctl.granted) {
+      _pending = expected;
+      _until = DateTime.now().add(const Duration(minutes: 2));
+      await ctl.openSettings();
+      return;
+    }
+    await ctl.enableAll(expected);
+    if (mounted &&
+        expected == ctl.scope &&
+        ctl.allEnabled &&
+        !ctl.notifications &&
+        ctl.supportsMonitor) {
+      await _requestNotice(expected);
+    }
+  }
+
+  Future<void> _requestNotice(String expected) async {
+    _pending = expected;
+    _waitingForNotice = true;
+    _until = DateTime.now().add(const Duration(minutes: 2));
+    try {
+      await PlatformSettingsChannel.channel.invokeMethod<void>(
+        'requestNotificationPermission',
+      );
+    } catch (_) {
+      _pending = null;
+      _waitingForNotice = false;
+      return;
+    }
+    if (!mounted || expected != ctl.scope) return;
+    await ctl.refresh(inspect: true);
+    if (mounted && ctl.notifications && expected == ctl.scope) {
+      _pending = null;
+      _waitingForNotice = false;
+      await ctl.startMonitor(expected);
+    }
+  }
+
+  Future<void> _toggleAll(String expected, bool on) async {
+    _pending = null;
+    _waitingForNotice = false;
+    if (!on) {
+      await ctl.change(expected, {'enabled': false});
+      return;
+    }
+    final l = context.l10n;
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        scrollable: true,
+        title: Text(l.usageAllTitle),
+        content: Text(l.usageAllBody),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: Text(l.cancelAction),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: Text(l.usageAllConfirm),
+          ),
+        ],
+      ),
+    );
+    if (mounted && expected == ctl.scope && ok == true && !widget.readOnly) {
+      await _enable(expected);
+    }
   }
 
   @override
@@ -69,6 +170,8 @@ class _UsagePanel extends State<PhoneUsageSettingsPanel>
     if (ctl.device.isEmpty) return l.capabilityLoading;
     if (!ctl.granted) return l.ambientUsagePermissionMissing;
     if (!ctl.settings.enabled) return l.disabledStatus;
+    if (ctl.monitoring) return l.usageMonitorOn;
+    if (ctl.settings.review) return l.usageMonitorOff;
     final last = ctl.receivedAt;
     if (last != null && ctl.settings.policy.shares) {
       return l.usageUpdated(_time(last));
@@ -120,6 +223,9 @@ class _UsagePanel extends State<PhoneUsageSettingsPanel>
                     onPressed: () {
                       setState(() {
                         _expanded = !open;
+                        _pending = null;
+                        _waitingForNotice = false;
+                        _custom = false;
                         _opened = ctl.scope;
                       });
                       if (!open) _inspect();
@@ -143,69 +249,125 @@ class _UsagePanel extends State<PhoneUsageSettingsPanel>
                 child: Text(l.retryAction),
               ),
             if (ctl.supported) ...[
+              SettingsRow(
+                c: c,
+                title: l.usageAll,
+                subtitle: role.isEmpty ? l.usageTitle : l.usageRole(role),
+                child: Switch(
+                  key: const ValueKey('usage-all'),
+                  value: ctl.allEnabled,
+                  onChanged: editable && scope != null
+                      ? (v) => _toggleAll(scope, v)
+                      : null,
+                ),
+              ),
               if (!ctl.granted)
                 TextButton(
                   onPressed: ctl.openSettings,
                   child: Text(l.ambientOpenUsageAccess),
                 )
               else ...[
-                toggle('enabled', l.usageLocal, s.enabled, l.usageForeground),
-                if (s.enabled) ...[
-                  toggle('review', l.usageReview, s.review, l.usageReviewHint),
-                  toggle(
-                    'statistics',
-                    l.usageStats,
-                    s.statistics,
-                    l.usageStatsHint,
-                  ),
-                  _heading(role.isNotEmpty ? l.usageRole(role) : l.usageRead),
-                  if (ctl.available || p.shares) ...[
-                    toggle('read', l.usageRead, p.read, l.usageReadHint),
-                    if (p.read && s.statistics)
-                      toggle('history', l.usageHistory, p.history),
-                    toggle(
-                      'proactive',
-                      l.usageProactive,
-                      p.proactive,
-                      l.usageProactiveHint,
-                    ),
-                    if (p.proactive) toggle('muted', l.usageMute, p.muted),
-                  ],
+                if (s.enabled &&
+                    s.review &&
+                    ctl.supportsMonitor &&
+                    scope != null)
                   SettingsRow(
                     c: c,
-                    title: l.usageDetail,
-                    subtitle: p.level == 'alias'
-                        ? l.usageAliasWarning
-                        : !p.shares
-                        ? l.usageLocalOnlyHint
-                        : '',
-                    child: Wrap(
-                      spacing: 6,
-                      children: [
-                        for (final v in [
-                          ('totals', l.usageTotals),
-                          ('category', l.usageCategory),
-                          ('alias', l.usageAlias),
-                        ])
-                          ChoiceChip(
-                            label: Text(v.$2),
-                            selected: p.level == v.$1,
-                            onSelected: editable
-                                ? (selected) {
-                                    if (selected) {
-                                      ctl.change(scope, {'level': v.$1});
-                                    }
-                                  }
-                                : null,
-                          ),
-                      ],
+                    title: l.usageSession,
+                    subtitle: ctl.notifications
+                        ? l.usageSessionHint
+                        : l.usageNeedsNotice,
+                    child: Switch(
+                      key: const ValueKey('usage-session'),
+                      value: ctl.monitoring,
+                      onChanged: !editable
+                          ? null
+                          : (v) {
+                              if (!v) {
+                                ctl.stopMonitor();
+                              } else if (!ctl.notifications) {
+                                unawaited(_requestNotice(scope));
+                              } else {
+                                unawaited(ctl.startMonitor(scope));
+                              }
+                            },
                     ),
                   ),
-                  if (p.level == 'alias' && scope != null)
-                    TextButton(
-                      onPressed: editable ? () => _pick(scope) : null,
-                      child: Text(l.usageChoose),
+                TextButton(
+                  key: const ValueKey('usage-custom'),
+                  onPressed: () => setState(() => _custom = !_custom),
+                  child: Text(l.usageCustom),
+                ),
+                if (_custom) ...[
+                  toggle(
+                    'enabled',
+                    l.usageLocal,
+                    s.enabled,
+                    s.review ? '' : l.usageForeground,
+                  ),
+                  if (s.enabled) ...[
+                    toggle(
+                      'review',
+                      l.usageReview,
+                      s.review,
+                      l.usageReviewHint,
                     ),
+                    toggle(
+                      'statistics',
+                      l.usageStats,
+                      s.statistics,
+                      l.usageStatsHint,
+                    ),
+                    if (ctl.available || p.shares) ...[
+                      toggle('read', l.usageRead, p.read, l.usageReadHint),
+                      if (p.read && s.statistics)
+                        toggle('history', l.usageHistory, p.history),
+                      toggle(
+                        'proactive',
+                        l.usageProactive,
+                        p.proactive,
+                        l.usageProactiveHint,
+                      ),
+                      if (p.proactive) toggle('muted', l.usageMute, p.muted),
+                    ],
+                    SettingsRow(
+                      c: c,
+                      title: l.usageDetail,
+                      subtitle: p.level == 'alias'
+                          ? l.usageAliasWarning
+                          : !p.shares
+                          ? l.usageLocalOnlyHint
+                          : '',
+                      child: Wrap(
+                        spacing: 6,
+                        children: [
+                          for (final v in [
+                            ('totals', l.usageTotals),
+                            ('category', l.usageCategory),
+                            ('alias', l.usageAlias),
+                          ])
+                            ChoiceChip(
+                              label: Text(v.$2),
+                              selected: p.level == v.$1,
+                              onSelected: editable
+                                  ? (selected) {
+                                      if (selected) {
+                                        ctl.change(scope, {'level': v.$1});
+                                      }
+                                    }
+                                  : null,
+                            ),
+                        ],
+                      ),
+                    ),
+                    if (p.level == 'alias' && scope != null)
+                      TextButton(
+                        onPressed: editable ? () => _pick(scope) : null,
+                        child: Text(l.usageChoose),
+                      ),
+                  ],
+                ],
+                if (s.enabled) ...[
                   _heading(l.usageOnlyLocal),
                   ..._readings(l, ctl.preview),
                   if (p.shares) ...[
@@ -276,7 +438,17 @@ class _UsagePanel extends State<PhoneUsageSettingsPanel>
           l.usagePaused,
         if (name(data, 'previous_').isNotEmpty)
           '${l.usageOld}: ${name(data, 'previous_')}',
-        if (name(data).isNotEmpty) name(data),
+        if (name(data).isNotEmpty)
+          [
+            switch (data['transition']) {
+              'opened' => l.usageTransitionOpen,
+              'switched' => l.usageTransitionSwitch,
+              'continued' => l.usageTransitionContinue,
+              'background' => l.usageTransitionClose,
+              _ => '',
+            },
+            name(data),
+          ].where((s) => s.isNotEmpty).join(' '),
         if (data['continuous_seconds'] is int)
           '${l.usageContinuous}: ${duration(data['continuous_seconds'])}',
         if (data['covered_days'] is int && data['period_days'] is int)

@@ -254,3 +254,9 @@ Reality 活动对话由同一 owner/char 的 canonical turn sink 落盘；活动
 ## PK-22 消息显示边界
 
 消息悬浮球是用户在设备上主动打开的常驻窗口，不是后端指定的 behavior。普通消息只能点亮已存在的窗口，不能创建悬浮窗。FCM 去重后的首报触发一次，补正文不再触发。队列、角色归属、权限、ACK、TTL、通知点击协议不变，普通通知继续可用。
+
+## 手机使用的会话采样
+
+`presencekit/phone_usage` 的 `startMonitoring` 只响应可见 Activity 的用户操作，需已批准使用访问、启用本机记录与回顾且通知可见；`stopMonitoring` 按原作用域停止。特殊用途前台服务只向存活的 Flutter 绑定发 `tick`、`stopped`、`revoked` 和作用域摘要，不持久化凭据，不用悬浮权限或开机广播自启动。首个定时检查约 8 秒，之后约 20 秒；系统限制、锁屏及长时间中断均可能造成空档。
+
+原生 UsageEvents 经本机聚合后，Dart 仍只投影白名单字段，通过原有 `/sensor/phone-usage` 和当前角色授权提交。仅在本次后台采样会话、解锁、单一可辨前台应用及有效间隔内，未结束区间才可产生 opened / switched / continued。使用结束的摘要保留原发生时间。手动停止只发暂停或等待 60 秒租约到期，不刷新旧时间；撤权走原有持久撤回流程。角色通过 `read_phone_usage` 按需读取，主动候选仍受服务端静音和限频控制。

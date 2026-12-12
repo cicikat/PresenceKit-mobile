@@ -117,6 +117,7 @@ class _Native {
   final state = <String, String>{};
   final prefs = <String, UsageMap>{};
   bool granted = true;
+  bool supportsMonitor = false, notices = true, running = false;
   Completer<void>? gate, entered;
   Future<Object?> call(MethodCall call) async {
     calls.add(call.method);
@@ -128,6 +129,15 @@ class _Native {
       return {'state': state[key]};
     }
     if (call.method == 'configure') prefs[key] = UsageMap.from(args);
+    if (call.method == 'startMonitoring') {
+      running =
+          granted &&
+          notices &&
+          supportsMonitor &&
+          prefs[key]?['review'] == true;
+      return {'started': running};
+    }
+    if (call.method == 'stopMonitoring') running = false;
     if (call.method == 'clear') prefs.remove(key);
     if (call.method == 'sample' && gate != null) {
       entered!.complete();
@@ -138,7 +148,9 @@ class _Native {
       'supported': true,
       'granted': granted,
       'enabled': false,
-      'continuous_supported': false,
+      'continuous_supported': supportsMonitor,
+      'notification_allowed': notices,
+      'continuous_running': running,
       ...?prefs[key],
       if (call.method == 'sample') 'summary': _summary,
       if (call.method == 'apps')
@@ -198,6 +210,103 @@ void main() {
     await ctl.change(ctl.scope, {'enabled': true, ...patch});
     await ctl.refresh(inspect: true);
   }
+
+  Future<void> event(String kind, String? scope) async {
+    final response = Completer<void>();
+    const codec = StandardMethodCodec();
+    await messenger.handlePlatformMessage(
+      PhoneUsageBinding.channel.name,
+      codec.encodeMethodCall(MethodCall(kind, scope)),
+      (reply) {
+        if (reply != null) codec.decodeEnvelope(reply);
+        response.complete();
+      },
+    );
+    await response.future;
+  }
+
+  test(
+    'only a started session reads on background ticks, never raw identities',
+    () async {
+      native.supportsMonitor = true;
+      await ctl.refresh(inspect: true);
+      await ctl.enableAll(ctl.scope!);
+      await ctl.refresh(inspect: true);
+      expect(ctl.allEnabled, isTrue);
+      expect(ctl.monitoring, isTrue);
+      final scope = ctl.scope!;
+      backend.entries.clear();
+      foreground = false;
+      ctl.pause();
+      await event('tick', 'wrong-scope');
+      expect(backend.entries, isEmpty);
+      await event('tick', scope);
+      final payload = backend.entries.single;
+      expect(payload['recent']['category'], 'reading');
+      expect(payload['recent']['transition'], 'switched');
+      expect(payload.containsKey('month'), isTrue);
+      expect(jsonEncode(payload), isNot(contains('NEVER_SEND')));
+      expect(jsonEncode(payload), isNot(contains('alias')));
+      expect(jsonEncode(payload), isNot(contains('Reader')));
+      native.running = false;
+      native.granted = false;
+      await event('revoked', scope);
+      expect(ctl.monitoring, isFalse);
+      expect(ctl.granted, isFalse);
+      expect(backend.entries.last['paused'], true);
+      expect(backend.policy['read'], false);
+      expect(backend.policy['proactive'], false);
+      native.calls.clear();
+      await event('tick', scope);
+      expect(native.calls, isEmpty);
+    },
+  );
+
+  test(
+    'stop during an in-flight background sample discards data and does not restart',
+    () async {
+      native.supportsMonitor = true;
+      await ctl.refresh(inspect: true);
+      await ctl.enableAll(ctl.scope!);
+      await ctl.refresh(inspect: true);
+      foreground = false;
+      backend.entries.clear();
+      native.gate = Completer<void>();
+      native.entered = Completer<void>();
+      final sampling = event('tick', ctl.scope);
+      await native.entered!.future.timeout(const Duration(seconds: 2));
+      native.running = false;
+      await event('stopped', ctl.scope);
+      native.gate!.complete();
+      await sampling;
+      foreground = true;
+      await ctl.refresh(inspect: true);
+      expect(backend.entries.first['paused'], true);
+      expect(ctl.monitoring, false);
+      expect(native.calls.where((v) => v == 'startMonitoring'), hasLength(1));
+    },
+  );
+
+  test(
+    'no visible notification or changed identity cannot silently start monitoring',
+    () async {
+      native.supportsMonitor = true;
+      native.notices = false;
+      await ctl.refresh(inspect: true);
+      await ctl.enableAll(ctl.scope!);
+      await ctl.refresh(inspect: true);
+      expect(ctl.monitoring, false);
+      expect(native.calls, isNot(contains('startMonitoring')));
+      final previous = ctl.scope!;
+      native.notices = true;
+      char = 'bob';
+      ctl.checkIdentity();
+      await ctl.refresh(inspect: true);
+      await ctl.startMonitor(previous);
+      expect(ctl.monitoring, false);
+      expect(native.calls, isNot(contains('startMonitoring')));
+    },
+  );
 
   test('disabled does no HTTP, no sample and no settings launch', () async {
     backend.policy = const PhoneUsagePolicy(read: true).json;
@@ -564,6 +673,104 @@ void main() {
     expect(native.calls, isNot(contains('configure')));
     await tester.pumpWidget(const SizedBox());
   });
+
+  testWidgets(
+    'notification approval completes the requested session, not an unrelated permission',
+    (tester) async {
+      native.supportsMonitor = true;
+      native.notices = false;
+      final asked = <String>[];
+      messenger.setMockMethodCallHandler(PlatformSettingsChannel.channel, (
+        call,
+      ) async {
+        if (call.method.startsWith('request')) asked.add(call.method);
+        if (call.method == 'getAmbientSettings') {
+          return {'usageGranted': true, 'usageSupported': true};
+        }
+        return null;
+      });
+      await tester.pumpWidget(page());
+      await tester.pumpAndSettle();
+      for (final target in [
+        find.byTooltip('Phone usage'),
+        find.byKey(const ValueKey('usage-all')),
+        find.text('Enable all'),
+      ]) {
+        await tester.ensureVisible(target);
+        await tester.pumpAndSettle();
+        await tester.tap(target);
+        await tester.pumpAndSettle();
+      }
+      expect(asked, ['requestNotificationPermission']);
+      expect(ctl.monitoring, isFalse);
+      native.notices = true;
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await tester.pump();
+      await tester.pumpAndSettle();
+      expect(ctl.monitoring, isTrue);
+      expect(native.calls.where((m) => m == 'startMonitoring'), hasLength(1));
+      await tester.pumpWidget(const SizedBox());
+    },
+  );
+
+  testWidgets(
+    'all is explicit, one flow, cancel is inert and turn-off revokes',
+    (tester) async {
+      await tester.binding.setSurfaceSize(const Size(320, 740));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      native.supportsMonitor = true;
+      native.granted = false;
+      Future<void> tap(Finder finder) async {
+        await tester.ensureVisible(finder);
+        await tester.pumpAndSettle();
+        await tester.tap(finder);
+        await tester.pumpAndSettle();
+      }
+
+      await tester.pumpWidget(page());
+      await tester.pumpAndSettle();
+      await tap(find.byTooltip('Phone usage'));
+      final all = find.byKey(const ValueKey('usage-all'));
+      expect(tester.widget<Switch>(all).value, isFalse);
+      await tap(all);
+      await tap(find.text('Cancel'));
+      expect(native.calls, isNot(contains('openSettings')));
+      await tap(all);
+      await tap(find.text('Enable all'));
+      expect(native.calls, contains('openSettings'));
+      expect(native.calls, isNot(contains('configure')));
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+      native.granted = true;
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await tester.pump();
+      await tester.pumpAndSettle();
+      expect(tester.widget<Switch>(all).value, isTrue);
+      expect(ctl.monitoring, isTrue);
+      expect(
+        backend.policy,
+        const PhoneUsagePolicy(
+          read: true,
+          history: true,
+          proactive: true,
+          level: 'category',
+        ).json,
+      );
+      expect(find.byType(ChoiceChip), findsNothing);
+      expect(native.calls, isNot(contains('apps')));
+      await tap(all);
+      expect(ctl.settings.enabled, isFalse);
+      expect(ctl.monitoring, isFalse);
+      expect(native.running, isFalse);
+      expect(backend.policy, const PhoneUsagePolicy().json);
+      expect(tester.takeException(), isNull);
+      await tester.pumpWidget(const SizedBox());
+    },
+  );
   for (final dark in [false, true]) {
     testWidgets(
       'mobile settings narrow ${dark ? "zh dark" : "en light"} opt-in, share and clear',
@@ -581,6 +788,7 @@ void main() {
         await tester.pumpAndSettle();
         await tap(find.byTooltip(dark ? '手机使用' : 'Phone usage'));
         expect(ctl.granted, isTrue);
+        await tap(find.byKey(const ValueKey('usage-custom')));
         expect(find.byKey(const ValueKey('usage-enabled')), findsOneWidget);
         await tap(find.byKey(const ValueKey('usage-enabled')));
         await tap(find.byKey(const ValueKey('usage-statistics')));
