@@ -24,3 +24,22 @@
 - Flutter 中模拟会话绑定返回 owner_scope_unavailable，首发已入待处理、实际 /mobile/chat 调用 0 次，界面仍给出“当前连不上服务器”。本机后端 core/session_scope.py::_owner_id 确认该码对应未配置 owner；修复应只呈现可行动信息，无需改变授权或重试。
 - 原样通过：320×568 暗色下聊天和创作空间长 HTML 实际拖动到底并关闭，320px ChatScene 的查询离线→确证失败单卡显示。
 - 补查 ProfileSettingsContent：角色页直接显示 owner_scope_unavailable；在 320×568 选择较长导入角色名，测试字体下横向 RenderFlex 溢出 382 px。两项独立红测，保留点击切换与原始角色 id。
+
+## 交付与验收
+
+- 2fc01b9 固定工单；0a1f0b4 / 1627269 红测先于修复；原先已通过的预览/单卡只增强回归覆盖，未替换渲染器或另写收件通路。
+- b8a0ad4：使用概况计时器及屏幕事件走同一授权/可见性检查。停止先收回 lease、清除计时器并只通知一次，不等 Android 销毁；消息球在迁移后的重建、显示及提醒路径复用主通知闸门。未迁移偏好保持兼容。
+- 399f876：同一 PendingIntent 区分“订阅仍连接的保底”与“断线后的补拉”。阈值达到后合成闹钟从剩余 900000 ms 改为 1000 ms，重复触发只保留一个，重连恢复 15 分钟保底。暂停、停用和旧轮次不得重排；没有加闹钟权限、拉长保活或让中继发送正文。阈值不是到达承诺，系统调度和网络退避仍会延迟。
+- 3d83b00：首发、详情和角色页对明确的 owner 缺失提示服务端管理员配置，不把 503 当离线，不替管理员写配置；320px 长角色名省略显示且能点选第二个角色，回传实际 char-b。无跨端协议、偏好存储或权限变化。
+- 518fad6：Android 全量首跑发现旧通知去重夹具仅绘制通知、没有启用/登录/运行，也要求进入补偿，与新增停用保护矛盾。改为已登录且获授权的正常服务生命周期，原有断言全部保留；补查暂停时既不重排也不重写通知。没有为测试放宽产品闸门。
+
+### 离屏命令和结果
+
+1. Flutter 既有 SDK 与离线缓存：`flutter --no-version-check pub get --offline --enforce-lockfile`、`flutter --no-version-check gen-l10n`、`flutter --no-version-check analyze --no-pub`，无分析问题。
+2. `PRESENCEKIT_PROTOCOL_FIXTURES` 指向后端 tests/protocol_fixtures/v1，`flutter --no-version-check test --no-pub --reporter expanded --concurrency=2`：682 过、0 败、1 默认跳过（需指定 FastAPI 端口）。包括弱网/丢回执、原请求去重、任务单卡离线与确证失败、单等待、320px 暗色手势滚动、通知返回/撤销/停用、权限关闭与停采后的迟到结果。
+3. 补测该 1 项：从本地后端 1335a0fe 取纯源码和公开夹具到临时目录，`PK14_MOBILE_CHECKOUT` 指向本副本，`python -B -m pytest -q -p no:cacheprovider -s tests/test_phone_usage_flutter.py`：1 过。只在 127.0.0.1 运行 FastAPI，Flutter 真实 HTTP → 近期/周用量只读工具→暂停及撤销。与默认跳过的是同一条，不额外重复计数。
+4. Android 在 android 目录使用已缓存的 API 28 Robolectric jar，`JAVA_TOOL_OPTIONS=-Drobolectric.offline=true -Drobolectric.dependency.dir=<缓存目录>`，`PK23B_SYNTHETIC_CONTRACT` 指向同一隔离后端生成的临时 JSON；`.\gradlew.bat --offline --max-workers=2 --console=plain :app:testDevDebugUnitTest`：115 过、0 败、0 跳过（含 8 项新生命周期测试）。补足托管投影使用 tests.test_pk23b_mobile_relay 的合成 backend 夹具依次取得 managed、到期 disabled、移除夹具文件配置后 legacy 的 TestClient 响应，附 now/grantEnd；该合成导出检查另 1 过。TLS/SSE、回源拉取/ACK 和调度用例分开验证，不等同真实运营商网络端到端测量。
+
+### 未证范围
+
+没有在真机或鸿蒙验证权限页、实际 UsageStats、系统窗口、锁屏消息、Doze、保活或生产环境托管订阅。未测试真实模型、付费请求、生产凭证和正式安装包；没有伪造开场，也不证明后端首段开场交付。本工单不改型号支持、不打开任意脚本/Three.js、不发布、不部署。
