@@ -64,7 +64,7 @@ class MobileNotificationService : Service() {
     internal var networkObserver: MobileNetworkObserver? = null
     internal val pollStateLock = Any()
     @Volatile internal var activePollConnection: HttpURLConnection? = null
-    @Volatile internal var activeRelayConnection: HttpURLConnection? = null
+    @Volatile internal var activeRelayConnection: RelaySubscription? = null
 
     override fun onCreate() {
         super.onCreate()

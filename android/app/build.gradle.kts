@@ -107,6 +107,7 @@ flutter {
 }
 
 dependencies {
+    implementation("com.squareup.okhttp3:okhttp:4.12.0")
     implementation("com.google.firebase:firebase-messaging:24.1.2")
     implementation("com.google.android.gms:play-services-base:18.1.0")
     implementation("androidx.work:work-runtime:2.10.5")

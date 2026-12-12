@@ -5,7 +5,6 @@ import android.util.JsonToken
 import java.io.ByteArrayOutputStream
 import java.io.IOException
 import java.io.StringReader
-import java.net.HttpURLConnection
 import java.net.InetAddress
 import java.net.URI
 import java.net.URL
@@ -53,11 +52,9 @@ internal object RelayLeaseContract {
             !(a == 203 && b == 0 && c == 113)
     }
 
-    fun publicDestination(base: String): Boolean {
-        val host = URI(publicOrigin(base) ?: return false).host
-        val addresses = InetAddress.getAllByName(host)
-        return addresses.isNotEmpty() && addresses.all(::publicAddress)
-    }
+    fun validManaged(config: MobileNotificationService.RelayConfig): Boolean =
+        publicOrigin(config.baseUrl) == config.baseUrl && topic.matches(config.topic) &&
+            token.matches(config.token.orEmpty())
 
     private fun JsonReader.text(): String {
         require(peek() == JsonToken.STRING)
@@ -119,28 +116,6 @@ internal object RelayLeaseContract {
             }
         }
     }.getOrNull()
-
-    fun subscription(
-        config: MobileNotificationService.RelayConfig,
-        readTimeoutMs: Int,
-        open: (URL) -> HttpURLConnection = { it.openConnection() as HttpURLConnection },
-    ): HttpURLConnection {
-        if (config.managed) {
-            require(publicOrigin(config.baseUrl) == config.baseUrl && topic.matches(config.topic))
-            require(token.matches(config.token.orEmpty()))
-        }
-        require(config.token == null || config.baseUrl.startsWith("https://"))
-        return open(URL("${config.baseUrl}/${config.topic}/sse")).apply {
-            requestMethod = "GET"
-            instanceFollowRedirects = false
-            useCaches = false
-            connectTimeout = 8000
-            readTimeout = readTimeoutMs
-            setRequestProperty("Accept", "text/event-stream")
-            setRequestProperty("Cache-Control", "no-cache")
-            config.token?.let { setRequestProperty("Authorization", "Bearer $it") }
-        }
-    }
 
     fun fetch(
         base: String,

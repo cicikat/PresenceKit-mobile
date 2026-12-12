@@ -85,11 +85,7 @@ import java.util.concurrent.atomic.AtomicInteger
 
     internal fun MobileNotificationService.connectAndReadRelay(config: MobileNotificationService.RelayConfig) {
         if (!RelayLeaseManager.current(config)) return
-        if (config.managed && !RelayLeaseContract.publicDestination(config.baseUrl)) {
-            RelayLeaseManager.rejected(config)
-            throw IOException("unsafe subscription destination")
-        }
-        val connection = RelayLeaseContract.subscription(config, relayReadTimeoutMs)
+        val connection = RelayStreams.open(config, relayReadTimeoutMs)
         activeRelayConnection = connection
         try {
             if (!running || FcmPush.foreground || !RelayLeaseManager.current(config)) return
@@ -98,7 +94,6 @@ import java.util.concurrent.atomic.AtomicInteger
                 RelayLeaseManager.rejected(config)
             }
             if (statusCode !in 200..299) {
-                connection.errorStream?.close()
                 throw IOException("HTTP $statusCode")
             }
             if (!running || FcmPush.foreground || !RelayLeaseManager.current(config) ||
