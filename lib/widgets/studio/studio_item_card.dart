@@ -30,6 +30,7 @@ class StudioItemCard extends StatelessWidget {
   final ChatArtifactSaver saver;
 
   String _typeLabel(AppLocalizations l10n) => switch (item.kind) {
+    'html' => 'HTML',
     'note' => l10n.studioTypeNote,
     'widget' =>
       item.widgetKind == 'html_artifact' ? 'HTML' : l10n.studioTypeWidget,
@@ -41,6 +42,7 @@ class StudioItemCard extends StatelessWidget {
   };
 
   IconData _icon() => switch (item.kind) {
+    'html' => Icons.web_asset_outlined,
     'note' => Icons.sticky_note_2_outlined,
     'widget' =>
       item.widgetKind == 'html_artifact'
@@ -53,7 +55,23 @@ class StudioItemCard extends StatelessWidget {
     _ => Icons.description_outlined,
   };
 
+  String get _inlineHtml {
+    if (item.kind != 'html') return '';
+    final source = item.html.isNotEmpty ? item.html : item.data['html'];
+    return source is String ? source.trim() : '';
+  }
+
+  Future<void> _openInlineHtml(BuildContext context) => _showScopedDialog(
+    context,
+    (_) => FilePreviewPanel(
+      title: item.title.isEmpty ? 'HTML' : item.title,
+      surface: c.surface,
+      body: ArtifactReader(kind: PreviewKind.html, text: _inlineHtml),
+    ),
+  );
+
   Future<void>? openReferencedContent(BuildContext context) {
+    if (_inlineHtml.isNotEmpty) return _openInlineHtml(context);
     if (item.kind == 'file' ||
         (item.kind == 'self_ref' && item.ref.isNotEmpty)) {
       return _openSelfItem(context);
@@ -93,7 +111,7 @@ class StudioItemCard extends StatelessWidget {
     final kind = previewKind(
       item.data['preview_v1'],
       name,
-      'application/octet-stream',
+      item.data['mime']?.toString() ?? 'application/octet-stream',
     );
     final loader = isFile
         ? controller.loadSpaceFile(item)
@@ -106,6 +124,7 @@ class StudioItemCard extends StatelessWidget {
         builder: (ctx, snapshot) {
           final loaded = snapshot.data;
           return FilePreviewPanel(
+            surface: c.surface,
             title: item.title,
             downloadKey: const ValueKey('space-original'),
             onDownload: !isFile || loaded == null || loaded.truncated
@@ -171,6 +190,7 @@ class StudioItemCard extends StatelessWidget {
             }
           }
           return FilePreviewPanel(
+            surface: c.surface,
             title: artifact.filename,
             onDownload: bytes == null
                 ? null
@@ -420,7 +440,14 @@ class StudioItemCard extends StatelessWidget {
               style: mono(c, 11, color: c.ink2).copyWith(height: 1.5),
             ),
           ],
-          if (item.kind == 'file' ||
+          if (_inlineHtml.isNotEmpty) ...[
+            const SizedBox(height: 8),
+            OutlinedButton.icon(
+              onPressed: () => _openInlineHtml(context),
+              icon: const Icon(Icons.visibility_outlined, size: 15),
+              label: Text(l10n.studioOpenContent),
+            ),
+          ] else if (item.kind == 'file' ||
               (item.kind == 'self_ref' && item.ref.isNotEmpty)) ...[
             const SizedBox(height: 8),
             OutlinedButton.icon(

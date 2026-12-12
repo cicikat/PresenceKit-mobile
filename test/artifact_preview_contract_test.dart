@@ -1,6 +1,10 @@
 import 'dart:convert';
 import 'dart:typed_data';
 import 'package:flutter/material.dart';
+import 'package:flutter_markdown_plus/flutter_markdown_plus.dart';
+import 'package:presencekit_mobile/widgets/artifact_reader.dart';
+import 'package:presencekit_mobile/widgets/file_preview_panel.dart';
+import 'package:presencekit_mobile/widgets/preview_colors.dart';
 import 'package:flutter/services.dart' show LogicalKeyboardKey;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:presencekit_mobile/controllers/studio_controller.dart';
@@ -123,6 +127,8 @@ void main() {
       );
       for (final pair in [
         ('note.md', 'text/plain', PreviewKind.markdown),
+        ('note.htm', 'text/plain; charset=utf-8', PreviewKind.html),
+        ('a', 'application/xhtml+xml', PreviewKind.html),
         ('noextension', 'application/markdown', PreviewKind.markdown),
         ('x', 'application/yaml', PreviewKind.text),
         ('x', 'application/javascript', PreviewKind.text),
@@ -339,4 +345,147 @@ void main() {
       expect(server.paths, ['/chat/artifacts/$id']);
     },
   );
+
+  const authored = '''
+    <style>:root{--ink:#ffda91} body{background:#111628;color:#e1ebff}
+    .letter{padding:14px;border-radius:13px;border:1px solid #677ab3}
+    .letter h1{color:var(--ink);text-align:center;font-size:26px}
+    .hide{display:none}.black{color:#000;background-color:transparent} .paper{background:#fafafa;color:#171717}
+    </style>
+    <section class="letter"><h1>Starlight</h1><p class="black">Read me</p>
+    <p class="paper">Paper</p><p class="hide">secret fixture</p>
+    <div><em>soft</em> and <strong>bold</strong></div>
+    <img src="https://no.example/track" alt="image omitted">
+    <iframe src="file:///private">not for display</iframe>
+    <script>javascript:unsafe()</script>
+    </section>''';
+  for (final route in ['chat', 'studio', 'inline']) {
+    testWidgets(
+      'offline styles, text contrast and inert resources through $route',
+      (t) async {
+        await t.binding.setSurfaceSize(const Size(320, 640));
+        addTearDown(() => t.binding.setSurfaceSize(null));
+        final server = Server()..text = authored;
+        final c = controller(server);
+        final a = ChatArtifact.tryParse({
+          'id': id,
+          'filename': 'letter.html',
+          'mime': 'text/html',
+        })!;
+        await t.pumpWidget(
+          host(
+            route == 'chat'
+                ? ArtifactMessage(
+                    c: YxPalette.dark,
+                    artifacts: [a],
+                    fetch: (a, {onProgress}) async => utf8.encode(authored),
+                  )
+                : StudioItemCard(
+                    c: YxPalette.dark,
+                    controller: c,
+                    item: route == 'inline'
+                        ? const StudioItem(
+                            id: 'inline',
+                            kind: 'html',
+                            title: 'Letter',
+                            html: authored,
+                          )
+                        : file,
+                  ),
+          ),
+        );
+        await t.pumpAndSettle();
+        await t.tap(
+          route == 'chat'
+              ? find.byKey(const ValueKey('artifact-preview'))
+              : find.byWidgetPredicate((w) => w is OutlinedButton),
+        );
+        await t.pumpAndSettle();
+        final doc = find.byKey(const ValueKey('artifact-preview-text'));
+        final blocks = t
+            .widgetList<SelectableText>(
+              find.descendant(of: doc, matching: find.byType(SelectableText)),
+            )
+            .toList();
+        SelectableText line(String value) =>
+            blocks.singleWhere((s) => s.data == value);
+        final h1 = line('Starlight');
+        expect(h1.style!.color, const Color(0xffffda91));
+        expect(h1.style!.fontSize, 26);
+        expect(h1.textAlign, TextAlign.center);
+        expect(line('Paper').style!.color, const Color(0xff171717));
+        expect(
+          previewContrast(
+            line('Read me').style!.color!,
+            const Color(0xff111628),
+          ),
+          greaterThanOrEqualTo(4.5),
+        );
+        final rich = blocks.firstWhere(
+          (s) => s.textSpan?.toPlainText() == 'soft and bold',
+        );
+        expect(
+          rich.textSpan!.children!.first.style!.fontStyle,
+          FontStyle.italic,
+        );
+        expect(
+          rich.textSpan!.children!.last.style!.fontWeight,
+          FontWeight.bold,
+        );
+        expect(
+          find.descendant(of: doc, matching: find.byType(Image)),
+          findsNothing,
+        );
+        final visible = blocks
+            .map((s) => s.data ?? s.textSpan!.toPlainText())
+            .join();
+        expect(visible, contains('image omitted'));
+        expect(visible, isNot(contains('secret fixture')));
+        expect(visible, isNot(contains('not for display')));
+        expect(visible, isNot(contains('unsafe')));
+        expect(t.takeException(), isNull);
+      },
+    );
+  }
+  for (final kind in [
+    PreviewKind.text,
+    PreviewKind.markdown,
+    PreviewKind.html,
+  ]) {
+    testWidgets(
+      '$kind: custom dark dialog in a light MaterialApp stays readable',
+      (t) async {
+        final surface = YxPalette.dark.surface;
+        await t.pumpWidget(
+          host(
+            FilePreviewPanel(
+              title: 'Document',
+              surface: surface,
+              body: ArtifactReader(
+                kind: kind,
+                text: kind == PreviewKind.html ? '<p>Read</p>' : 'Read',
+              ),
+            ),
+          ),
+        );
+        await t.pumpAndSettle();
+        void readable(Color? fg, Color bg) =>
+            expect(previewContrast(fg!, bg), greaterThanOrEqualTo(4.5));
+        readable(t.widget<Text>(find.text('Document')).style!.color, surface);
+        final preview = find.byKey(const ValueKey('artifact-preview-text'));
+        if (kind == PreviewKind.markdown) {
+          final style = t.widget<MarkdownBody>(preview).styleSheet!;
+          readable(style.p!.color, surface);
+          readable(style.h1!.color, surface);
+          readable(style.code!.color, style.code!.backgroundColor!);
+          readable(
+            style.blockquote!.color,
+            (style.blockquoteDecoration as BoxDecoration).color!,
+          );
+        } else {
+          readable(t.widget<SelectableText>(preview).style!.color, surface);
+        }
+      },
+    );
+  }
 }

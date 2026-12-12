@@ -16,7 +16,11 @@ PreviewKind previewKind(Object? descriptor, String filename, String mime) {
   if (const {'image/png', 'image/jpeg', 'image/webp'}.contains(m)) {
     return PreviewKind.image;
   }
-  if (m == 'text/html') return PreviewKind.html;
+  if (m == 'text/html' ||
+      m == 'application/xhtml+xml' ||
+      (m == 'text/plain' && {'html', 'htm'}.contains(s))) {
+    return PreviewKind.html;
+  }
   if ({
         'text/markdown',
         'application/markdown',
