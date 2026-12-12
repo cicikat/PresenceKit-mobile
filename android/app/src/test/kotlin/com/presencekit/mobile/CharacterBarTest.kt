@@ -107,6 +107,11 @@ class CharacterBarTest {
             service.updateForegroundNotification("offline")
             assertEquals("TA", current().extras.getString(Notification.EXTRA_TITLE))
             assertEquals("暂时联系不上", current().extras.getString(Notification.EXTRA_TEXT))
+            avatar.copyTo(File(service.filesDir, "profile_avatar.png"), overwrite = true)
+            prefs.edit().remove(session).putString("profileDisplayName", "Unscoped").commit()
+            service.updateForegroundNotification("offline")
+            assertEquals("TA", current().extras.getString(Notification.EXTRA_TITLE))
+            assertNull(current().getLargeIcon())
             service.updateForegroundNotification("untrusted engineering details")
             assertEquals("连接中", current().extras.getString(Notification.EXTRA_TEXT))
         } finally {

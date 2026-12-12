@@ -50,13 +50,13 @@ import java.util.concurrent.atomic.AtomicInteger
         val origin = BackendSecurityPolicy.originFor(prefs.getString("backendBaseUrl", "").orEmpty()).orEmpty()
         val owner = BackendSecurityPolicy.ownerUserId(prefs)
         val selected = prefs.getString("sessionCharacterId.$origin|$owner", null)?.trim().orEmpty()
-        val slot = if (selected.isBlank()) "profileDisplayName" else "profileDisplayName.$selected"
+        val local = selected.takeIf { it.isNotBlank() }?.let { prefs.getString("profileDisplayName.$it", null) }
         val resolved = prefs.getString("cachedCharacterDisplayName.$origin|$owner|$selected", null)
-        val title = prefs.getString(slot, null)?.trim().orEmpty()
+        val title = local?.trim().orEmpty()
             .ifBlank { resolved?.trim().orEmpty() }
             .ifBlank { "TA" }
         val avatar = when {
-            selected.isBlank() -> File(filesDir, "profile_avatar.png")
+            selected.isBlank() -> null
             selected.length <= 64 && selected.all { it.isLetterOrDigit() || it in "_-." } ->
                 File(filesDir, "profile_avatar_$selected.png")
             else -> null
