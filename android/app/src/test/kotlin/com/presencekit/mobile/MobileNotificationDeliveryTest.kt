@@ -36,7 +36,7 @@ class MobileNotificationDeliveryTest {
             service.relayUnavailableSince = System.currentTimeMillis() - 61_000
             service.activatePollingFallbackIfThresholdReached()
             assertNotSame(connected, current())
-            assertEquals("中继不可用，已安排周期补偿", current().extras.getString("android.text"))
+            assertEquals(service.getString(R.string.pk_bar_offline), current().extras.getString("android.text"))
             lifecycle.destroy()
             service.updateForegroundNotification("late worker")
             assertEquals(0, manager.activeNotifications.count { it.id == 10434 })

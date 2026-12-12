@@ -38,30 +38,77 @@ import java.util.concurrent.atomic.AtomicInteger
         NotificationChannels.ensure(this)
     }
 
+    private data class BarContent(
+        val key: String,
+        val title: String,
+        val status: String,
+        val avatar: File?,
+    )
+
+    private fun MobileNotificationService.barContent(text: String): BarContent {
+        val prefs = servicePrefs()
+        val origin = BackendSecurityPolicy.originFor(prefs.getString("backendBaseUrl", "").orEmpty()).orEmpty()
+        val owner = BackendSecurityPolicy.ownerUserId(prefs)
+        val selected = prefs.getString("sessionCharacterId.$origin|$owner", null)?.trim().orEmpty()
+        val slot = if (selected.isBlank()) "profileDisplayName" else "profileDisplayName.$selected"
+        val resolved = prefs.getString("cachedCharacterDisplayName.$origin|$owner|$selected", null)
+        val title = prefs.getString(slot, null)?.trim().orEmpty()
+            .ifBlank { resolved?.trim().orEmpty() }
+            .ifBlank { "TA" }
+        val avatar = when {
+            selected.isBlank() -> File(filesDir, "profile_avatar.png")
+            selected.length <= 64 && selected.all { it.isLetterOrDigit() || it in "_-." } ->
+                File(filesDir, "profile_avatar_$selected.png")
+            else -> null
+        }?.takeIf { it.isFile }
+        val status = getString(
+            when (text) {
+                "online", "connected", "中继已连接" -> R.string.pk_bar_online
+                "offline", "中继不可用，已安排周期补偿" -> R.string.pk_bar_offline
+                else -> R.string.pk_bar_connecting
+            },
+        )
+        val key = listOf(origin, owner, selected, title, status, avatar?.lastModified(), avatar?.length()).joinToString("\u0000")
+        return BarContent(key, title, status, avatar)
+    }
+
+    private fun File.barBitmap(): Bitmap? = runCatching {
+        val options = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        BitmapFactory.decodeFile(absolutePath, options)
+        val longest = maxOf(options.outWidth, options.outHeight)
+        if (longest !in 1..32768) return@runCatching null
+        options.inJustDecodeBounds = false
+        options.inSampleSize = 1
+        while (longest / options.inSampleSize > 256) options.inSampleSize *= 2
+        BitmapFactory.decodeFile(absolutePath, options)
+    }.getOrNull()
+
     internal fun MobileNotificationService.ensureForeground(text: String) {
         synchronized(this) {
-        if (foregroundStarted) {
-            return
-        }
-        foregroundStarted = true
-        servicePrefs().edit().putBoolean("backgroundNotificationServiceRunning", true).apply()
-        startForeground(foregroundId, buildForegroundNotification(text))
-        lastForegroundText = text
-
+            if (foregroundStarted) return
+            val bar = barContent(text)
+            startForeground(foregroundId, buildForegroundNotification(bar))
+            foregroundStarted = true
+            lastForegroundText = bar.key
+            servicePrefs().edit().putBoolean("backgroundNotificationServiceRunning", true).apply()
         }
     }
 
     internal fun MobileNotificationService.buildForegroundNotification(text: String) =
+        buildForegroundNotification(barContent(text))
+
+    private fun MobileNotificationService.buildForegroundNotification(bar: BarContent) =
         notificationBuilder(serviceChannelId)
-            .setSmallIcon(android.R.drawable.ic_dialog_info)
-            .setContentTitle("PresenceKit\u540e\u53f0\u63a5\u6536")
-            .setContentText(text)
+            .setSmallIcon(R.drawable.ic_pk_status)
+            .setContentTitle(bar.title)
+            .setContentText(bar.status)
+            .apply { bar.avatar?.barBitmap()?.let { setLargeIcon(it) } }
             .setOngoing(true)
             .setOnlyAlertOnce(true)
             .setShowWhen(false)
             .setLocalOnly(true)
             .setCategory(android.app.Notification.CATEGORY_SERVICE)
-            .setPriority(android.app.Notification.PRIORITY_MIN)
+            .setPriority(android.app.Notification.PRIORITY_LOW)
             .setContentIntent(openAppIntent())
             .build()
 
@@ -129,12 +176,6 @@ import java.util.concurrent.atomic.AtomicInteger
             )
         }.getOrNull()
         if (started == null) return false
-        val label = if (request.route == "action") {
-            "\u5df2\u5f39\u51fa\u4e00\u4e2a\u786e\u8ba4\u8bf7\u6c42"
-        } else {
-            "\u5df2\u5f39\u51fa\u4e00\u6761\u60ac\u6d6e\u63d0\u9192"
-        }
-        updateForegroundNotification(label)
         Log.d(tag, "overlay shown route=${request.route} mode=${request.mode}")
         return true
     }
@@ -145,12 +186,12 @@ import java.util.concurrent.atomic.AtomicInteger
 
     internal fun MobileNotificationService.updateForegroundNotification(text: String) {
         synchronized(this) {
-        if (!foregroundStarted || lastForegroundText == text) return
-        val manager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-        manager.notify(foregroundId, buildForegroundNotification(text))
-        lastForegroundText = text
-        Log.d(tag, "foreground notification state changed")
-
+            if (!foregroundStarted) return
+            val bar = barContent(text)
+            if (lastForegroundText == bar.key) return
+            val manager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+            manager.notify(foregroundId, buildForegroundNotification(bar))
+            lastForegroundText = bar.key
         }
     }
 
