@@ -302,6 +302,7 @@ class _ArtifactCardState extends State<ArtifactCard> {
       mime: a.mime,
       bytes: bytes,
     );
+    if (!mounted) return;
     _setNotice(
       saved ? context.l10n.artifactSaved : context.l10n.artifactSaveCancelled,
       error: !saved,

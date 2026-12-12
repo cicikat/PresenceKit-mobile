@@ -102,22 +102,25 @@ class StudioController extends ChangeNotifier {
           _disposed ||
           owner != charId?.call() ||
           access != token() ||
-          rev != page.revision)
+          rev != page.revision) {
         throw const BackendException('文件或会话已改变');
+      }
       buf.write(page.content);
       final next = page.nextOffset;
       if (!page.truncated ||
           next == null ||
           i >= 63 ||
-          buf.length >= 1024 * 1024)
+          buf.length >= 1024 * 1024) {
         return StudioSelfItemContent(
           path: path,
           content: buf.toString(),
           truncated: page.truncated,
           revision: rev,
         );
-      if (next <= offset || next != offset + page.content.runes.length)
+      }
+      if (next <= offset || next != offset + page.content.runes.length) {
         throw const BackendException('文件分页不一致');
+      }
       offset = next;
       page = await backend().fetchStudioSelfPage(
         token: access,
@@ -132,12 +135,14 @@ class StudioController extends ChangeNotifier {
     final a = item.toArtifact();
     if (a == null ||
         item.kind != 'artifact_ref' ||
-        (item.data['preview_v1'] != null && item.data['filename'] != null))
+        (item.data['preview_v1'] != null && item.data['filename'] != null)) {
       return a;
+    }
     // Old servers may supply a bare reference in a space. Use canonical scoped library metadata when available.
     for (final record in library ?? const <StudioItem>[]) {
-      if (record.kind == 'artifact_ref' && record.ref == a.id)
+      if (record.kind == 'artifact_ref' && record.ref == a.id) {
         return record.toArtifact() ?? a;
+      }
     }
     return a;
   }
@@ -158,31 +163,38 @@ class StudioController extends ChangeNotifier {
       if (gen != _generation ||
           _disposed ||
           charId?.call() != owner ||
-          token() != access)
+          token() != access) {
         throw const BackendException('会话已改变');
+      }
       final ri = r['item'];
       if (ri is Map && ri['revision'] is int) {
         final rev = ri['revision'] as int;
-        if (revision != null && revision != rev)
+        if (revision != null && revision != rev) {
           throw const BackendException('文件已更新，请重新打开');
+        }
         revision = rev;
       }
       final chunk = r['content'];
       if (chunk is! String) throw const BackendException('文件正文不可用');
       buf.write(chunk);
       final end = r['truncated'] != true;
-      if (end && r['chars'] is int && r['chars'] != offset + chunk.runes.length)
+      if (end &&
+          r['chars'] is int &&
+          r['chars'] != offset + chunk.runes.length) {
         throw const BackendException('文件不完整');
-      if (end || buf.length >= 1024 * 1024 || page == 63)
+      }
+      if (end || buf.length >= 1024 * 1024 || page == 63) {
         return StudioSelfItemContent(
           path: item.ref,
           content: buf.toString(),
           truncated: !end,
         );
+      }
       final next = r['next_offset'];
       final advance = chunk.runes.length;
-      if (advance == 0 || (next != null && next != offset + advance))
+      if (advance == 0 || (next != null && next != offset + advance)) {
         throw const BackendException('文件分页不一致');
+      }
       offset += advance;
     }
     throw const BackendException('文件读取失败');
@@ -192,15 +204,17 @@ class StudioController extends ChangeNotifier {
     ChatArtifact artifact, {
     bool preview = false,
   }) async {
-    if (artifact.size > artifact.fetchLimit)
+    if (artifact.size > artifact.fetchLimit) {
       throw const BackendException('文件超过手机读取上限');
+    }
     final gen = _generation, owner = charId?.call(), access = token();
     void verify() {
       if (_disposed ||
           gen != _generation ||
           owner != charId?.call() ||
-          access != token())
+          access != token()) {
         throw const BackendException('会话已改变');
+      }
     }
 
     final scoped = await sessionId?.call();

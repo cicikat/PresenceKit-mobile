@@ -102,8 +102,9 @@ class ChatMedia {
     ChatArtifact artifact, {
     void Function(int received, int? total)? onProgress,
   }) async {
-    if (artifact.size > artifact.fetchLimit)
+    if (artifact.size > artifact.fetchLimit) {
       throw const BackendException('文件超过手机读取上限');
+    }
     final token = runtime.accessToken;
     if (token == null) throw const BackendException('尚未连接后端');
     final scope = internalCaptureScope(runtime.session.generation);

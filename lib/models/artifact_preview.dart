@@ -13,29 +13,34 @@ PreviewKind previewKind(Object? descriptor, String filename, String mime) {
   final s =
       RegExp(r'\.([a-z0-9]+)$').firstMatch(filename.toLowerCase())?.group(1) ??
       '';
-  if (const {'image/png', 'image/jpeg', 'image/webp'}.contains(m))
+  if (const {'image/png', 'image/jpeg', 'image/webp'}.contains(m)) {
     return PreviewKind.image;
+  }
   if (m == 'text/html') return PreviewKind.html;
   if ({
         'text/markdown',
         'application/markdown',
         'text/x-markdown',
       }.contains(m) ||
-      (m == 'text/plain' && {'md', 'markdown'}.contains(s)))
+      (m == 'text/plain' && {'md', 'markdown'}.contains(s))) {
     return PreviewKind.markdown;
+  }
   if (m == 'application/pdf') return PreviewKind.pdf;
-  if ({'model/gltf-binary', 'model/gltf+json'}.contains(m))
+  if ({'model/gltf-binary', 'model/gltf+json'}.contains(m)) {
     return PreviewKind.model;
+  }
   if (m.startsWith('text/') ||
       {
         'application/json',
         'application/xml',
         'application/yaml',
         'application/javascript',
-      }.contains(m))
+      }.contains(m)) {
     return PreviewKind.text;
-  if (m != 'application/octet-stream' && m.isNotEmpty)
+  }
+  if (m != 'application/octet-stream' && m.isNotEmpty) {
     return PreviewKind.download;
+  }
   return switch (s) {
     'png' || 'jpg' || 'jpeg' || 'webp' => PreviewKind.image,
     'html' || 'htm' => PreviewKind.html,

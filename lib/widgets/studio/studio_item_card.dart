@@ -74,8 +74,9 @@ class StudioItemCard extends StatelessWidget {
           child: FutureBuilder<StudioSelfItemContent>(
             future: loader,
             builder: (ctx, s) {
-              if (s.hasError)
+              if (s.hasError) {
                 return Text(context.l10n.studioPreviewUnavailable);
+              }
               if (!s.hasData) return const CircularProgressIndicator();
               final x = s.requireData;
               return SingleChildScrollView(
@@ -106,7 +107,7 @@ class StudioItemCard extends StatelessWidget {
                             bytes: utf8.encode(x.content),
                           );
                           if (ctx.mounted) Navigator.pop(ctx);
-                          if (context.mounted)
+                          if (context.mounted) {
                             ScaffoldMessenger.of(context).showSnackBar(
                               SnackBar(
                                 content: Text(
@@ -116,6 +117,7 @@ class StudioItemCard extends StatelessWidget {
                                 ),
                               ),
                             );
+                          }
                         },
                         child: Text(
                           Localizations.localeOf(ctx).languageCode == 'zh'
@@ -213,7 +215,7 @@ class StudioItemCard extends StatelessWidget {
                       bytes: bytes,
                     );
                     if (ctx.mounted) Navigator.pop(ctx);
-                    if (context.mounted)
+                    if (context.mounted) {
                       ScaffoldMessenger.of(context).showSnackBar(
                         SnackBar(
                           content: Text(
@@ -223,6 +225,7 @@ class StudioItemCard extends StatelessWidget {
                           ),
                         ),
                       );
+                    }
                   },
                   child: Text(zh ? '保存原件' : 'Save original'),
                 ),
