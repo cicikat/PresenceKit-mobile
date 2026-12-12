@@ -118,7 +118,7 @@ import java.util.concurrent.atomic.AtomicInteger
         consumerSource = MobileNotificationService.ConsumerSource.RELAY
         relayUnavailableSince = 0L
         activePollConnection?.disconnect()
-        scheduleSupplementalPoll(supplementalPollIntervalMs)
+        scheduleSupplementalPoll(supplementalPollIntervalMs, generation, relaySafety = true)
         recordRelayStatus("connected", null)
         recordRelayHeartbeat()
         runConnectedSafetyPoll()
@@ -146,11 +146,15 @@ import java.util.concurrent.atomic.AtomicInteger
     }
 
     internal fun MobileNotificationService.schedulePollingFallback(reason: String) {
-        if (consumerSource == MobileNotificationService.ConsumerSource.RELAY || fallbackPollScheduled) return
+        val generation = pollGeneration.get()
+        if (!running || !foregroundStarted || FcmPush.foreground ||
+            consumerSource == MobileNotificationService.ConsumerSource.RELAY || fallbackPollScheduled ||
+            !shouldScheduleSupplementalPoll()
+        ) return
         recordRelayStatus("fallback_poll", reason)
         recordBackgroundError("relay unavailable; periodic polling fallback scheduled")
         updateForegroundNotification("\u4e2d\u7ee7\u4e0d\u53ef\u7528\uff0c\u5df2\u5b89\u6392\u5468\u671f\u8865\u507f")
-        scheduleSupplementalPoll(1000L)
+        scheduleSupplementalPoll(1000L, generation)
         Log.w(tag, "scheduled periodic polling fallback: $reason")
     }
 

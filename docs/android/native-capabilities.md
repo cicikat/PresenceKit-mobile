@@ -80,9 +80,9 @@ The `presence_mobile/settings` channel also persists mobile appearance preferenc
 生命周期：
 
 - `onCreate()` 只进入沉浸式全屏，不主动弹通知权限；权限请求由能力检查页或后台通知开关触发。
-- `onResume()` 无条件停止原生服务和中继订阅，由 Flutter 前台每 5 秒轮询。通知点击会以一次性
+- `onResume()` 在通知条已选择、登录和系统授权有效时保留可见服务，暂停原生后台订阅和补偿，改由 Flutter 处理前台消息。通知点击会以一次性
   `pendingOpenLatestMessage` 标记传给 Flutter；Flutter 在凭证恢复后消费它，完成 catch-up 并定位最新消息。
-- `onStop()` 只有在后台通知开关开启、访问凭证存在且后端 origin 可信时，才启动后台前台服务。
+- `onStop()` 只把消费交给已经启动、仍满足通知闸门的服务，不能从后台新启动服务。
 - Flutter 前台采集与 native 后台采集交接（2026-09-18）：Dart `DeviceController` Timer 在 hidden/paused/detached 停止；`onResume`/`onStop` 窗口不变。native 迟到上传仍在请求前冻结当前 origin+token（`ScreenObservationClient.credentials()`、`MobileNotificationService.postScreenContext`），不把旧会话快照发到新节点。停止 Dart Timer 不等于 native 已承担电量/步数周期上报。
 - `isBackgroundNotificationServiceRunning` 直接读取 `MobileNotificationService.isServiceRunning`
   的进程内生命周期真值，不再用 SharedPreferences 历史标记判断服务是否仍在运行。
@@ -100,14 +100,11 @@ Flutter 不在页面中直接调用平台通道：`SettingsStore`、`VoiceServic
 
 职责：
 
-- 作为前台服务在应用后台保持 ntfy SSE 中继订阅；应用回前台时停止。
-- 中继未配置时只执行一次非阻塞补偿拉取后退出；订阅失败或连续断线 1 分钟后，通过
-  `AlarmManager` 安排非阻塞补偿拉取，之后每 15 分钟一次。SSE 保持连接时也每 15 分钟执行一次
-  受鉴权安全 poll，限制单个 relay signal 丢失造成的 durable queue 延迟；应用回前台后取消。
-- 中继收到 signal-only payload 时立即请求 `/mobile/poll?limit=20&after=<lastAckedSeq>` 拉取正文；
+- 在后台仅有有效订阅授权时保持 SSE；无可用订阅则直接回源，后续按 15 分钟周期安排非阻塞补偿。已连接时的 15 分钟保底闹钟不等于已安排断线回退；发现持续断开达到 1 分钟阈值后，使用同一 `PendingIntent` 提前安排补偿。重连恢复保底节奏，回前台或停用取消闹钟，迟到的旧轮次不得重新安排。阈值是回源判断，不是到达时限；重试间隔、Doze 及系统调度均可能延迟。
+- 中继收到 signal-only payload 时立即请求 `/mobile/poll?limit=50&after=<lastAckedSeq>` 拉取正文；
   旧式含 `content` payload 也会忽略正文并强制回源。连续 signal 会合并为串行 poll，不直接投递空消息。
 - 屏幕上下文上传开关开启时，每次周期补偿前将原生层过滤后的快照推送到 `/sensor/realtime`。
-- 周期补偿调用 `/mobile/activate` 后请求 `/mobile/poll?limit=20&after=<lastAckedSeq>`，不使用
+- 周期补偿调用 `/mobile/activate` 后请求 `/mobile/poll?limit=50&after=<lastAckedSeq>`，不使用
   `wait=55` 常驻长轮询；消费并持久化 `seenMobileMessageIds` 后调用 `/mobile/ack`，ack 成功后才推进共享游标。
 - 中继与轮询共用 generation 裁决和同一条 `message.id` 去重、behavior、通知闸门消费管线；
   中继接管时会打断在途轮询并丢弃旧 generation 结果，避免双重弹出。
@@ -127,7 +124,7 @@ Flutter 不在页面中直接调用平台通道：`SettingsStore`、`VoiceServic
 ### 设置与通知入口
 
 权限申请、电池优化引导、屏幕上下文上报和开发测试操作位于「系统配置 → 权限与功能」。
-消息通知统一在「设置 → 消息通知」选择，FCM 与兼容接收仍由原生互斥；中继和 FCM 放入高级接收方式。
+消息通知统一在「设置 → 消息通知」选择；迁移后只有一个通知条开关，旧 FCM 与后台收信偏好取并集，不并行启动旧接收器。新安装的默认选择不代表已登录、已获系统权限或已成功启动。
 能力检查保留只读权限、连接、中继、后台服务和诊断，兼容服务未运行不等于用户关闭了消息通知。
 消息渠道被系统关闭时，权限读数与 FCM 使用同一 NotificationChannels.canShowMessages 判定。
 通知偏好保存失败通过 MethodChannel 报错；Flutter 保留/回读已确认值，返回前台后重新读取系统权限。
@@ -251,7 +248,7 @@ Flutter 不在页面中直接调用平台通道：`SettingsStore`、`VoiceServic
 
 314：照度和重力监听仅随 Activity 的 onResume/onPause 生效；亮屏与分类汇总单独使用 Android 使用情况访问，默认关闭，分类仅纳入系统可见且明确分类的游戏与影音，包名不进入上报。`AmbientSensors.sample()` 遍历 `AmbientSensors.keys` 生成测量或明确的不可用事实（2026-11-16 修复空字典缺陷，回归 `AmbientSensorsTest`）；上传失败日志只记录阶段、异常类型和 HTTP 状态码。
 
-315/317：新安装默认关闭后台常驻接收，已保存开关继续生效，可在能力设置开启兼容接收。系统提醒走 Firebase receiver（auto-init 关闭，待用户同意与通知权限后启用）；Flavor-local google-services.json 被 Git 忽略。FCM 向后端注册与正文恢复使用 HTTPS 或 loopback。
+使用概况的连续会话仅由已授权的前台用户操作发起，和消息通知条分开。通知「停止」在等待服务销毁前先撤回本次会话并通知 Flutter；定时器与锁屏/解锁事件同样检查会话归属、授权和通知可见性，不靠发出停止请求后再等下一次定时器。不会自动重启。
 
 # 330 自动记账（已退役）
 
@@ -263,6 +260,6 @@ Flutter 不在页面中直接调用平台通道：`SettingsStore`、`VoiceServic
 
 ## PK-22 消息悬浮球
 
-API 26+ 的 MessageEdgeService 为独立、不导出的 specialUse 前台服务，使用已有 SYSTEM_ALERT_WINDOW 与通知权限，不依赖无障碍或使用记录。仅在界面可见且本机已选择后启动；系统可恢复已授权的服务。收信回调只通知已有的窗口，不从后台另启服务。常驻通知「停止」清除选择。恢复应用重新核验权限，Android 不保证服务永不终止。
+API 26+ 的 MessageEdgeService 为独立、不导出的 specialUse 前台服务，使用已有 SYSTEM_ALERT_WINDOW 与通知权限，不依赖无障碍或使用记录。仅在界面可见且本机已选择后启动；迁移到通知条后，系统重建同样要求主开关、后端凭据和主通知频道都通过检查。收信回调只通知已有的窗口，不从后台另启服务。常驻通知「停止」清除选择。恢复应用重新核验权限，Android 不保证服务永不终止。
 
 presence_mobile/settings 的 getMessageEdgeStatus 返回 supported、enabled、permission、running、huawei；running 表示实际挂载和授权状态。setMessageEdge({enabled: bool}) 返回请求是否受理，缺权限时仅打开系统授权页。messageEdgeEnabled 默认 false，messageEdgeRight 与 messageEdgeY 在本机保存吸附位置。与 FCM/兼容收信订阅分离；不变更 screenContextUploadEnabled。

@@ -97,6 +97,27 @@ class MobileLifecycleRegressionTest {
         } finally { life.destroy() }
     }
 
+    @Test fun migratedEdgeStillWorksWithBothPermissionsAndExplicitChoice() {
+        migrated()
+        val relay = Robolectric.buildService(MobileNotificationService::class.java).create()
+        val life = Robolectric.buildService(MessageEdgeService::class.java).create()
+        try {
+            FcmPush.foreground = true
+            assertEquals(Service.START_STICKY, relay.get().onStartCommand(Intent(), 0, 1))
+            assertEquals(Service.START_STICKY, life.get().onStartCommand(null, 0, 1))
+            shadowOf(Looper.getMainLooper()).idle()
+            assertTrue(MessageEdgeService.status(app).getValue("running"))
+            assertTrue(NotificationBar.save(prefs, false))
+            MessageEdgeService.alert()
+            shadowOf(Looper.getMainLooper()).idle()
+            assertTrue(shadowOf(life.get()).isStoppedBySelf)
+            assertFalse(MessageEdgeService.status(app).getValue("running"))
+        } finally {
+            life.destroy()
+            relay.destroy()
+        }
+    }
+
     private fun withRelay(block: (MobileNotificationService, () -> Long) -> Unit) {
         migrated()
         FcmPush.foreground = true
@@ -132,8 +153,19 @@ class MobileLifecycleRegressionTest {
     }
 
     @Test fun lateRelayCallbackCannotRearmAfterPause() = withRelay { service, _ ->
+        val previous = service.pollGeneration.get()
         service.pauseConsumer(refresh = false)
         service.activatePollingFallbackIfThresholdReached()
+        service.scheduleSupplementalPoll(900_000L, previous)
+        assertFalse(service.fallbackPollScheduled)
+        assertTrue(shadowOf(app.getSystemService(AlarmManager::class.java)).scheduledAlarms.isEmpty())
+    }
+
+    @Test fun disabledChoiceBlocksLateRelayCallbackBeforeServiceDestroy() = withRelay { service, _ ->
+        assertTrue(NotificationBar.save(prefs, false))
+        NotificationBar.stop(app, prefs)
+        service.activatePollingFallbackIfThresholdReached()
+        service.scheduleSupplementalPoll(900_000L)
         assertFalse(service.fallbackPollScheduled)
         assertTrue(shadowOf(app.getSystemService(AlarmManager::class.java)).scheduledAlarms.isEmpty())
     }

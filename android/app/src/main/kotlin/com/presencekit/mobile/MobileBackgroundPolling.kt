@@ -35,6 +35,7 @@ import java.util.concurrent.atomic.AtomicInteger
 
 
     internal fun MobileNotificationService.runOneShotPoll(startId: Int) {
+        val epoch = pollGeneration.get()
         if (servicePrefs().getBoolean("mobileAppInForeground", false)) {
             cancelSupplementalPoll()
             if (!foregroundStarted) stopForegroundAndSelf(startId)
@@ -54,10 +55,9 @@ import java.util.concurrent.atomic.AtomicInteger
             }
         }
         if (!started) {
-            scheduleSupplementalPoll(supplementalPollIntervalMs)
+            scheduleSupplementalPoll(supplementalPollIntervalMs, epoch)
             return
         }
-        val epoch = pollGeneration.get()
         Thread {
             try {
                 if (pollGeneration.get() != epoch || FcmPush.foreground) return@Thread
@@ -69,7 +69,7 @@ import java.util.concurrent.atomic.AtomicInteger
                 }
                 resumePendingRelaySignalPoll()
                 if (consumerSource != MobileNotificationService.ConsumerSource.RELAY && shouldScheduleSupplementalPoll()) {
-                    scheduleSupplementalPoll(supplementalPollIntervalMs)
+                    scheduleSupplementalPoll(supplementalPollIntervalMs, epoch)
                 }
             }
         }.apply {
@@ -79,6 +79,7 @@ import java.util.concurrent.atomic.AtomicInteger
     }
 
     internal fun MobileNotificationService.runConnectedSafetyPoll() {
+        val epoch = pollGeneration.get()
         val started = synchronized(pollStateLock) {
             if (pollInFlight) {
                 relaySignalPollPending = true
@@ -89,7 +90,7 @@ import java.util.concurrent.atomic.AtomicInteger
             }
         }
         if (!started) {
-            scheduleSupplementalPoll(supplementalPollIntervalMs)
+            scheduleSupplementalPoll(supplementalPollIntervalMs, epoch, relaySafety = true)
             return
         }
         Thread {
@@ -103,7 +104,7 @@ import java.util.concurrent.atomic.AtomicInteger
                 }
                 resumePendingRelaySignalPoll()
                 if (running && consumerSource == MobileNotificationService.ConsumerSource.RELAY) {
-                    scheduleSupplementalPoll(supplementalPollIntervalMs)
+                    scheduleSupplementalPoll(supplementalPollIntervalMs, epoch, relaySafety = true)
                 }
             }
         }.apply {
@@ -122,7 +123,15 @@ import java.util.concurrent.atomic.AtomicInteger
             BackendSecurityPolicy.isAllowedBaseUrl(baseUrl, prefs)
     }
 
-    internal fun MobileNotificationService.scheduleSupplementalPoll(delayMs: Long) {
+    internal fun MobileNotificationService.scheduleSupplementalPoll(
+        delayMs: Long,
+        epoch: Int = pollGeneration.get(),
+        relaySafety: Boolean = false,
+    ): Unit = synchronized(this) {
+        if (epoch != pollGeneration.get() || !foregroundStarted || FcmPush.foreground ||
+            !MobileNotificationService.isServiceRunning || !servicePrefs().getBoolean(NotificationBar.ENABLED, false)
+        ) return
+        if (relaySafety && (!running || consumerSource != MobileNotificationService.ConsumerSource.RELAY)) return
         runCatching {
             val manager = getSystemService(Context.ALARM_SERVICE) as AlarmManager
             val triggerAt = SystemClock.elapsedRealtime() + delayMs
@@ -147,16 +156,19 @@ import java.util.concurrent.atomic.AtomicInteger
                     operation,
                 )
             }
-            fallbackPollScheduled = true
+            // Same PendingIntent, different purpose: a connected watchdog must not
+            // block the first compensating pull once the relay goes away.
+            fallbackPollScheduled = !relaySafety
             Log.d(tag, "scheduled supplemental poll in ${delayMs / 60_000} minutes")
         }.onFailure { error ->
             val reason = "supplemental poll schedule failed: ${error.javaClass.simpleName}"
             recordBackgroundError(reason)
             Log.e(tag, reason, error)
         }
+        Unit
     }
 
-    internal fun MobileNotificationService.cancelSupplementalPoll() {
+    internal fun MobileNotificationService.cancelSupplementalPoll() = synchronized(this) {
         MobileNotificationService.cancelScheduledFallback(this)
         fallbackPollScheduled = false
     }
