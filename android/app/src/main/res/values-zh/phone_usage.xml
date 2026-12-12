@@ -1,0 +1,5 @@
+<resources>
+    <string name="usage_sampling">手机使用感知</string>
+    <string name="usage_sampling_text">解锁时记录前台应用切换</string>
+    <string name="usage_sampling_stop">停止感知</string>
+</resources>

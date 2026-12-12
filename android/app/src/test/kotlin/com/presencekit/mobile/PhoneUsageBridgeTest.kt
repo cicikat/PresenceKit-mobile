@@ -59,7 +59,9 @@ class PhoneUsageBridgeTest {
         try {
             bridge.foreground(true)
             assertEquals(false, bus.call("clear")["enabled"])
-            assertEquals(false, bus.call("status")["continuous_supported"])
+            assertEquals(true, bus.call("status")["continuous_supported"])
+            assertEquals(false, bus.call("status")["continuous_running"])
+            assertEquals(false, bus.call("startMonitoring")["started"])
             val config = mapOf("enabled" to true, "statistics" to true, "review" to false, "detail" to "category")
             assertEquals(true, bus.call("configure", config)["enabled"])
             val summary = bus.call("sample", mapOf("recent" to true, "history" to true))["summary"] as Map<*, *>

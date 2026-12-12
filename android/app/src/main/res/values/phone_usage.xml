@@ -1,0 +1,5 @@
+<resources>
+    <string name="usage_sampling">App usage session</string>
+    <string name="usage_sampling_text">Reading foreground app changes while unlocked</string>
+    <string name="usage_sampling_stop">Stop session</string>
+</resources>

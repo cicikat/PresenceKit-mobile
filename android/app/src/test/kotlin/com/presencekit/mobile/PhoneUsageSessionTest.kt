@@ -61,6 +61,27 @@ class PhoneUsageSessionTest {
     private fun sample(args: Map<*, *> = request) = session.call("sample", args)["summary"] as Map<*, *>
 
     @Test
+    fun `active service is isolated to its original scope and rejects expired sampling gaps`() {
+        var active = true
+        session = PhoneUsageSession(store, fake, "host", { now }, { ZoneId.of("Asia/Shanghai") }) {
+            active && it == owner
+        }
+        session.foreground(true)
+        session.call("configure", config)
+        session.foreground(false)
+        now += 20_000
+        assertEquals("games", (sample()["recent"] as Map<*, *>)["category"])
+        now += 61_000
+        assertEquals("unknown", (sample()["recent"] as Map<*, *>)["status"])
+        assertEquals(1, fake.calls)
+        session.call("configure", config + ("scope" to second))
+        assertEquals("paused", (sample(request + ("scope" to second))["recent"] as Map<*, *>)["status"])
+        active = false
+        assertEquals("paused", (sample()["recent"] as Map<*, *>)["status"])
+        assertEquals(1, fake.calls)
+    }
+
+    @Test
     fun `default off permission and lock fail closed`() {
         assertEquals("paused", (sample()["recent"] as Map<*, *>)["status"])
         session.call("configure", config)

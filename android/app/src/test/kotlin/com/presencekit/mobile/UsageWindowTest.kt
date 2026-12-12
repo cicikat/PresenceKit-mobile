@@ -16,6 +16,32 @@ class UsageWindowTest {
         UsageRow(start + s * 1000L, kind, app, activity, tag)
 
     @Test
+    fun `only fresh unambiguous live sessions project open transitions and stop on lock`() {
+        val stream = UsageWindow(start, zone, "host")
+        stream.consume(listOf(row(1, UsageKind.RESUME, "app1", tag = game)), start + 9_000, null)
+        assertNull(stream.recent(start + 9_000, "alias")["alias"])
+        val open = stream.recent(start + 9_000, "alias", true)
+        assertEquals("猫", open["alias"])
+        assertEquals("opened", open["transition"])
+        assertEquals(8L, open["continuous_seconds"])
+        assertNull(stream.recent(start + 9_000, "total", true)["category"])
+        assertNull(stream.recent(start + 90_000, "alias", true)["category"])
+        stream.consume(emptyList(), start + 40_000, null)
+        assertEquals("continued", stream.recent(start + 40_000, "alias", true)["transition"])
+        stream.consume(listOf(row(41, UsageKind.END, "app1"), row(42, UsageKind.RESUME, "app2", tag = work)),
+            start + 45_000, null)
+        val switched = stream.recent(start + 45_000, "alias", true)
+        assertEquals("switched", switched["transition"])
+        assertEquals("猫", switched["previous_alias"])
+        assertEquals("work", switched["category"])
+        assertFalse(switched.toString().contains("app1"))
+        stream.consume(listOf(row(47, UsageKind.RESUME, "app3", tag = game)), start + 50_000, null)
+        assertNull(stream.recent(start + 50_000, "alias", true)["category"])
+        stream.consume(listOf(row(51, UsageKind.LOCK)), start + 52_000, null)
+        assertEquals("screen_off", stream.recent(start + 52_000, "alias", true)["status"])
+    }
+
+    @Test
     fun `same application activities union and switches dedup across overlapping reads`() {
         val window = UsageWindow(start, zone, "host")
         val book = UsageBook()

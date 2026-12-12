@@ -61,6 +61,20 @@ class AndroidUsageSourceTest {
         val summary = window.recent(start + 10_000, "alias")
         assertEquals("小猫游戏", summary["alias"])
         assertFalse(summary.toString().contains("Mock game"))
+        val ordinary = PackageInfo().apply {
+            packageName = "fixture.unspecified"
+            applicationInfo = ApplicationInfo().apply {
+                packageName = "fixture.unspecified"
+                category = ApplicationInfo.CATEGORY_UNDEFINED
+                nonLocalizedLabel = "Unclassified"
+            }
+        }
+        shadowOf(context.packageManager).installPackage(ordinary)
+        platform.addEvent(ordinary.packageName, start + 35_000, UsageEvents.Event.MOVE_TO_FOREGROUND)
+        val fallback = requireNotNull(source.rows(start + 31_000, start + 36_000, profile))
+        assertEquals("other", fallback.single().tag?.category)
+        assertNull(fallback.single().tag?.alias)
+        assertEquals("Unclassified", source.choices().last()["label"])
         source.forget()
         assertTrue(source.choices().isEmpty())
     }

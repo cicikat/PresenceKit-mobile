@@ -80,7 +80,7 @@ internal class AndroidUsageSource(private val context: Context) : UsageSource {
             ApplicationInfo.CATEGORY_SOCIAL -> "social"
             ApplicationInfo.CATEGORY_NEWS -> "reading"
             ApplicationInfo.CATEGORY_PRODUCTIVITY -> "work"
-            else -> return null
+            else -> "other"
         }
         val label = runCatching { pm.getApplicationLabel(info).toString().trim() }.getOrNull() ?: return null
         if (label.isEmpty() || label == pkg || sensitive.containsMatchIn(label) || label.any { it.isISOControl() }) return null

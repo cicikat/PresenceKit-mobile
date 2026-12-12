@@ -187,13 +187,34 @@ internal class UsageWindow(
         last = segment
     }
 
-    fun recent(now: Long, detail: String): Map<String, Any> = buildMap {
-        val lastClosed = last?.takeIf { awake && now - it.until in 0 until 60_000L }
+    fun recent(now: Long, detail: String, observing: Boolean = false): Map<String, Any> = buildMap {
+        // Open intervals are only evidence during a live, unlocked, unambiguous background sample.
+        val live = pending?.takeIf {
+            observing && awake && it.until == now && now - it.from in 1..86_400_000L &&
+                active.values.isNotEmpty() && active.values.all { row -> row.app == it.app }
+        }
+        val lastClosed = last?.takeIf { awake && live == null && now - it.until in 0 until 60_000L }
         put("observed_at", (lastClosed?.until ?: now) / 1000L)
         put("status", if (!awake) "screen_off" else if (screen.isEmpty()) "unknown" else "available")
         if (!awake || screen.isEmpty()) return@buildMap
         put("interactive_seconds", screen.sumOf { (a, b) -> (b - maxOf(a, now - HOUR)).coerceAtLeast(0L) } / 1000L)
-        if (detail == "total" || lastClosed == null) return@buildMap
+        if (detail == "total") return@buildMap
+        if (live != null) {
+            val label = live.tag ?: return@buildMap
+            val justBefore = last?.takeIf { it.app != live.app && live.from - it.until in 0..5000 && it.tag != null }
+            val duration = (now - live.from) / 1000
+            putAll(label.fields())
+            put("continuous_seconds", duration)
+            put("switches_5m", (switches.size + if (justBefore != null && duration < 300) 1 else 0).coerceAtMost(300))
+            put("transition", when {
+                duration >= 30 -> "continued"
+                justBefore != null -> "switched"
+                else -> "opened"
+            })
+            if (duration < 30) justBefore?.tag?.let { putAll(it.fields("previous_")) }
+            return@buildMap
+        }
+        if (lastClosed == null) return@buildMap
         put("switches_5m", switches.size.coerceAtMost(300))
         if (lastClosed.tag == null) return@buildMap
         putAll(lastClosed.tag.fields())

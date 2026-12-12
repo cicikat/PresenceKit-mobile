@@ -60,6 +60,15 @@
                 android:value="Persistent SSE relay for receiving proactive messages" />
         </service>
         <service
+            android:name=".UsageSamplingService"
+            android:exported="false"
+            android:stopWithTask="true"
+            android:foregroundServiceType="specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="User-started foreground app usage session with a visible stop action. Aggregates authorized Android usage events while switching apps." />
+        </service>
+        <service
             android:name=".MessageEdgeService"
             android:exported="false"
             android:foregroundServiceType="specialUse">
@@ -108,6 +117,11 @@
             android:value="2" />
     </application>
     <queries>
+        <!-- Resolve labels for foreground events, never enumerate installed packages. -->
+        <intent>
+            <action android:name="android.intent.action.MAIN"/>
+            <category android:name="android.intent.category.LAUNCHER"/>
+        </intent>
         <package android:name="com.sankuai.meituan" />
         <package android:name="com.meituan.android.waimai" />
         <package android:name="com.taobao.taobao" />
