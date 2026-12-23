@@ -98,6 +98,54 @@ abstract class AppLocalizations {
     Locale('zh'),
   ];
 
+  /// No description provided for @modelRoutingTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'全局模型路由'**
+  String get modelRoutingTitle;
+
+  /// No description provided for @modelRoutingHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'切换后所有设备共用此方案。已单独绑定方案的角色仍使用原方案。'**
+  String get modelRoutingHint;
+
+  /// No description provided for @modelRoutingRefresh.
+  ///
+  /// In zh, this message translates to:
+  /// **'刷新'**
+  String get modelRoutingRefresh;
+
+  /// No description provided for @modelRoutingLoading.
+  ///
+  /// In zh, this message translates to:
+  /// **'正在读取…'**
+  String get modelRoutingLoading;
+
+  /// No description provided for @modelRoutingSaving.
+  ///
+  /// In zh, this message translates to:
+  /// **'正在切换…'**
+  String get modelRoutingSaving;
+
+  /// No description provided for @modelRoutingEmpty.
+  ///
+  /// In zh, this message translates to:
+  /// **'请先在管理面板创建路由方案。'**
+  String get modelRoutingEmpty;
+
+  /// No description provided for @modelRoutingError.
+  ///
+  /// In zh, this message translates to:
+  /// **'无法确认当前方案，请检查连接和权限后刷新。'**
+  String get modelRoutingError;
+
+  /// No description provided for @modelRoutingSelect.
+  ///
+  /// In zh, this message translates to:
+  /// **'请选择方案'**
+  String get modelRoutingSelect;
+
   /// No description provided for @usageTitle.
   ///
   /// In zh, this message translates to:

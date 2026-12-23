@@ -40,6 +40,18 @@ mixin BackendSettingsApi on BackendTransportCore {
     }
   }
 
+  Future<Map<String, dynamic>> modelRouting({
+    required String token,
+    required bool Function() canDispatch,
+    String? activeRouting,
+  }) => requestInternal(
+    '/settings/model-routing',
+    token: token,
+    canDispatch: canDispatch,
+    method: activeRouting == null ? 'GET' : 'PUT',
+    body: activeRouting == null ? null : {'active_routing': activeRouting},
+  );
+
   Future<Map<String, dynamic>> phoneUsage({
     required String token,
     required String sessionId,

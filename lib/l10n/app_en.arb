@@ -1,4 +1,12 @@
 {
+  "modelRoutingTitle": "Global model routing",
+  "modelRoutingHint": "Shared across devices. Characters with a dedicated profile keep using it.",
+  "modelRoutingRefresh": "Refresh",
+  "modelRoutingLoading": "Loading…",
+  "modelRoutingSaving": "Switching…",
+  "modelRoutingEmpty": "Create a routing profile in the admin panel first.",
+  "modelRoutingError": "Could not verify the active profile. Check your connection and permissions, then refresh.",
+  "modelRoutingSelect": "Select a profile",
   "usageTitle": "Phone usage",
   "usageAll": "All",
   "usageAllTitle": "Enable all phone usage features?",

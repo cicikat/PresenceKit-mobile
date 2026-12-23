@@ -25,6 +25,7 @@ class SettingsPage extends StatelessWidget {
     this.onDailyLayout,
     this.onDreamLayout,
     this.profileContent,
+    this.modelRouting,
     this.notificationControls,
     required this.c,
     required this.language,
@@ -83,6 +84,7 @@ class SettingsPage extends StatelessWidget {
   final ValueChanged<DailyLayout>? onDailyLayout;
   final ValueChanged<DreamLayout>? onDreamLayout;
   final Widget? profileContent;
+  final Widget? modelRouting;
   final Widget? notificationControls;
   final PersonalizationController? personalization;
   final YxPalette c;
@@ -217,6 +219,7 @@ class SettingsPage extends StatelessWidget {
                   tooltip: l10n.settingsEditBackendTooltip,
                 ),
               ),
+              if (modelRouting != null) modelRouting!,
               SettingsModule(
                 c: c,
                 title: l10n.settingsSystemModule,

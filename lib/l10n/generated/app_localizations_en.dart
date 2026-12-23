@@ -9,6 +9,33 @@ class AppLocalizationsEn extends AppLocalizations {
   AppLocalizationsEn([String locale = 'en']) : super(locale);
 
   @override
+  String get modelRoutingTitle => 'Global model routing';
+
+  @override
+  String get modelRoutingHint =>
+      'Shared across devices. Characters with a dedicated profile keep using it.';
+
+  @override
+  String get modelRoutingRefresh => 'Refresh';
+
+  @override
+  String get modelRoutingLoading => 'Loading…';
+
+  @override
+  String get modelRoutingSaving => 'Switching…';
+
+  @override
+  String get modelRoutingEmpty =>
+      'Create a routing profile in the admin panel first.';
+
+  @override
+  String get modelRoutingError =>
+      'Could not verify the active profile. Check your connection and permissions, then refresh.';
+
+  @override
+  String get modelRoutingSelect => 'Select a profile';
+
+  @override
   String get usageTitle => 'Phone usage';
 
   @override

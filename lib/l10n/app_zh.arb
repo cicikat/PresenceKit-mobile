@@ -1,4 +1,12 @@
 {
+  "modelRoutingTitle": "全局模型路由",
+  "modelRoutingHint": "切换后所有设备共用此方案。已单独绑定方案的角色仍使用原方案。",
+  "modelRoutingRefresh": "刷新",
+  "modelRoutingLoading": "正在读取…",
+  "modelRoutingSaving": "正在切换…",
+  "modelRoutingEmpty": "请先在管理面板创建路由方案。",
+  "modelRoutingError": "无法确认当前方案，请检查连接和权限后刷新。",
+  "modelRoutingSelect": "请选择方案",
   "usageTitle": "手机使用",
   "usageAll": "全部",
   "usageAllTitle": "开启全部手机使用感知？",

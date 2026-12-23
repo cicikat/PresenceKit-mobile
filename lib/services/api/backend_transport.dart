@@ -103,6 +103,7 @@ abstract class BackendTransportCore {
     try {
       final endpoint = await budget.wait(endpointInternal(path, token: token));
       final request = switch (method) {
+        'PUT' => await budget.open(client.putUrl(endpoint)),
         'PATCH' => await budget.open(client.patchUrl(endpoint)),
         'POST' => await budget.open(client.postUrl(endpoint)),
         'DELETE' => await budget.open(client.deleteUrl(endpoint)),

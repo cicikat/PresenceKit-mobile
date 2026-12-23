@@ -1,5 +1,7 @@
 # 后端集成（手机端接入说明）
 
+连接与账户中的全局模型路由使用 persona 权限。展开后通过 `GET /settings/model-routing` 读取方案，选择后向同一路径 PUT `active_routing` 并回读。刷新可同步其他设备的选择，角色卡独立绑定优先。
+
 > PK-23B：订阅配置与撤销以 [后端手机订阅合同](https://github.com/cicikat/PresenceKit/blob/main/docs/contracts/three-repo/mobile-relay-bootstrap.md) 为准。手机不持有发布密钥；下发失败只走原补偿收取，不要求用户手填。
 
 > 本篇只记手机端的接入方式、鉴权与本机行为。接口字段与跨端契约的权威在后端：三仓总账 [`PresenceKit/docs/contracts/three-repo/`](https://github.com/cicikat/PresenceKit/tree/main/docs/contracts/three-repo)，精确 REST schema 以后端 `/openapi.json` 为准，安全模型见 [`PresenceKit/docs/modules/security/security.md`](https://github.com/cicikat/PresenceKit/blob/main/docs/modules/security/security.md)。本篇不再复制接口目录与字段表（2026-12-04 删除轮：原接口清单及 2026-09~11 逐工单集成记录已移出当前树，git 历史可查）。

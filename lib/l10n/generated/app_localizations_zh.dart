@@ -9,6 +9,30 @@ class AppLocalizationsZh extends AppLocalizations {
   AppLocalizationsZh([String locale = 'zh']) : super(locale);
 
   @override
+  String get modelRoutingTitle => '全局模型路由';
+
+  @override
+  String get modelRoutingHint => '切换后所有设备共用此方案。已单独绑定方案的角色仍使用原方案。';
+
+  @override
+  String get modelRoutingRefresh => '刷新';
+
+  @override
+  String get modelRoutingLoading => '正在读取…';
+
+  @override
+  String get modelRoutingSaving => '正在切换…';
+
+  @override
+  String get modelRoutingEmpty => '请先在管理面板创建路由方案。';
+
+  @override
+  String get modelRoutingError => '无法确认当前方案，请检查连接和权限后刷新。';
+
+  @override
+  String get modelRoutingSelect => '请选择方案';
+
+  @override
   String get usageTitle => '手机使用';
 
   @override

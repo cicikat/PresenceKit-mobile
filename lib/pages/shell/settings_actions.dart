@@ -10,6 +10,7 @@ import '../../models/app_models.dart';
 import '../../l10n/l10n.dart';
 import '../../widgets/settings_editor_widgets.dart';
 import '../../widgets/settings_widgets.dart';
+import '../../widgets/model_routing_settings.dart';
 import '../../widgets/notification_settings.dart';
 import '../../widgets/upload_feedback_widgets.dart';
 
@@ -68,6 +69,12 @@ class ShellSettingsActions {
               }
 
               return SettingsPage(
+                modelRouting: host.hasAdminToken
+                    ? ModelRoutingSettings(
+                        c: host.c,
+                        connection: host.connectionController,
+                      )
+                    : null,
                 notificationControls: NotificationSettings(
                   key: ValueKey((
                     host.hasAdminToken,
