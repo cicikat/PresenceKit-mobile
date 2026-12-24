@@ -2030,6 +2030,24 @@ abstract class AppLocalizations {
   /// **'查询投递结果'**
   String get chatOutboxCheck;
 
+  /// No description provided for @chatHideLocal.
+  ///
+  /// In zh, this message translates to:
+  /// **'从本机移除'**
+  String get chatHideLocal;
+
+  /// No description provided for @chatHideLocalHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'这条消息将从本机对话中隐藏，服务器记录会保留。'**
+  String get chatHideLocalHint;
+
+  /// No description provided for @chatUnanswered.
+  ///
+  /// In zh, this message translates to:
+  /// **'暂无回复'**
+  String get chatUnanswered;
+
   /// No description provided for @chatOutboxRemove.
   ///
   /// In zh, this message translates to:

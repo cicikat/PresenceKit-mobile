@@ -20,6 +20,31 @@ ChatMessage message(
 
 void main() {
   test(
+    'an interrupted send without an unknown flag stays before newer rows',
+    () {
+      final old = ChatMessage(
+        role: 'you',
+        text: 'old',
+        time: '08:52',
+        timestamp: DateTime(2026, 9, 13, 8, 52),
+        requestId: 'old-request',
+        unanswered: true,
+        retainOnRefresh: true,
+      );
+      final sent = [old];
+      final merged = reconcileChatHistory(
+        [message('him', 'new', '20:18')],
+        [],
+        [...sent],
+        sent,
+      );
+      expect(merged.map((m) => m.text), ['old', 'new']);
+      expect(merged.first.unanswered, isTrue);
+      expect(sent, isEmpty);
+    },
+  );
+
+  test(
     '58: restored unknown send keeps its old position before newer history',
     () {
       final old = ChatMessage(

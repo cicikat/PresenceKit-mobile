@@ -36,6 +36,7 @@ class YouMessage extends StatefulWidget {
     this.deliveryLabel,
     this.onCancelSend,
     this.onRemoveOutgoing,
+    this.unanswered = false,
     this.onDeliveryDetails,
     this.onRetry,
     this.onReply,
@@ -61,6 +62,7 @@ class YouMessage extends StatefulWidget {
   final String? deliveryLabel;
   final VoidCallback? onCancelSend;
   final VoidCallback? onRemoveOutgoing;
+  final bool unanswered;
   final VoidCallback? onDeliveryDetails;
   final VoidCallback? onRetry;
   final VoidCallback? onReply;
@@ -83,7 +85,11 @@ class _YouMessageState extends State<YouMessage> {
       context: context,
       position: globalPosition,
       showReply: widget.onReply != null,
-      showDeleteRound: widget.onDeleteRound != null,
+      showDeleteRound:
+          widget.onDeleteRound != null || widget.onRemoveOutgoing != null,
+      deleteLabel: widget.onRemoveOutgoing == null
+          ? null
+          : context.l10n.chatHideLocal,
       showCancelSend: widget.onCancelSend != null,
     );
     if (!mounted || action == null) return;
@@ -98,7 +104,7 @@ class _YouMessageState extends State<YouMessage> {
         widget.onReply?.call();
         break;
       case ChatBubbleAction.deleteRound:
-        widget.onDeleteRound?.call();
+        (widget.onRemoveOutgoing ?? widget.onDeleteRound)?.call();
         break;
       case ChatBubbleAction.cancelSend:
         widget.onCancelSend?.call();
@@ -222,6 +228,7 @@ class _YouMessageState extends State<YouMessage> {
                   onLongPressStart:
                       attachment == null ||
                           widget.onCancelSend != null ||
+                          widget.onRemoveOutgoing != null ||
                           widget.onDeleteRound != null
                       ? (details) =>
                             unawaited(_handleLongPress(details.globalPosition))
@@ -377,6 +384,11 @@ class _YouMessageState extends State<YouMessage> {
                     ),
                   ),
                 ),
+                if (widget.unanswered)
+                  Text(
+                    context.l10n.chatUnanswered,
+                    style: mono(c, 11, color: c.ink2),
+                  ),
                 if (widget.quotedText != null)
                   messenger
                       ? MessengerQuote(

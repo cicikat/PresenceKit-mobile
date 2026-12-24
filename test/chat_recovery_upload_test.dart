@@ -80,6 +80,7 @@ class _Backend extends BackendClient {
   bool dropCompletedResponse = false;
   int chatExecutions = 0;
   bool omitTurnId = false;
+  bool interrupted = false;
   bool networkDown = false;
   bool authRejected = false;
   int? rejectionStatus;
@@ -189,7 +190,8 @@ class _Backend extends BackendClient {
     if (offline) throw const BackendException('offline', statusCode: 500);
     chatExecutions++;
     final response = BackendChatResponse(
-      reply: 'echo:$message',
+      state: interrupted ? 'interrupted' : null,
+      reply: interrupted ? '' : 'echo:$message',
       emotion: 'neutral',
       displayText: replyDisplayText,
       msgId: 'msg-$chatExecutions',
@@ -754,6 +756,18 @@ void main() {
       await settle();
       expect(controller.pendingOutgoing, isEmpty);
       expect(controller.messageForOutgoing(request), isNull);
+      backend.offline = false;
+      backend.day = ChatLogDay.fromJson({
+        'date': '2026-11-15',
+        'entries': [
+          {'time': '08:52', 'user': 'offline unknown', 'request_id': request},
+        ],
+      });
+      controller.dispose();
+      controller = buildController();
+      await controller.start();
+      await settle();
+      expect(controller.timeline, isEmpty);
       expect(backend.chats, calls);
     },
   );
@@ -781,6 +795,69 @@ void main() {
       await starting;
       await settle();
       expect(backend.chats, 0);
+    },
+  );
+
+  test(
+    'interrupted send without a reply remains removable after refresh',
+    () async {
+      backend.offline = false;
+      backend.omitTurnId = backend.interrupted = true;
+      await controller.start();
+      await settle();
+      await controller.send('interrupted send');
+      await settle();
+      await controller.refreshConnection();
+      await settle();
+      final old = controller.timeline.firstWhere((m) => m.role == 'you');
+      expect(old.unanswered, isTrue);
+      await controller.hideUnanswered(old);
+      expect(controller.timeline.where((m) => m.role == 'you'), isEmpty);
+      expect(backend.chats, 1);
+    },
+  );
+
+  test(
+    'unanswered history stays in place, hides locally and allows a late reply',
+    () async {
+      backend.offline = false;
+      ChatLogDay day({bool answered = false}) => ChatLogDay.fromJson({
+        'date': '2026-11-15',
+        'entries': [
+          {'time': '20:18', 'assistant': 'latest'},
+          {
+            'time': '08:52',
+            'user': 'old',
+            'request_id': 'interrupted',
+            if (answered) 'assistant': 'late reply',
+            if (answered) 'turn_id': 'late-turn',
+          },
+          {'time': '13:19', 'user': 'another'},
+        ],
+      });
+      backend.day = day();
+      await controller.start();
+      await settle();
+      expect(controller.timeline.map((m) => m.text), [
+        'old',
+        'another',
+        'latest',
+      ]);
+      final old = controller.timeline.first;
+      expect(old.unanswered, isTrue);
+      expect(old.timestamp.hour, 8);
+      await controller.hideUnanswered(old);
+      expect(controller.timeline.map((m) => m.text), ['another', 'latest']);
+      controller.dispose();
+      controller = buildController();
+      await controller.start();
+      await settle();
+      expect(controller.timeline.map((m) => m.text), ['another', 'latest']);
+      backend.day = day(answered: true);
+      await controller.refreshConnection();
+      await settle();
+      expect(controller.timeline.first.unanswered, isFalse);
+      expect(controller.timeline.any((m) => m.text == 'late reply'), isTrue);
     },
   );
 

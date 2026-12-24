@@ -130,6 +130,17 @@ class ChatDispatch {
     if (response.state == 'stopped' || response.state == 'interrupted') {
       runtime.himTyping = false;
       runtime.sent.removeWhere((row) => row.id == anchor.id);
+      for (final store in [runtime.sent, runtime.history]) {
+        final index = store.indexWhere(
+          (m) => m.id == userId && m.role == 'you',
+        );
+        if (index < 0 || store[index].turnId != null) continue;
+        store[index] = store[index].copyWith(
+          turnId: response.turnId,
+          unanswered: response.turnId == null,
+        );
+      }
+      callbacks.notifyListeners();
       await callbacks.loadHistory(
         reconcileLocal: true,
         backgroundRefresh: true,

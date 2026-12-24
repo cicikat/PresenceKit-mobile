@@ -7,8 +7,9 @@ import 'package:presencekit_mobile/widgets/reference_layout_shell.dart';
 
 void main() {
   testWidgets(
-    'wujian header: emblem opens drawer, contrast toggles theme, clock is a reserved no-op',
+    'wujian header: emblem opens drawer, contrast toggles theme, clock opens delivery details',
     (tester) async {
+      var details = 0;
       var toggled = 0;
       var menuOpened = 0;
       AppRoute? routed;
@@ -27,6 +28,7 @@ void main() {
               connected: true,
               onMenu: () => menuOpened++,
               onSettings: () {},
+              onDetails: () => details++,
               dark: false,
               onRoute: (value) => routed = value,
               onToggleTheme: () => toggled++,
@@ -41,8 +43,9 @@ void main() {
       expect(find.text('夏'), findsOneWidget);
       await tester.tap(find.text('夏'));
       expect(menuOpened, 1);
-      // Reserved clock slot never navigates.
+      // Delivery details open without changing tabs.
       await tester.tap(find.byIcon(Icons.schedule_outlined));
+      expect(details, 1);
       expect(routed, isNull);
       expect(toggled, 0);
       // The single day/night entry point sits at the far right.

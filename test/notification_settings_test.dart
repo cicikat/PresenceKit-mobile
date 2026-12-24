@@ -129,7 +129,11 @@ void main() {
         .setMockMethodCallHandler(PlatformSettingsChannel.channel, null);
   });
 
-  Future<void> open(WidgetTester tester, {bool page = false}) async {
+  Future<void> open(
+    WidgetTester tester, {
+    bool page = false,
+    bool dark = false,
+  }) async {
     final controls = NotificationSettings(
       c: YxPalette.light,
       onSignIn: () async {
@@ -151,19 +155,26 @@ void main() {
           supportedLocales: AppLocalizations.supportedLocales,
           home: page
               ? SettingsPage(
-                  c: YxPalette.light,
+                  c: dark ? YxPalette.dark : YxPalette.light,
                   language: AppLanguage.system,
                   hasAdminToken: true,
                   backendBaseUrl: 'http://127.0.0.1:8080',
                   ownerUserId: '10001',
-                  dark: false,
+                  dark: dark,
+                  modelRouting: dark ? const Text('routing probe') : null,
                   activeThemePresetName: null,
                   themePresetCount: 0,
                   prefs: const YxPrefs(),
                   profileDisplayName: 'Nova',
                   profileAvatarBytes: null,
 
-                  dreamSettings: null,
+                  dreamSettings: dark
+                      ? const DreamSettings(
+                          enableDreamLorebook: true,
+                          worldLayer: 'world',
+                          jailbreakPreset: 'preset',
+                        )
+                      : null,
                   settingsBusy: false,
                   settingsError: null,
 
@@ -396,6 +407,27 @@ void main() {
     expect(calls, isNot(contains('setBackgroundNotificationsEnabled')));
   });
 
+  testWidgets(
+    'dark routing and dream choices have white text on dark surfaces',
+    (tester) async {
+      await open(tester, page: true, dark: true);
+      final module = find.text('梦境设置');
+      await tester.ensureVisible(module);
+      await tester.tap(module);
+      await tester.pumpAndSettle();
+      expect(find.byType(DropdownButton<String>), findsNWidgets(4));
+      for (final finder in [
+        find.text('routing probe'),
+        find.byType(DropdownButton<String>).first,
+        find.byType(FilterChip).first,
+      ]) {
+        final scheme = Theme.of(tester.element(finder)).colorScheme;
+        expect(scheme.onSurface, Colors.white);
+        expect(scheme.surface.computeLuminance(), lessThan(.2));
+      }
+    },
+  );
+
   testWidgets('320px bar has one master, optional controls only while active', (
     tester,
   ) async {
@@ -425,17 +457,25 @@ void main() {
     }
     supportedBubble = edgeSupported = permission = true;
     await open(tester, page: true);
+    expect(find.text('通知栏'), findsNothing);
+    await tester.ensureVisible(find.text('系统配置'));
+    await tester.tap(find.text('系统配置'));
+    await tester.pumpAndSettle();
+    final switches = find.descendant(
+      of: find.byType(NotificationSettings),
+      matching: find.byType(Switch),
+    );
     expect(find.text('通知栏'), findsOneWidget);
     await Scrollable.ensureVisible(
       tester.element(find.text('通知栏')),
       alignment: 0.18,
     );
     await tester.pumpAndSettle();
-    expect(find.byType(Switch), findsOneWidget);
+    expect(switches, findsOneWidget);
     final toggle = find.byKey(const ValueKey('message-notifications'));
     await tester.tap(toggle);
     await tester.pumpAndSettle();
-    expect(find.byType(Switch), findsNWidgets(3));
+    expect(switches, findsNWidgets(3));
     expect(find.textContaining('可选'), findsNWidgets(2));
     expect(
       find.textContaining(RegExp('兼容接收|高级|ntfy|系统推送|中继|气泡更新')),
@@ -459,7 +499,7 @@ void main() {
     }
     await tester.tap(toggle);
     await tester.pumpAndSettle();
-    expect(find.byType(Switch), findsOneWidget);
+    expect(switches, findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 }

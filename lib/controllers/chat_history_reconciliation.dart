@@ -28,11 +28,13 @@ List<ChatMessage> reconcileChatHistory(
           if (live) sent.removeWhere((m) => m.id == item.id);
           continue;
         }
-        // Restored unknown requests have a durable local creation time. When
+        // Unmatched outgoing requests have a durable local creation time. When
         // newer history exists, park them at that time rather than leaving
         // them in `sent`, which renders after the entire server transcript.
         int? restoredSlot;
-        if (item.role == 'you' && item.uncertain && item.requestId != null) {
+        if (item.role == 'you' &&
+            item.turnId == null &&
+            item.requestId != null) {
           for (var j = 0; j < remote.length; j++) {
             final row = remote[j];
             final clock = RegExp(
@@ -96,7 +98,9 @@ List<ChatMessage> reconcileChatHistory(
         displayText: item.displayText ?? remote[found].displayText,
         toolActivity: remote[found].toolActivity,
         timestamp: remote[found].timestamp,
-        turnId: remote[found].turnId ?? _turn(source, i),
+        turnId: remote[found].unanswered
+            ? null
+            : remote[found].turnId ?? _turn(source, i),
         userTurnId: remote[found].userTurnId ?? item.userTurnId,
         sticker: item.sticker,
         attachments: item.attachments,
@@ -104,6 +108,7 @@ List<ChatMessage> reconcileChatHistory(
         quotedText: item.quotedText ?? remote[found].quotedText,
         quotedLabel: item.quotedLabel ?? remote[found].quotedLabel,
         retryReplyTo: item.retryReplyTo,
+        unanswered: remote[found].unanswered,
         failed: item.failed,
         uncertainSince: item.uncertainSince,
         requestId: remote[found].requestId ?? item.requestId,
@@ -305,7 +310,9 @@ Map<int, int> _matches(List<ChatMessage> remote, List<ChatMessage> source) {
 String? _turn(List<ChatMessage> messages, int index) {
   final item = messages[index];
   if (item.turnId?.isNotEmpty == true) return item.turnId;
-  if (item.role == 'tool' || item.role == 'narration') return null;
+  if (item.unanswered || item.role == 'tool' || item.role == 'narration') {
+    return null;
+  }
   if (item.role == 'reasoning') return item.text.isEmpty ? null : item.text;
   final direction = item.role == 'you' ? 1 : -1;
   for (

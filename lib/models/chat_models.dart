@@ -24,6 +24,7 @@ class ChatMessage {
     this.quotedText,
     this.quotedLabel,
     this.retryReplyTo,
+    this.unanswered = false,
     this.failed = false,
     this.uncertainSince,
     this.attachments = const [],
@@ -59,6 +60,7 @@ class ChatMessage {
 
   /// Frozen wire payload, independent of the rendered quote.
   final ReplyTarget? retryReplyTo;
+  final bool unanswered;
   final bool failed;
 
   /// Set while a send outcome is unknown (timeout or network error).
@@ -111,6 +113,7 @@ class ChatMessage {
     quotedText: quotedText,
     quotedLabel: quotedLabel,
     retryReplyTo: retryReplyTo,
+    unanswered: unanswered,
     failed: failed,
     uncertainSince: uncertainSince,
     attachments: attachments,
@@ -132,6 +135,7 @@ class ChatMessage {
     String? userTurnId,
     String? requestId,
     bool? retainOnRefresh,
+    bool? unanswered,
     bool? failed,
     DateTime? uncertainSince,
     bool clearUncertain = false,
@@ -152,6 +156,7 @@ class ChatMessage {
     quotedText: quotedText ?? this.quotedText,
     quotedLabel: quotedLabel ?? this.quotedLabel,
     retryReplyTo: retryReplyTo,
+    unanswered: unanswered ?? this.unanswered,
     failed: failed ?? this.failed,
     uncertainSince: clearUncertain
         ? null

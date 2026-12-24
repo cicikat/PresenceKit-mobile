@@ -1100,6 +1100,16 @@ class AppLocalizationsEn extends AppLocalizations {
   String get chatOutboxCheck => 'Check delivery';
 
   @override
+  String get chatHideLocal => 'Remove from this device';
+
+  @override
+  String get chatHideLocalHint =>
+      'Hide this message on this device? The server record will remain.';
+
+  @override
+  String get chatUnanswered => 'No reply yet';
+
+  @override
   String get chatOutboxRemove => 'Remove from queue';
 
   @override

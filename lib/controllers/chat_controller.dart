@@ -485,6 +485,7 @@ class ChatController extends ChangeNotifier {
       _connection.resetForConnectionChange(restart: restart);
   Future<bool> send(String text, {ReplyTarget? replyToOverride}) =>
       _outbox.send(text, replyToOverride: replyToOverride);
+  Future<void> hideUnanswered(ChatMessage message) => _outbox.hideUnanswered(message);
   Future<void> removeFromOutbox(ChatMessage message) =>
       _outbox.removeFromOutbox(message);
   Future<void> skipOutgoing(ChatMessage message) =>
@@ -533,17 +534,8 @@ class ChatController extends ChangeNotifier {
   }) => _reveal.uploadFiles(files, preview: preview, message: message);
   @override
   void notifyListeners() {
-    bool withdrawn(ChatMessage item) =>
-        (item.turnId != null &&
-            runtime.conversationControl.hidden.contains(item.turnId)) ||
-        (item.requestId != null &&
-            runtime.conversationControl.hiddenRequests.contains(
-              item.requestId,
-            ));
-    runtime.history.removeWhere(withdrawn);
-    runtime.sent.removeWhere(withdrawn);
-    for (final batch in runtime.messageQueue) {
-      batch.removeWhere(withdrawn);
+    for (final store in runtime.replyStores) {
+      store.removeWhere(_outbox.isWithdrawn);
     }
     runtime.scrollController.preserveBeforeLayout();
     super.notifyListeners();

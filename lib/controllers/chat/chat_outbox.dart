@@ -219,6 +219,27 @@ class ChatOutbox {
     }
   }
 
+  bool isWithdrawn(ChatMessage message) {
+    final control = runtime.conversationControl;
+    if (control.hidden.contains(message.turnId) ||
+        control.hiddenRequests.contains(message.requestId)) {
+      return true;
+    }
+    if (!message.unanswered) return false;
+    final scope = callbacks.internalCaptureScope(runtime.session.generation);
+    return runtime.outbox.hiddenOnDevice(internalOutboxScope(scope), message);
+  }
+
+  Future<void> hideUnanswered(ChatMessage message) async {
+    final scope = callbacks.internalCaptureScope(runtime.session.generation);
+    if (deliveryState(message) != null || !message.unanswered) return;
+    await runtime.outbox.hideUnanswered(internalOutboxScope(scope), message);
+    if (callbacks.internalScopeStillLive(scope.generation, scope)) {
+      if (runtime.replyTarget?.id == message.id) callbacks.clearReplyTarget();
+      callbacks.notifyListeners();
+    }
+  }
+
   Future<void> removeFromOutbox(ChatMessage message) async {
     final scope = callbacks.internalCaptureScope(runtime.session.generation);
     try {
@@ -228,7 +249,12 @@ class ChatOutbox {
           .where((row) => row.requestId == message.requestId)
           .firstOrNull;
       if (row == null || row.state == OutboxState.sending) return;
-      if (!await runtime.outbox.setState(row, null, requireCurrent: true) ||
+      if (!await runtime.outbox.setState(
+            row,
+            null,
+            requireCurrent: true,
+            hideEcho: true,
+          ) ||
           !callbacks.internalScopeStillLive(scope.generation, scope)) {
         return;
       }
@@ -237,9 +263,18 @@ class ChatOutbox {
       );
       runtime.outboxStates.remove(row.requestId);
       runtime.outboxRows.remove(row.requestId);
+      runtime.restoredUnknownRequestIds.remove(row.requestId);
+      if (runtime.replyTarget?.requestId == row.requestId) {
+        callbacks.clearReplyTarget();
+      }
       internalScheduleQueueExpiry();
       for (final list in [runtime.sent, runtime.history]) {
-        list.removeWhere((item) => item.id == message.id);
+        list.removeWhere(
+          (item) =>
+              item.role == 'you' &&
+              item.turnId == null &&
+              item.requestId == row.requestId,
+        );
       }
       callbacks.notifyListeners();
       internalRequestOutboxDrain();

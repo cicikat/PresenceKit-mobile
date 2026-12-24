@@ -101,11 +101,18 @@ class ChatScene extends StatelessWidget {
     }
 
     Future<void> deleteRound(ChatMessage message) async {
+      final local = message.turnId == null;
+      final queued = controller.deliveryState(message) != null;
+      final title = local ? l10n.chatHideLocal : l10n.chatDeleteRound;
       final confirmed = await showDialog<bool>(
         context: context,
         builder: (context) => AlertDialog(
-          title: Text(l10n.chatDeleteRound),
-          content: Text(l10n.chatDeleteRoundHint),
+          title: Text(title),
+          content: Text(
+            local
+                ? (queued ? l10n.chatOutboxLocalOnly : l10n.chatHideLocalHint)
+                : l10n.chatDeleteRoundHint,
+          ),
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(context, false),
@@ -113,13 +120,19 @@ class ChatScene extends StatelessWidget {
             ),
             TextButton(
               onPressed: () => Navigator.pop(context, true),
-              child: Text(l10n.chatDeleteRound),
+              child: Text(title),
             ),
           ],
         ),
       );
       if (confirmed == true && context.mounted) {
-        await controlAction(() => controller.deleteRound(message));
+        await controlAction(
+          () => !local
+              ? controller.deleteRound(message)
+              : queued
+              ? controller.removeFromOutbox(message)
+              : controller.hideUnanswered(message),
+        );
       }
     }
 
@@ -154,6 +167,7 @@ class ChatScene extends StatelessWidget {
       if (index < 0 || index >= totalMessageCount) return null;
       return timeline[index];
     }
+
     final hiddenMessageCount = math.max(
       0,
       totalMessageCount - visibleMessageLimit,
@@ -221,7 +235,7 @@ class ChatScene extends StatelessWidget {
                 avatarBytes: profileAvatarBytes,
                 onDetails: outgoingDetails,
               )
-              else if (classic)
+            else if (classic)
               ChatTopBar(
                 c: dark
                     ? c.copyWith(
@@ -512,6 +526,20 @@ class ChatScene extends StatelessWidget {
                                       ? () => controller.cancelQueuedMessage(m)
                                       : null,
                                   onReply: () => controller.setReplyTarget(m),
+                                  unanswered:
+                                      m.unanswered &&
+                                      controller.deliveryState(m) == null,
+                                  onRemoveOutgoing:
+                                      m.turnId == null &&
+                                          (m.unanswered ||
+                                              controller.deliveryState(m) !=
+                                                  null) &&
+                                          controller.deliveryState(m) !=
+                                              OutboxState.sending &&
+                                          controller.deliveryState(m) !=
+                                              OutboxState.queued
+                                      ? () => deleteRound(m)
+                                      : null,
                                   onDeleteRound: m.turnId == null
                                       ? null
                                       : () => deleteRound(m),

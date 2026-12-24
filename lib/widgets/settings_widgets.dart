@@ -146,6 +146,22 @@ class SettingsPage extends StatelessWidget {
       AppLanguage.simplifiedChinese => l10n.languageSimplifiedChinese,
       AppLanguage.english => l10n.languageEnglish,
     };
+    Widget selectionTheme(Widget child) {
+      if (!dark) return child;
+      final scheme = ColorScheme.fromSeed(
+        seedColor: c.character,
+        brightness: Brightness.dark,
+        surface: c.surfaceSoft,
+        onSurface: Colors.white,
+        onSurfaceVariant: Colors.white,
+        onSecondaryContainer: Colors.white,
+      );
+      return Theme(
+        data: ThemeData(colorScheme: scheme, fontFamily: 'serif'),
+        child: child,
+      );
+    }
+
     return Scaffold(
       backgroundColor: c.surface,
       appBar: AppBar(
@@ -219,7 +235,7 @@ class SettingsPage extends StatelessWidget {
                   tooltip: l10n.settingsEditBackendTooltip,
                 ),
               ),
-              if (modelRouting != null) modelRouting!,
+              if (modelRouting != null) selectionTheme(modelRouting!),
               SettingsModule(
                 c: c,
                 title: l10n.settingsSystemModule,
@@ -291,9 +307,9 @@ class SettingsPage extends StatelessWidget {
                     ),
                   ),
                   ScreenObservationSettings(c: c),
+                  if (notificationControls != null) notificationControls!,
                 ],
               ),
-              if (notificationControls != null) notificationControls!,
               SettingsModule(
                 c: c,
                 title: l10n.settingsProfileTitle,
@@ -368,19 +384,21 @@ class SettingsPage extends StatelessWidget {
                 onImportChatBackground: onImportChatBackground,
                 onResetChatBackground: onResetChatBackground,
               ),
-              SettingsDreamSection(
-                c: c,
-                dreamSettings: dreamSettings,
-                settingsBusy: settingsBusy,
-                settingsError: settingsError,
-                onDreamLorebook: onDreamLorebook,
-                onDreamWorldLayer: onDreamWorldLayer,
-                onDreamJailbreak: onDreamJailbreak,
-                dreamWorlds: dreamWorlds,
-                dreamPresets: dreamPresets,
-                onRetryDream: onRetryDream,
-                onDreamContext: onDreamContext,
-                dreamActive: dreamActive,
+              selectionTheme(
+                SettingsDreamSection(
+                  c: c,
+                  dreamSettings: dreamSettings,
+                  settingsBusy: settingsBusy,
+                  settingsError: settingsError,
+                  onDreamLorebook: onDreamLorebook,
+                  onDreamWorldLayer: onDreamWorldLayer,
+                  onDreamJailbreak: onDreamJailbreak,
+                  dreamWorlds: dreamWorlds,
+                  dreamPresets: dreamPresets,
+                  onRetryDream: onRetryDream,
+                  onDreamContext: onDreamContext,
+                  dreamActive: dreamActive,
+                ),
               ),
               Padding(
                 padding: const EdgeInsets.symmetric(

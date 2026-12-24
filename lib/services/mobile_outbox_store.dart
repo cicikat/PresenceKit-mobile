@@ -155,6 +155,7 @@ class MobileOutboxStore {
 
   Future<void> _tail = Future.value();
   List<OutboxEntry>? _entries;
+  Set<String> _hidden = {};
   int _sequence = 0;
   int corruptEntries = 0;
 
@@ -170,6 +171,8 @@ class MobileOutboxStore {
             throw const FormatException('outbox_version');
           }
           _sequence = snapshot['sequence'] as int;
+          final hidden = snapshot['hidden_unanswered'];
+          if (hidden is List) _hidden = hidden.whereType<String>().toSet();
           final seen = <String>{};
           for (final item in snapshot['entries'] as List<dynamic>) {
             try {
@@ -200,9 +203,15 @@ class MobileOutboxStore {
     return result;
   }
 
-  Future<void> _commit(List<OutboxEntry> rows, int sequence) async {
+  Future<void> _commit(
+    List<OutboxEntry> rows,
+    int sequence, {
+    String? hide,
+  }) async {
+    final hidden = {..._hidden, if (hide != null) hide};
     final snapshot = jsonEncode({
       'version': 1,
+      if (hidden.isNotEmpty) 'hidden_unanswered': hidden.toList(),
       'sequence': sequence,
       'corrupt_entries': corruptEntries,
       'entries': rows.map((row) => row.toJson()).toList(),
@@ -211,6 +220,7 @@ class MobileOutboxStore {
       throw StateError('outbox_capacity');
     }
     await _write(snapshot);
+    _hidden = hidden;
     _sequence = sequence;
     _entries = rows;
   }
@@ -228,10 +238,39 @@ class MobileOutboxStore {
   Future<List<OutboxEntry>> readScope(String scope) =>
       _run((rows) async => rows.where((row) => row.scope == scope).toList());
 
+  String _key(String scope, String? request, [ChatMessage? fallback]) {
+    final fields = [
+      scope,
+      if (request != null)
+        request
+      else if (fallback != null) ...[
+        fallback.dateKey,
+        fallback.time,
+        fallback.text,
+        fallback.quotedText,
+        fallback.userTurnId,
+        for (final ref in fallback.mediaRefs) ref.sha256 ?? ref.filename,
+      ],
+    ];
+    return sha256.convert(utf8.encode(jsonEncode(fields))).toString();
+  }
+
+  bool hiddenOnDevice(String scope, ChatMessage m) =>
+      _hidden.isNotEmpty &&
+      m.unanswered &&
+      _hidden.contains(_key(scope, m.requestId, m));
+
+  Future<void> hideUnanswered(String scope, ChatMessage m) =>
+      _run((rows) async {
+        if (!m.unanswered || m.turnId != null || m.role != 'you') return;
+        await _commit(rows, _sequence, hide: _key(scope, m.requestId, m));
+      });
+
   Future<bool> setState(
     OutboxEntry row,
     OutboxState? state, {
     bool requireCurrent = false,
+    bool hideEcho = false,
     int? statusCode,
     DateTime? queuedAt,
   }) => _run((rows) async {
@@ -260,7 +299,11 @@ class MobileOutboxStore {
         queuedAt: queuedAt,
       );
     }
-    await _commit(next, _sequence);
+    await _commit(
+      next,
+      _sequence,
+      hide: hideEcho && state == null ? _key(row.scope, row.requestId) : null,
+    );
     return true;
   });
 }

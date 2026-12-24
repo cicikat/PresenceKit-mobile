@@ -193,10 +193,9 @@ class ReferenceHeader extends StatelessWidget {
                 ],
               ),
             ),
-            // Reserved clock slot: placeholder only, never navigates.
             IconButton(
-              onPressed: () {},
-              tooltip: l.topBarReserved,
+              onPressed: onDetails,
+              tooltip: l.chatConnectionDetails,
               icon: Icon(
                 Icons.schedule_outlined,
                 size: 18,

@@ -1025,6 +1025,15 @@ class AppLocalizationsZh extends AppLocalizations {
   String get chatOutboxCheck => '查询投递结果';
 
   @override
+  String get chatHideLocal => '从本机移除';
+
+  @override
+  String get chatHideLocalHint => '这条消息将从本机对话中隐藏，服务器记录会保留。';
+
+  @override
+  String get chatUnanswered => '暂无回复';
+
+  @override
   String get chatOutboxRemove => '移出本机队列';
 
   @override

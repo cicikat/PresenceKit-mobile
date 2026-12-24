@@ -74,6 +74,30 @@ void main() {
     expect(find.text('Delete this round'), findsNothing);
   });
 
+  testWidgets('unanswered bubble offers device-only removal', (tester) async {
+    var removed = false;
+    await tester.pumpWidget(
+      app(
+        Scaffold(
+          body: YouMessage(
+            c: YxPalette.light,
+            time: '08:52',
+            text: 'interrupted',
+            prefs: const YxPrefs(),
+            unanswered: true,
+            onRemoveOutgoing: () => removed = true,
+          ),
+        ),
+      ),
+    );
+    expect(find.text('No reply yet'), findsOneWidget);
+    await tester.longPress(find.text('interrupted'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Remove from this device'));
+    await tester.pumpAndSettle();
+    expect(removed, isTrue);
+  });
+
   testWidgets('delivery state copy and refresh controls stay outside bubbles', (
     tester,
   ) async {

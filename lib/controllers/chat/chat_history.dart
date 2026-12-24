@@ -278,6 +278,9 @@ class ChatHistory {
           left.quotedLabel != right.quotedLabel ||
           left.time != right.time ||
           left.dateKey != right.dateKey ||
+          left.unanswered != right.unanswered ||
+          left.turnId != right.turnId ||
+          left.requestId != right.requestId ||
           left.failed != right.failed ||
           left.uncertain != right.uncertain ||
           left.toolActivity?.status != right.toolActivity?.status ||
@@ -474,6 +477,14 @@ class ChatHistory {
   }
 
   List<ChatMessage> internalMessagesFromDay(ChatLogDay day) {
+    DateTime? historyTime(ChatLogEntry entry) {
+      if (entry.timestamp != null) return entry.timestamp;
+      final clock = RegExp(r'^\d{2}:\d{2}').firstMatch(entry.time)?.group(0);
+      return clock == null
+          ? null
+          : DateTime.tryParse('${day.date}T$clock:59.999');
+    }
+
     final seenTurns = <String>{};
     final seenEvents = <String>{};
     final messages = <ChatMessage>[
@@ -492,7 +503,7 @@ class ChatHistory {
             turnId: entry.turnId ?? entry.toolActivity!.turnId,
             userTurnId: entry.userTurnId,
             requestId: entry.requestId ?? entry.toolActivity!.requestId,
-            timestamp: entry.timestamp,
+            timestamp: historyTime(entry),
           ),
         if (entry.user.trim().isNotEmpty &&
             !entry.legacyUserOnly &&
@@ -522,7 +533,11 @@ class ChatHistory {
             turnId: entry.turnId,
             userTurnId: entry.userTurnId,
             requestId: entry.requestId,
-            timestamp: entry.userTimestamp ?? entry.timestamp,
+            timestamp: entry.userTimestamp ?? historyTime(entry),
+            unanswered:
+                entry.turnId == null &&
+                entry.assistant.trim().isEmpty &&
+                entry.artifacts.isEmpty,
             mediaRefs: entry.mediaRefs,
           ),
         if (entry.turnId?.isNotEmpty == true &&
@@ -533,7 +548,7 @@ class ChatHistory {
             role: 'reasoning',
             text: entry.turnId!,
             time: '',
-            timestamp: entry.timestamp,
+            timestamp: historyTime(entry),
             turnId: entry.turnId,
             userTurnId: entry.userTurnId,
             dateKey: day.date,
@@ -545,7 +560,7 @@ class ChatHistory {
             role: entry.entryKind == 'narration' ? 'narration' : 'him',
             text: part.value,
             requestId: entry.requestId,
-            timestamp: entry.timestamp,
+            timestamp: historyTime(entry),
             turnId: entry.turnId,
             userTurnId: entry.userTurnId,
             displayText: inlineDisplayParts(
@@ -565,7 +580,7 @@ class ChatHistory {
             time: entry.time,
             dateKey: day.date,
             artifacts: entry.artifacts,
-            timestamp: entry.timestamp,
+            timestamp: historyTime(entry),
           ),
       ],
     ];

@@ -22,6 +22,7 @@ Future<ChatBubbleAction?> showChatBubbleMenu({
   required bool showReply,
   bool showCancelSend = false,
   bool showDeleteRound = false,
+  String? deleteLabel,
 }) {
   FocusManager.instance.primaryFocus?.unfocus();
   final overlay = Overlay.of(context).context.findRenderObject() as RenderBox;
@@ -36,7 +37,7 @@ Future<ChatBubbleAction?> showChatBubbleMenu({
       if (showDeleteRound)
         PopupMenuItem(
           value: ChatBubbleAction.deleteRound,
-          child: Text(context.l10n.chatDeleteRound),
+          child: Text(deleteLabel ?? context.l10n.chatDeleteRound),
         ),
       if (showCancelSend)
         PopupMenuItem(
