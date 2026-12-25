@@ -340,6 +340,7 @@ void main() {
     late List<Map<String, dynamic>> rows;
     late List<String> dispatches;
     late List<String?> taskHeaders;
+    late List<String> uploadBodies;
     late List<Map> receipts;
     late List<String> auth;
     late int reads;
@@ -355,6 +356,7 @@ void main() {
       rows = [];
       dispatches = [];
       taskHeaders = [];
+      uploadBodies = [];
       receipts = [];
       auth = [];
       reads = 0;
@@ -363,7 +365,10 @@ void main() {
       delayChat = false;
       server.listen((r) async {
         final path = r.uri.path;
-        final raw = await utf8.decoder.bind(r).join();
+        final raw = path == '/upload/ingest'
+            ? await latin1.decoder.bind(r).join()
+            : await utf8.decoder.bind(r).join();
+        if (path == '/upload/ingest') uploadBodies.add(raw);
         r.response.headers.contentType = ContentType.json;
         Object result = {};
         if (path.startsWith(taskPath)) {
@@ -579,6 +584,35 @@ void main() {
         expect(receipts, isEmpty);
       },
     );
+
+    test('three uncaptioned screenshots travel in one ordered upload', () async {
+      final files = [
+        for (var i = 0; i < 3; i++)
+          PickedUploadFile(
+            name: 'screen-$i.png',
+            bytes: Uint8List(512 * 1024)..fillRange(0, 512 * 1024, 180 + i),
+          ),
+      ];
+      final response = await binding.backend.uploadFiles(
+        files: files,
+        token: token,
+        requestId: 'request-for-three-images',
+        sessionId: binding.session,
+      );
+      expect(response.criticalWritten, isTrue);
+      final body = uploadBodies.single;
+      expect(body, contains('request-for-three-images'));
+      final parts = body.split('name="files"; filename="');
+      expect(parts, hasLength(4));
+      for (var i = 0; i < files.length; i++) {
+        final part = parts[i + 1];
+        expect(part, startsWith(files[i].name));
+        final offset = part.indexOf('\r\n\r\n') + 4;
+        final end = offset + files[i].bytes.length;
+        expect(part.substring(offset, end), latin1.decode(files[i].bytes));
+        expect(part.substring(end), startsWith('\r\n--'));
+      }
+    });
 
     test(
       'mobile multipart advertises tasks only with scoped mobile grant',
