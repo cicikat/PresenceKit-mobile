@@ -1620,6 +1620,40 @@ void main() {
     },
   );
 
+  test('photo without a caption survives cold history and refresh', () async {
+    backend.offline = false;
+    final digest = 'a' * 64;
+    backend.day = ChatLogDay.fromJson({
+      'date': '2026-10-10',
+      'entries': [
+        {
+          'time': '12:00',
+          'turn_id': 'photo-turn',
+          'request_id': 'mobile-photo',
+          'user': '',
+          'media_refs': [
+            {
+              'kind': 'image',
+              'filename': 'photo.png',
+              'sha256': digest,
+              'availability': 'available',
+            },
+          ],
+          'assistant': 'Let me take another look.',
+        },
+        {'time': '12:01', 'user': '', 'assistant': 'Another reply.'},
+      ],
+    });
+    for (final refresh in [false, true]) {
+      await controller.loadHistory(reconcileLocal: refresh);
+      final photo = controller.history.singleWhere((m) => m.role == 'you');
+      expect(photo.text, isEmpty);
+      expect(photo.turnId, 'photo-turn');
+      expect(photo.mediaRefs.single.sha256, digest);
+      expect(controller.history.where((m) => m.role == 'him'), hasLength(2));
+    }
+  });
+
   test(
     'cold history and repeated refresh keep user lines and restore reply UI',
     () async {

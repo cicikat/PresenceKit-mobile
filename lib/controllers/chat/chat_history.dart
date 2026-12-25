@@ -505,7 +505,8 @@ class ChatHistory {
             requestId: entry.requestId ?? entry.toolActivity!.requestId,
             timestamp: historyTime(entry),
           ),
-        if (entry.user.trim().isNotEmpty &&
+        if ((entry.user.trim().isNotEmpty ||
+                entry.mediaRefs.any((ref) => ref.isImage)) &&
             !entry.legacyUserOnly &&
             !(entry.assistant.trim().isEmpty &&
                 (runtime.outboxRows[entry.requestId]?.hiddenOnRestore == true ||
