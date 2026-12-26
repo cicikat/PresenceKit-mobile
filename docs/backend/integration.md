@@ -1,6 +1,6 @@
 # 后端集成（手机端接入说明）
 
-连接与账户中的全局模型路由使用 persona 权限。展开后通过 `GET /settings/model-routing` 读取方案，选择后向同一路径 PUT `active_routing` 并回读。刷新可同步其他设备的选择，角色卡独立绑定优先。
+连接与账户中的全局模型路由使用 persona 权限，手机端只读展示当前方案（`GET /settings/model-routing`），切换请前往后端管理面板；角色卡独立绑定优先。
 
 > PK-23B：订阅配置与撤销以 [后端手机订阅合同](https://github.com/cicikat/PresenceKit/blob/main/docs/contracts/three-repo/mobile-relay-bootstrap.md) 为准。手机不持有发布密钥；下发失败只走原补偿收取，不要求用户手填。
 

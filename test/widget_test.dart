@@ -159,10 +159,6 @@ void main() {
             profileDisplayName: 'Nova',
             profileAvatarBytes: null,
 
-            dreamSettings: null,
-            settingsBusy: false,
-            settingsError: null,
-
             stickerEnabled: false,
             autoPlayVoice: false,
             onTheme: (_) {},
@@ -175,9 +171,6 @@ void main() {
             onStickerEnabledChanged: (_) {},
             onAutoPlayVoiceChanged: (_) {},
 
-            onDreamLorebook: (_) {},
-            onDreamWorldLayer: (_) {},
-            onDreamJailbreak: (_) {},
             onEditCredential: () => credentialTapped = true,
             onOpenCapabilities: () {},
             onEditBackend: () {},
@@ -200,11 +193,11 @@ void main() {
     expect(credentialTapped, isTrue);
     await tester.binding.setSurfaceSize(const Size(320, 740));
     addTearDown(() => tester.binding.setSurfaceSize(null));
+    expect(find.text(l10n.settingsDreamModule), findsNothing);
     for (final title in [
       l10n.settingsSystemModule,
       l10n.settingsProfileTitle,
       l10n.settingsAppearanceSection,
-      l10n.settingsDreamModule,
     ]) {
       final tile = find.text(title);
       await tester.ensureVisible(tile);

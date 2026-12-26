@@ -10,7 +10,6 @@ import '../models/app_models.dart';
 import '../widgets/common_widgets.dart';
 import '../widgets/settings_editor_widgets.dart';
 import 'settings_appearance_section.dart';
-import 'settings_dream_section.dart';
 import 'settings_module.dart';
 
 TextStyle _settingsSectionTitleStyle(YxPalette c) =>
@@ -41,9 +40,6 @@ class SettingsPage extends StatelessWidget {
     this.nightChatBackground,
     this.onImportNightChatBackground,
     this.onResetNightChatBackground,
-    required this.dreamSettings,
-    required this.settingsBusy,
-    required this.settingsError,
     required this.onTheme,
     required this.onLanguage,
     required this.onManageThemes,
@@ -57,15 +53,7 @@ class SettingsPage extends StatelessWidget {
     this.onResetChatBackground,
     this.onImportDreamBackground,
     this.onResetDreamBackground,
-    required this.onDreamLorebook,
-    required this.onDreamWorldLayer,
-    required this.onDreamJailbreak,
-    this.dreamWorlds = const [],
-    this.dreamPresets = const [],
     this.onOpenSystemControls,
-    this.onRetryDream,
-    this.onDreamContext,
-    this.dreamActive = false,
     required this.hasAdminToken,
     required this.backendBaseUrl,
     required this.ownerUserId,
@@ -101,9 +89,6 @@ class SettingsPage extends StatelessWidget {
   final Uint8List? nightChatBackground;
   final VoidCallback? onImportNightChatBackground;
   final VoidCallback? onResetNightChatBackground;
-  final DreamSettings? dreamSettings;
-  final bool settingsBusy;
-  final String? settingsError;
   final ValueChanged<bool> onTheme;
   final ValueChanged<AppLanguage> onLanguage;
   final VoidCallback onManageThemes;
@@ -117,15 +102,7 @@ class SettingsPage extends StatelessWidget {
   final VoidCallback? onResetChatBackground;
   final VoidCallback? onImportDreamBackground;
   final VoidCallback? onResetDreamBackground;
-  final ValueChanged<bool> onDreamLorebook;
-  final ValueChanged<String> onDreamWorldLayer;
-  final ValueChanged<String> onDreamJailbreak;
-  final List<PromptAssetOption> dreamWorlds;
-  final List<PromptAssetOption> dreamPresets;
   final VoidCallback? onOpenSystemControls;
-  final VoidCallback? onRetryDream;
-  final bool dreamActive;
-  final void Function(String field, String value)? onDreamContext;
   final bool hasAdminToken;
   final String backendBaseUrl;
   final String ownerUserId;
@@ -383,22 +360,6 @@ class SettingsPage extends StatelessWidget {
                 onPrefs: onPrefs,
                 onImportChatBackground: onImportChatBackground,
                 onResetChatBackground: onResetChatBackground,
-              ),
-              selectionTheme(
-                SettingsDreamSection(
-                  c: c,
-                  dreamSettings: dreamSettings,
-                  settingsBusy: settingsBusy,
-                  settingsError: settingsError,
-                  onDreamLorebook: onDreamLorebook,
-                  onDreamWorldLayer: onDreamWorldLayer,
-                  onDreamJailbreak: onDreamJailbreak,
-                  dreamWorlds: dreamWorlds,
-                  dreamPresets: dreamPresets,
-                  onRetryDream: onRetryDream,
-                  onDreamContext: onDreamContext,
-                  dreamActive: dreamActive,
-                ),
               ),
               Padding(
                 padding: const EdgeInsets.symmetric(

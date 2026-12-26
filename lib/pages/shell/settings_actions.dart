@@ -25,7 +25,6 @@ class ShellSettingsActions {
       MaterialPageRoute<void>(
         builder: (context) => ListenableBuilder(
           listenable: Listenable.merge([
-            host.dreamController,
             host.connectionController,
             host.themeController,
             host.personalization,
@@ -41,7 +40,6 @@ class ShellSettingsActions {
                 unawaited(
                   Future<void>(() async {
                     await Future.wait<dynamic>([
-                      host.dreamController.loadSettings(),
                       host.loadPromptAssets(),
                       host.profileStatusController.load(),
                     ]);
@@ -137,28 +135,8 @@ class ShellSettingsActions {
                   if (context.mounted) sheetSetState(() {});
                 },
 
-                dreamSettings: host.dreamController.settings,
-                onDreamContext: (field, value) async {
-                  await host.dreamController.updateSettings(
-                    memoryAccess: field == 'memory_access' ? value : null,
-                    boundaryLevel: field == 'boundary_level' ? value : null,
-                    lucidMode: field == 'lucid_mode' ? value : null,
-                  );
-                  if (context.mounted) sheetSetState(() {});
-                },
-                dreamWorlds: host.dreamController.worlds,
-                dreamPresets: host.dreamController.presets,
                 onOpenSystemControls: () =>
                     host.openCapabilityCheck(controlsOnly: true),
-                onRetryDream: () async {
-                  await host.dreamController.loadSettings();
-                  if (context.mounted) sheetSetState(() {});
-                },
-                dreamActive: host.dreamController.state?.isActive == true,
-                settingsBusy:
-                    host.dreamController.loadingSettings ||
-                    host.dreamController.savingSettings,
-                settingsError: host.dreamController.settingsError,
 
                 onTheme: updateTheme,
                 onLanguage: (language) {
@@ -200,11 +178,9 @@ class ShellSettingsActions {
                 ownerUserId: host.ownerUserId,
                 onEditCredential: () async {
                   await host.openAdminTokenSettings();
-                  await host.dreamController.loadSettings();
                 },
                 onEditBackend: () async {
                   await host.openBackendSettings();
-                  await host.dreamController.loadSettings();
                 },
                 onOpenCapabilities: host.openCapabilityCheck,
                 onOpenVault: host.openVaultPage,
@@ -215,36 +191,6 @@ class ShellSettingsActions {
                 },
                 onAutoPlayVoiceChanged: (enabled) {
                   unawaited(host.capabilitySettings.setAutoPlayVoice(enabled));
-                },
-                onDreamLorebook: (value) {
-                  unawaited(() async {
-                    await host.dreamController.updateSettings(
-                      enableDreamLorebook: value,
-                    );
-                    if (context.mounted) sheetSetState(() {});
-                  }());
-                },
-                onDreamWorldLayer: (value) {
-                  unawaited(() async {
-                    await host.dreamController.updateSettings(
-                      worldLayer: value,
-                    );
-                    if (context.mounted) sheetSetState(() {});
-                  }());
-                },
-                onDreamJailbreak: (value) {
-                  unawaited(() async {
-                    final selected = host
-                        .dreamController
-                        .settings!
-                        .jailbreakPresets
-                        .toSet();
-                    if (!selected.remove(value)) selected.add(value);
-                    await host.dreamController.updateSettings(
-                      jailbreakPresets: selected.toList(),
-                    );
-                    if (context.mounted) sheetSetState(() {});
-                  }());
                 },
               );
             },

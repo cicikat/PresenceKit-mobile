@@ -29,20 +29,20 @@
 ## 任务清单
 
 ### M1：全局模型路由改为只读
-- [ ] 修改 `lib/widgets/model_routing_settings.dart`：移除下拉框写入与 `activeRouting` `PUT` 逻辑，只保留 `GET /settings/model-routing` 只读展示当前激活方案名称与刷新按钮，附上日常语言提示（可在电脑管理面板切换）。
-- [ ] 检查 `lib/services/api/settings_api.dart` / `backend_client.dart` 中 `modelRouting` 方法，若不再有写调用方则保留兼容说明或收紧参数（避免引入无关大改）。
-- [ ] 更新 `test/model_routing_test.dart` 与 `test/model_routing_widget_test.dart`：验证只读展示、无 `PUT` 写入、加载失败/空态正常降级。
+- [x] 修改 `lib/widgets/model_routing_settings.dart`：移除下拉框写入与 `activeRouting` `PUT` 逻辑，只保留 `GET /settings/model-routing` 只读展示当前激活方案名称与刷新按钮，附上日常语言提示（可在电脑管理面板切换）。
+- [x] 保留 `backend_client.dart` / `settings_api.dart` 的 `modelRouting` 接口方法兼容既有底层测试 `test/model_routing_test.dart`，UI 层不再传 `activeRouting`。
+- [x] 更新 `test/model_routing_widget_test.dart`：验证只读展示、无 `PUT` 写入、刷新同步与错误态降级；`test/model_routing_test.dart` 保持通过。
 
 ### M2：系统设置页移除作者侧与已迁出梦境项
-- [ ] （在工单 74 合入后收尾）从 `lib/widgets/settings_widgets.dart` 移除 `SettingsDreamSection` 引用与对应冗余透传回调（同步清理 `lib/pages/app_shell.dart` 中仅服务于该设置区的接线，不触碰 DreamController 对入梦准备区所需的读取/保存能力）。
-- [ ] 确认 `jailbreakPresets` 与 `enableDreamLorebook` 不再在手机端 UI 暴露可编辑控件（后端模型/API 字段可保留兼容，避免破坏旧请求或测试）。
-- [ ] 同步清理不再使用的本地化 key 或确认复用，并维护 `app_zh.arb` / `app_en.arb`（执行 `flutter gen-l10n`）。
-- [ ] 更新 `test/settings_theme_split_contract_test.dart` 及相关设置页测试。
+- [x] 从 `lib/widgets/settings_widgets.dart` 与 `lib/pages/shell/settings_actions.dart` 撤下 `SettingsDreamSection` 引用与冗余透传回调（工单 74 已在扉页承接四项开局玩法参数）。
+- [x] 确认 `jailbreakPresets` 与 `enableDreamLorebook` 不再在手机端 UI 暴露可编辑控件（模型/API 字段保留兼容）。
+- [x] 维护 `app_zh.arb` / `app_en.arb`（新增 `modelRoutingReadOnlyHint`），执行 `flutter gen-l10n`。
+- [x] 更新 `test/widget_test.dart`、`test/notification_settings_test.dart` 并回归 `test/settings_theme_split_contract_test.dart`。
 
 ### M3：文档与三面闭环核查
-- [ ] 三面闭环核查：确认后端管理面板已具备模型路由切换与 Dream 破限/世界书配置能力；确认桌面端不受影响；确认本次无后端接口变更。
-- [ ] 更新 `docs/backend/integration.md` 首段关于模型路由的接入说明（从「可 PUT 切换」改为「只读展示，切换走管理面板」）。
-- [ ] 更新 `docs/known-issues.md` 对应条目；记录密码保险箱 `admin` scope 备注（如尚未记录）。
+- [x] 三面闭环核查：后端管理面板本就持有模型路由切换与 Dream 破限/世界书配置；桌面端不受影响；无后端接口变更。
+- [x] 更新 `docs/backend/integration.md` 首段模型路由说明为只读展示。
+- [ ] 更新 `docs/known-issues.md` 对应条目与密码保险箱 `admin` scope 备注（将在 75/76 完成后统一收口）。
 
 ## 预期涉及文件
 

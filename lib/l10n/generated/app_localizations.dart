@@ -7050,6 +7050,12 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'仅对下一场梦生效，入梦后不可调整'**
   String get dreamEntryPrefsSubtitle;
+
+  /// No description provided for @modelRoutingReadOnlyHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'此处仅显示当前方案。如需切换，请前往电脑管理面板。'**
+  String get modelRoutingReadOnlyHint;
 }
 
 class _AppLocalizationsDelegate

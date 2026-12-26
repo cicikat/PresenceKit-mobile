@@ -16,7 +16,8 @@ class _Profiles extends BackendClient {
   _Profiles()
     : super(baseUrl: 'https://example.invalid', settingsStore: _Store());
   String selected = 'one';
-  bool reject = false;
+  int writeCalls = 0;
+  bool failLoad = false;
 
   @override
   Future<Map<String, dynamic>> modelRouting({
@@ -25,10 +26,10 @@ class _Profiles extends BackendClient {
     String? activeRouting,
   }) async {
     if (activeRouting != null) {
-      if (reject) throw StateError('removed');
-      selected = activeRouting;
-      return {'active_routing': selected};
+      writeCalls++;
+      throw StateError('mobile should stay read-only');
     }
+    if (failLoad) throw StateError('offline');
     return {
       'active_routing': selected,
       'profiles': [
@@ -41,7 +42,7 @@ class _Profiles extends BackendClient {
 
 void main() {
   testWidgets(
-    'switch, refresh after a remote change, and recover from a deleted choice',
+    'displays active profile read-only, refreshes remote changes, and handles errors',
     (tester) async {
       final api = _Profiles();
       final connection = ConnectionController(
@@ -68,21 +69,18 @@ void main() {
       }
 
       await tap(find.text('Global model routing'));
-      final dropdown = find.byType(DropdownButton<String>);
-      await tap(dropdown);
-      await tap(find.text('two · B').last);
-      expect(api.selected, 'two');
-      expect(tester.widget<DropdownButton<String>>(dropdown).value, 'two');
-      api.selected = 'one';
+      expect(find.byType(DropdownButton<String>), findsNothing);
+      expect(find.text('one · A'), findsOneWidget);
+      expect(find.textContaining('Read-only here'), findsOneWidget);
+
+      api.selected = 'two';
       await tap(find.byIcon(Icons.refresh));
-      expect(tester.widget<DropdownButton<String>>(dropdown).value, 'one');
-      api.reject = true;
-      await tap(dropdown);
-      await tap(find.text('two · B').last);
+      expect(find.text('two · B'), findsOneWidget);
+
+      api.failLoad = true;
+      await tap(find.byIcon(Icons.refresh));
       expect(find.textContaining('Could not verify'), findsOneWidget);
-      await tap(find.byIcon(Icons.refresh));
-      expect(tester.widget<DropdownButton<String>>(dropdown).value, 'one');
+      expect(api.writeCalls, 0);
     },
   );
-
 }

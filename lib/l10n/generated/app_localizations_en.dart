@@ -3888,4 +3888,8 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get dreamEntryPrefsSubtitle => 'Applies to the next dream only';
+
+  @override
+  String get modelRoutingReadOnlyHint =>
+      'Read-only here. Switch routing profiles in the admin panel.';
 }

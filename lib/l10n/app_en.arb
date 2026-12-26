@@ -1758,5 +1758,6 @@
   "dreamScenarioNeedsScript": "Pick a story first.",
   "dreamEntryPrefsTitle": "Next dream preferences",
   "dreamEntryPrefsSubtitle": "Applies to the next dream only",
-  "dreamEnterAction": "Enter dream"
+  "dreamEnterAction": "Enter dream",
+  "modelRoutingReadOnlyHint": "Read-only here. Switch routing profiles in the admin panel."
 }

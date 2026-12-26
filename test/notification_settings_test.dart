@@ -168,16 +168,6 @@ void main() {
                   profileDisplayName: 'Nova',
                   profileAvatarBytes: null,
 
-                  dreamSettings: dark
-                      ? const DreamSettings(
-                          enableDreamLorebook: true,
-                          worldLayer: 'world',
-                          jailbreakPreset: 'preset',
-                        )
-                      : null,
-                  settingsBusy: false,
-                  settingsError: null,
-
                   stickerEnabled: false,
                   autoPlayVoice: false,
                   onTheme: (_) {},
@@ -190,9 +180,6 @@ void main() {
                   onStickerEnabledChanged: (_) {},
                   onAutoPlayVoiceChanged: (_) {},
 
-                  onDreamLorebook: (_) {},
-                  onDreamWorldLayer: (_) {},
-                  onDreamJailbreak: (_) {},
                   onEditCredential: () {},
                   onOpenCapabilities: () {},
                   onEditBackend: () {},

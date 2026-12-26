@@ -3700,4 +3700,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get dreamEntryPrefsSubtitle => '仅对下一场梦生效，入梦后不可调整';
+
+  @override
+  String get modelRoutingReadOnlyHint => '此处仅显示当前方案。如需切换，请前往电脑管理面板。';
 }

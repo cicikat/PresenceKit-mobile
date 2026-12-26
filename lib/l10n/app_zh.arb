@@ -1758,5 +1758,6 @@
   "dreamScenarioNeedsScript": "请先选择一个剧本。",
   "dreamEntryPrefsTitle": "下次入梦偏好",
   "dreamEntryPrefsSubtitle": "仅对下一场梦生效，入梦后不可调整",
-  "dreamEnterAction": "入梦"
+  "dreamEnterAction": "入梦",
+  "modelRoutingReadOnlyHint": "此处仅显示当前方案。如需切换，请前往电脑管理面板。"
 }
