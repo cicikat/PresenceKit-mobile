@@ -24,6 +24,48 @@ class DreamController extends ChangeNotifier {
   Timer? _stateTimer;
 
   DreamState? state;
+  int _readEpoch = 0;
+  bool _localLegacy = false;
+  bool _refreshRequired = false;
+  bool handoffChanged = false;
+  bool handoffReadOnly = false;
+
+  void _invalidateRead() {
+    _readEpoch++;
+    loadingState = false;
+  }
+
+  void _acceptState(DreamState loaded, {required bool justEntered}) {
+    final previous = state;
+    final same = previous?.dreamId == loaded.dreamId &&
+        previous?.dreamMode == loaded.dreamMode;
+    final snapshot = loaded.handoff;
+    final oldRevision = previous?.handoff?.revision;
+    if (same && snapshot != null && oldRevision != null &&
+        snapshot.revision < oldRevision) {
+      return;
+    }
+    if (!same) {
+      messages.clear();
+      composerDraft = null;
+      composerDraftRevision++;
+      handoffChanged = false;
+      sceneNotice = null;
+    }
+    _localLegacy = !loaded.handoffOffered &&
+        (justEntered || (same && _localLegacy));
+    handoffReadOnly = loaded.isActive &&
+        (!const {'sandbox', 'scenario', 'mirror'}.contains(loaded.dreamMode) ||
+            (snapshot == null && !_localLegacy));
+    if (snapshot != null &&
+        (!same || snapshot.revision != oldRevision || _refreshRequired)) {
+      messages
+        ..clear()
+        ..addAll(snapshot.messages);
+    }
+    state = loaded;
+    _refreshRequired = false;
+  }
   DreamStats? stats;
   DreamSettings? settings;
   DreamCapabilities capabilities = const DreamCapabilities();
@@ -222,6 +264,8 @@ class DreamController extends ChangeNotifier {
     String? userEcho,
   }) async {
     final generation = _generation;
+    if (handoffReadOnly || paceBusy) return;
+    _invalidateRead();
     sceneCardBusy = true;
     sending = userEcho != null && userEcho.trim().isNotEmpty;
     sceneNotice = null;
@@ -244,17 +288,17 @@ class DreamController extends ChangeNotifier {
       if (!_live(generation)) return;
       await _appendDreamResponse(response, generation);
       if (!_live(generation)) return;
-      if (response.exitAccepted || response.forceExited) {
-        await loadState(silent: true);
-      } else if (response.sceneCard == null) {
-        await loadState(silent: true);
+      if (response.exitAccepted || response.forceExited ||
+          response.sceneCard == null || state?.handoff != null) {
+        await _readState();
       }
       _scrollToBottom();
     } on BackendException catch (e) {
       if (!_live(generation)) return;
       if (e.statusCode == 409) {
         sceneNotice = 'expired';
-        await loadState(silent: true);
+        _refreshRequired = true;
+        await _readState();
       } else {
         error = e.message;
       }
@@ -285,6 +329,8 @@ class DreamController extends ChangeNotifier {
       return;
     }
     final generation = _generation;
+    if (handoffReadOnly || sceneCardBusy || sending) return;
+    _invalidateRead();
     paceBusy = true;
     sceneNotice = null;
     notifyListeners();
@@ -307,13 +353,14 @@ class DreamController extends ChangeNotifier {
             pace: updated,
           ),
         );
+        if (state?.handoff != null) await _readState();
       } else {
-        await loadState(silent: true);
+        await _readState();
       }
     } catch (_) {
       if (!_live(generation)) return;
       sceneNotice = 'pace_failed';
-      await loadState(silent: true);
+      await _readState();
     } finally {
       if (_live(generation)) {
         paceBusy = false;
@@ -407,6 +454,10 @@ class DreamController extends ChangeNotifier {
     _stateTimer?.cancel();
     _stateTimer = null;
     messages.clear();
+    handoffChanged = false;
+    handoffReadOnly = false;
+    _localLegacy = false;
+    _refreshRequired = false;
     state = null;
     stats = null;
     error = null;
@@ -496,10 +547,19 @@ class DreamController extends ChangeNotifier {
   }
 
   Future<void> loadState({bool silent = false}) async {
+    if (sending || sceneCardBusy || paceBusy || entering) return;
+    await _readState(silent: silent);
+  }
+
+  Future<void> _readState({
+    bool silent = true,
+    bool justEntered = false,
+  }) async {
     final token = _accessToken;
     if (loadingState || token == null) return;
     final generation = _generation;
     final backend = _backend();
+    final epoch = ++_readEpoch;
     loadingState = true;
     if (!silent) {
       error = null;
@@ -510,17 +570,15 @@ class DreamController extends ChangeNotifier {
         token: token,
         charId: _charId(),
       );
-      if (!_live(generation)) return;
-      state = loaded;
+      if (!_live(generation) || epoch != _readEpoch) return;
+      _acceptState(loaded, justEntered: justEntered);
       error = null;
-    } on BackendException catch (e) {
-      if (!_live(generation)) return;
-      error = e.message;
     } catch (e) {
-      if (!_live(generation)) return;
-      error = e.toString();
+      if (!_live(generation) || epoch != _readEpoch) return;
+      if (state?.handoff != null) handoffReadOnly = true;
+      error = e is BackendException ? e.message : e.toString();
     } finally {
-      if (_live(generation)) {
+      if (_live(generation) && epoch == _readEpoch) {
         loadingState = false;
         notifyListeners();
       }
@@ -554,6 +612,7 @@ class DreamController extends ChangeNotifier {
     final scriptId = (mode == 'scenario' || mode == 'rpg')
         ? selectedScriptId
         : null;
+    _invalidateRead();
     entering = true;
     error = null;
     notifyListeners();
@@ -569,10 +628,13 @@ class DreamController extends ChangeNotifier {
         return;
       }
       if (!_live(generation)) return;
-      messages.add(
-        ChatMessage(role: 'system', text: '— 坠入梦中 —', time: _nowLabel()),
-      );
-      await loadState(silent: true);
+      await _readState(justEntered: true);
+      if (!_live(generation)) return;
+      if (messages.isEmpty && state?.handoff == null) {
+        messages.add(
+          ChatMessage(role: 'system', text: '— 坠入梦中 —', time: _nowLabel()),
+        );
+      }
       _scrollToBottom();
     } on BackendException catch (e) {
       if (!_live(generation)) return;
@@ -589,7 +651,10 @@ class DreamController extends ChangeNotifier {
     if (state?.dreamMode == 'rpg') return;
     final message = text.trim();
     if (message.isEmpty || state?.status != 'DREAM_ACTIVE') return;
+    if (handoffReadOnly || sceneCardBusy || paceBusy) return;
     if (sending || transitioning || _accessToken == null) return;
+    _invalidateRead();
+    handoffChanged = false;
     sending = true;
     error = null;
     messages.add(ChatMessage(role: 'you', text: message, time: _nowLabel()));
@@ -604,17 +669,42 @@ class DreamController extends ChangeNotifier {
     final backend = _backend();
     if (token == null) return;
     try {
-      final response = await backend.sendDreamChat(message, token: token);
+      final snapshot = state?.handoff;
+      final id = state?.dreamId;
+      final response = snapshot == null
+          ? await backend.sendDreamChat(message, token: token)
+          : await backend.sendDreamHandoff(
+              message,
+              token: token,
+              dreamId: id!,
+              revision: snapshot.revision,
+            );
+      if (snapshot != null && response.dreamId != id) {
+        throw const BackendException('dream_session_mismatch', statusCode: 409);
+      }
       if (!_live(generation)) return;
       await _appendDreamResponse(response, generation);
       if (!_live(generation)) return;
-      if (response.exitAccepted || response.forceExited) {
-        await loadState(silent: true);
+      if (response.exitAccepted || response.forceExited || snapshot != null) {
+        await _readState();
       }
       _scrollToBottom();
     } catch (e) {
       if (_live(generation)) {
-        error = e is BackendException ? e.message : e.toString();
+        if (state?.handoff != null) {
+          final id = state?.dreamId;
+          _refreshRequired = true;
+          handoffReadOnly = true;
+          if (messages.isNotEmpty && messages.last.role == 'you') {
+            messages.removeLast();
+          }
+          await _readState();
+          if (!_live(generation) || id != state?.dreamId) return;
+          handoffChanged = true;
+          fillComposer(message);
+        } else {
+          error = e is BackendException ? e.message : e.toString();
+        }
       }
     } finally {
       if (_live(generation)) sending = false;
