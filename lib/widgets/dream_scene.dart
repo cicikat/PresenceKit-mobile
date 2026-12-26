@@ -75,7 +75,8 @@ class DreamPage extends StatelessWidget {
     final closing = controller.closing;
     final stage = active || closing;
     final busy = entering || controller.transitioning;
-    final usable = !busy && !controller.waitingForChoice && !closing;
+    final usable = !busy && !controller.waitingForChoice && !closing &&
+        !controller.handoffReadOnly;
     final connected = state != null;
     void openBook() => showDreamBook(context, controller, c);
     return Stack(
@@ -278,7 +279,16 @@ class DreamPage extends StatelessWidget {
                                 : null,
                           ),
                         if (error != null)
-                          MetaLine(c: c, text: context.l10n.dreamNetworkRetry),
+                          MetaLine(c: c, text: context.l10n.dreamNetworkRetry)
+                        else if (controller.handoffReadOnly)
+                          MetaLine(
+                            c: c,
+                            text: Localizations.localeOf(context).languageCode == 'zh'
+                                ? '目前只能查看，稍后会自动刷新。'
+                                : 'Read only for now. This view refreshes automatically.',
+                          )
+                        else if (controller.handoffChanged)
+                          MetaLine(c: c, text: context.l10n.dreamSceneChoiceExpired),
                         const SizedBox(height: 14),
                         for (final message in messages)
                           if (message.role == 'system')
@@ -411,13 +421,15 @@ class DreamPage extends StatelessWidget {
               ),
             if (stage)
               Offstage(
+                key: ValueKey((controller.bookGeneration, state?.dreamId)),
                 offstage: !usable,
                 child: DreamComposer(
                   key: const ValueKey('dream-composer'),
                   c: c,
                   sending: sending,
                   prefs: prefs,
-                  enabled: active && usable,
+                  enabled: active && usable &&
+                      !controller.sceneCardBusy && !controller.paceBusy,
                   onSend: controller.send,
                   suggestedText: controller.composerDraft,
                   suggestedRevision: controller.composerDraftRevision,
