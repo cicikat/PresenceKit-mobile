@@ -436,6 +436,8 @@ class DreamComposer extends StatefulWidget {
     required this.enabled,
     required this.onSend,
     this.prefs = const YxPrefs(),
+    this.suggestedText,
+    this.suggestedRevision = 0,
   });
 
   final YxPalette c;
@@ -443,6 +445,8 @@ class DreamComposer extends StatefulWidget {
   final bool enabled;
   final ValueChanged<String> onSend;
   final YxPrefs prefs;
+  final String? suggestedText;
+  final int suggestedRevision;
 
   @override
   State<DreamComposer> createState() => _DreamComposerState();
@@ -450,6 +454,20 @@ class DreamComposer extends StatefulWidget {
 
 class _DreamComposerState extends State<DreamComposer> {
   final TextEditingController _controller = TextEditingController();
+
+  @override
+  void didUpdateWidget(covariant DreamComposer oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    final next = widget.suggestedText;
+    if (widget.suggestedRevision != oldWidget.suggestedRevision &&
+        next != null &&
+        next.isNotEmpty) {
+      _controller.value = TextEditingValue(
+        text: next,
+        selection: TextSelection.collapsed(offset: next.length),
+      );
+    }
+  }
 
   @override
   void dispose() {

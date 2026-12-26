@@ -3892,4 +3892,47 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get modelRoutingReadOnlyHint =>
       'Read-only here. Switch routing profiles in the admin panel.';
+
+  @override
+  String get dreamSceneSave => 'Bookmark';
+
+  @override
+  String get dreamSceneSaved => 'Moment bookmarked.';
+
+  @override
+  String get dreamSceneChoiceExpired =>
+      'Options updated. Check the latest scene.';
+
+  @override
+  String get dreamPaceLabel => 'Story pace';
+
+  @override
+  String get dreamPaceFree => 'Free';
+
+  @override
+  String get dreamPaceGuided => 'Guided';
+
+  @override
+  String get dreamPaceStrict => 'Strict';
+
+  @override
+  String get dreamPacePaused => 'Main story paused';
+
+  @override
+  String get dreamPaceResume => 'Resume story';
+
+  @override
+  String get dreamPacePause => 'Pause story';
+
+  @override
+  String get dreamPaceUpdatedFailed =>
+      'Could not update pace. State refreshed.';
+
+  @override
+  String get dreamScenarioCompleted => 'This story has concluded';
+
+  @override
+  String dreamGallerySummary(int count) {
+    return '$count endings collected';
+  }
 }

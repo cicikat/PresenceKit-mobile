@@ -3703,4 +3703,45 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get modelRoutingReadOnlyHint => '此处仅显示当前方案。如需切换，请前往电脑管理面板。';
+
+  @override
+  String get dreamSceneSave => '记下此处';
+
+  @override
+  String get dreamSceneSaved => '已记下这一刻。';
+
+  @override
+  String get dreamSceneChoiceExpired => '选项已刷新，请看看最新画面。';
+
+  @override
+  String get dreamPaceLabel => '推进节奏';
+
+  @override
+  String get dreamPaceFree => '自由';
+
+  @override
+  String get dreamPaceGuided => '引导';
+
+  @override
+  String get dreamPaceStrict => '严格';
+
+  @override
+  String get dreamPacePaused => '主线已暂停';
+
+  @override
+  String get dreamPaceResume => '恢复推进';
+
+  @override
+  String get dreamPacePause => '暂缓主线';
+
+  @override
+  String get dreamPaceUpdatedFailed => '节奏未能切换，已刷新当前状态。';
+
+  @override
+  String get dreamScenarioCompleted => '这段故事已收束';
+
+  @override
+  String dreamGallerySummary(int count) {
+    return '已收录 $count 个结局';
+  }
 }

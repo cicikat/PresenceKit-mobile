@@ -5,6 +5,7 @@ import '../../models/app_models.dart'
         DreamCapabilities,
         DreamChatResponse,
         DreamScenarioOption,
+        DreamScenarioPace,
         DreamSettings,
         DreamState,
         DreamStats,
@@ -120,6 +121,46 @@ mixin BackendDreamApi on BackendTransportCore {
         timeout: const Duration(seconds: 120),
       ),
     );
+  }
+
+  Future<DreamChatResponse> submitDreamChoice({
+    required String token,
+    required String dreamId,
+    required String choiceId,
+    required String choiceToken,
+    required int turn,
+  }) async {
+    return DreamChatResponse.fromJson(
+      await requestInternal(
+        '/dream/chat',
+        token: token,
+        method: 'POST',
+        body: {
+          'dream_id': dreamId,
+          'choice': {'id': choiceId, 'token': choiceToken, 'turn': turn},
+        },
+        timeout: const Duration(seconds: 120),
+      ),
+    );
+  }
+
+  Future<DreamScenarioPace?> changeDreamPace({
+    required String token,
+    required String dreamId,
+    required String mode,
+    required bool paused,
+    required int version,
+  }) async {
+    final decoded = await requestInternal(
+      '/dream/chat',
+      token: token,
+      method: 'POST',
+      body: {
+        'dream_id': dreamId,
+        'pace': {'mode': mode, 'paused': paused, 'version': version},
+      },
+    );
+    return DreamScenarioPace.tryParse(decoded['pace']);
   }
 
   Future<DreamWakeResult> exitDream({required String token}) async {

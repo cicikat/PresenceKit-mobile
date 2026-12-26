@@ -12,6 +12,7 @@ import '../l10n/l10n.dart';
 import 'chat_widgets.dart';
 import 'dream_widgets.dart';
 import 'dream_entrance_panel.dart';
+import 'dream_scene_card.dart';
 import 'dream_book.dart';
 import 'common_widgets.dart';
 
@@ -245,7 +246,36 @@ class DreamPage extends StatelessWidget {
                             shape: const Border(),
                             collapsedShape: const Border(),
                             title: Text(state!.sceneLabel, style: serif(c, 16)),
-                            children: [DreamStateStrip(c: c, state: state)],
+                            children: [
+                              DreamStateStrip(c: c, state: state),
+                              DreamScenarioStrip(
+                                c: c,
+                                state: state,
+                                paceBusy: controller.paceBusy,
+                                onChangePace: (mode, paused) =>
+                                    controller.changePace(
+                                      mode: mode,
+                                      paused: paused,
+                                    ),
+                                onOpenBook: controller.canReadBook
+                                    ? openBook
+                                    : null,
+                              ),
+                            ],
+                          ),
+                        if ((moonlit || flow) && state != null)
+                          DreamScenarioStrip(
+                            c: c,
+                            state: state,
+                            paceBusy: controller.paceBusy,
+                            onChangePace: (mode, paused) =>
+                                controller.changePace(
+                                  mode: mode,
+                                  paused: paused,
+                                ),
+                            onOpenBook: controller.canReadBook
+                                ? openBook
+                                : null,
                           ),
                         if (error != null)
                           MetaLine(c: c, text: context.l10n.dreamNetworkRetry),
@@ -370,6 +400,15 @@ class DreamPage extends StatelessWidget {
                       onEnter: controller.enter,
                     ),
             ),
+            if (stage && state?.sceneCard != null)
+              DreamSceneCardView(
+                c: c,
+                card: state!.sceneCard!,
+                busy: sending || controller.sceneCardBusy || !usable,
+                notice: controller.sceneNotice,
+                onChoice: controller.submitSceneChoice,
+                onSave: controller.saveSceneCheckpoint,
+              ),
             if (stage)
               Offstage(
                 offstage: !usable,
@@ -380,6 +419,8 @@ class DreamPage extends StatelessWidget {
                   prefs: prefs,
                   enabled: active && usable,
                   onSend: controller.send,
+                  suggestedText: controller.composerDraft,
+                  suggestedRevision: controller.composerDraftRevision,
                 ),
               ),
           ],

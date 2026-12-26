@@ -76,6 +76,215 @@ class DreamScenarioOption {
   }
 }
 
+class DreamSceneStatusItem {
+  const DreamSceneStatusItem({required this.label, required this.value});
+  final String label;
+  final String value;
+
+  factory DreamSceneStatusItem.fromJson(Map<String, dynamic> json) =>
+      DreamSceneStatusItem(
+        label: json['label']?.toString() ?? '',
+        value: json['value']?.toString() ?? '',
+      );
+}
+
+class DreamSceneChoice {
+  const DreamSceneChoice({
+    required this.id,
+    required this.action,
+    required this.label,
+    this.text = '',
+  });
+
+  final String id;
+  final String action;
+  final String label;
+  final String text;
+
+  factory DreamSceneChoice.fromJson(Map<String, dynamic> json) =>
+      DreamSceneChoice(
+        id: json['id']?.toString() ?? '',
+        action: json['action']?.toString() ?? '',
+        label: json['label']?.toString() ?? '',
+        text: json['text']?.toString() ?? '',
+      );
+}
+
+class DreamSceneCard {
+  const DreamSceneCard({
+    this.turn = 0,
+    this.chapter = '',
+    this.location = '',
+    this.time = '',
+    this.timeline = '',
+    this.dreamId,
+    this.token,
+    this.canSave = false,
+    this.status = const [],
+    this.choices = const [],
+  });
+
+  final int turn;
+  final String chapter;
+  final String location;
+  final String time;
+  final String timeline;
+  final String? dreamId;
+  final String? token;
+  final bool canSave;
+  final List<DreamSceneStatusItem> status;
+  final List<DreamSceneChoice> choices;
+
+  bool get hasVisibleInfo =>
+      chapter.isNotEmpty ||
+      location.isNotEmpty ||
+      time.isNotEmpty ||
+      status.isNotEmpty ||
+      choices.isNotEmpty ||
+      canSave;
+
+  bool get canSubmit =>
+      dreamId != null &&
+      dreamId!.isNotEmpty &&
+      token != null &&
+      token!.isNotEmpty;
+
+  static DreamSceneCard? tryParse(Object? raw) {
+    if (raw is! Map) return null;
+    final json = Map<String, dynamic>.from(raw);
+    if (json.isEmpty) return null;
+    final rawStatus = json['status'];
+    final rawChoices = json['choices'];
+    final rawDreamId = json['dream_id']?.toString().trim();
+    final rawToken = json['token']?.toString().trim();
+    final card = DreamSceneCard(
+      turn: json['turn'] is int
+          ? json['turn'] as int
+          : int.tryParse(json['turn']?.toString() ?? '') ?? 0,
+      chapter: json['chapter']?.toString().trim() ?? '',
+      location: json['location']?.toString().trim() ?? '',
+      time: json['time']?.toString().trim() ?? '',
+      timeline: json['timeline']?.toString().trim() ?? '',
+      dreamId: (rawDreamId == null || rawDreamId.isEmpty) ? null : rawDreamId,
+      token: (rawToken == null || rawToken.isEmpty) ? null : rawToken,
+      canSave: json['can_save'] == true,
+      status: rawStatus is List
+          ? rawStatus
+                .whereType<Map>()
+                .map(
+                  (e) => DreamSceneStatusItem.fromJson(
+                    Map<String, dynamic>.from(e),
+                  ),
+                )
+                .where((e) => e.label.isNotEmpty)
+                .toList(growable: false)
+          : const [],
+      choices: rawChoices is List
+          ? rawChoices
+                .whereType<Map>()
+                .map(
+                  (e) =>
+                      DreamSceneChoice.fromJson(Map<String, dynamic>.from(e)),
+                )
+                .where((e) => e.id.isNotEmpty && e.label.isNotEmpty)
+                .toList(growable: false)
+          : const [],
+    );
+    return card.hasVisibleInfo ? card : null;
+  }
+}
+
+class DreamScenarioPace {
+  const DreamScenarioPace({
+    required this.mode,
+    required this.paused,
+    required this.version,
+  });
+
+  final String mode;
+  final bool paused;
+  final int version;
+
+  static DreamScenarioPace? tryParse(Object? raw) {
+    if (raw is! Map) return null;
+    final json = Map<String, dynamic>.from(raw);
+    final mode = json['mode']?.toString().trim() ?? '';
+    final version = json['version'];
+    if (mode.isEmpty || version is! int || json['paused'] is! bool) {
+      return null;
+    }
+    return DreamScenarioPace(
+      mode: mode,
+      paused: json['paused'] as bool,
+      version: version,
+    );
+  }
+}
+
+class DreamScenarioProgress {
+  const DreamScenarioProgress({
+    this.scriptId,
+    this.stageTurns = 0,
+    this.endingState,
+    this.pace,
+  });
+
+  final String? scriptId;
+  final int stageTurns;
+  final String? endingState;
+  final DreamScenarioPace? pace;
+
+  bool get completed => endingState == 'completed';
+
+  static DreamScenarioProgress? tryParse(Object? raw) {
+    if (raw is! Map) return null;
+    final json = Map<String, dynamic>.from(raw);
+    final graph = json['graph'] is Map
+        ? Map<String, dynamic>.from(json['graph'] as Map)
+        : const <String, dynamic>{};
+    final rawScriptId = json['script_id']?.toString().trim();
+    final rawEnding = json['ending_state']?.toString().trim();
+    return DreamScenarioProgress(
+      scriptId: (rawScriptId == null || rawScriptId.isEmpty)
+          ? null
+          : rawScriptId,
+      stageTurns: modelActInt(json['stage_turns']),
+      endingState: (rawEnding == null || rawEnding.isEmpty) ? null : rawEnding,
+      pace: DreamScenarioPace.tryParse(graph['pace']),
+    );
+  }
+}
+
+class DreamGallerySummary {
+  const DreamGallerySummary({
+    required this.scriptId,
+    required this.unlockedEndings,
+    this.read = false,
+  });
+
+  final String scriptId;
+  final int unlockedEndings;
+  final bool read;
+
+  static List<DreamGallerySummary> parseAll(Object? raw) {
+    if (raw is! Map) return const [];
+    final items = <DreamGallerySummary>[];
+    for (final entry in raw.entries) {
+      final value = entry.value;
+      if (value is! Map) continue;
+      final endings = value['endings'];
+      items.add(
+        DreamGallerySummary(
+          scriptId: entry.key.toString(),
+          unlockedEndings: endings is List ? endings.length : 0,
+          read: value['read'] == true,
+        ),
+      );
+    }
+    return items;
+  }
+}
+
 class DreamState {
   const DreamState({
     required this.status,
@@ -86,6 +295,10 @@ class DreamState {
     this.dreamMode = 'sandbox',
     this.dreamId,
     this.scriptId,
+    this.sceneCard,
+    this.scenario,
+    this.galleries = const [],
+    this.symbolicAnchors = const [],
   });
 
   final String status;
@@ -96,9 +309,32 @@ class DreamState {
   final String dreamMode;
   final String? dreamId;
   final String? scriptId;
+  final DreamSceneCard? sceneCard;
+  final DreamScenarioProgress? scenario;
+  final List<DreamGallerySummary> galleries;
+  final List<String> symbolicAnchors;
 
   bool get isActive =>
       status == 'DREAM_ACTIVE' || status == 'DREAM_EXIT_REQUESTED';
+
+  DreamState copyWith({
+    DreamSceneCard? sceneCard,
+    bool clearSceneCard = false,
+    DreamScenarioProgress? scenario,
+  }) => DreamState(
+    status: status,
+    sceneLabel: sceneLabel,
+    emotionLabel: emotionLabel,
+    dreamStability: dreamStability,
+    dreamDepth: dreamDepth,
+    dreamMode: dreamMode,
+    dreamId: dreamId,
+    scriptId: scriptId,
+    sceneCard: clearSceneCard ? null : (sceneCard ?? this.sceneCard),
+    scenario: scenario ?? this.scenario,
+    galleries: galleries,
+    symbolicAnchors: symbolicAnchors,
+  );
 
   factory DreamState.fromJson(Map<String, dynamic> json) {
     int? number(Object? value) {
@@ -106,12 +342,18 @@ class DreamState {
       return int.tryParse(value?.toString() ?? '');
     }
 
-    final scenario = json['scenario'] is Map
-        ? Map<String, dynamic>.from(json['scenario'] as Map)
-        : null;
+    final scenario = DreamScenarioProgress.tryParse(json['scenario']);
     final rawMode = json['dream_mode']?.toString().trim();
     final rawDreamId = json['dream_id']?.toString().trim();
-    final rawScriptId = scenario?['script_id']?.toString().trim();
+    final rawAnchors = json['symbolic_anchors'];
+    final anchors = rawAnchors is List
+        ? rawAnchors
+              .map((item) => item is Map ? item['label']?.toString() ?? '' : item.toString())
+              .map((item) => item.trim())
+              .where((item) => item.isNotEmpty)
+              .take(6)
+              .toList(growable: false)
+        : const <String>[];
     return DreamState(
       status: json['status']?.toString() ?? 'REALITY_CHAT',
       sceneLabel:
@@ -123,9 +365,11 @@ class DreamState {
       dreamDepth: number(json['dream_depth']),
       dreamMode: (rawMode == null || rawMode.isEmpty) ? 'sandbox' : rawMode,
       dreamId: (rawDreamId == null || rawDreamId.isEmpty) ? null : rawDreamId,
-      scriptId: (rawScriptId == null || rawScriptId.isEmpty)
-          ? null
-          : rawScriptId,
+      scriptId: scenario?.scriptId,
+      sceneCard: DreamSceneCard.tryParse(json['scene_card']),
+      scenario: scenario,
+      galleries: DreamGallerySummary.parseAll(json['galleries']),
+      symbolicAnchors: anchors,
     );
   }
 }
@@ -138,6 +382,10 @@ class DreamChatResponse {
     required this.error,
     this.segments = const [],
     this.segmentedContent,
+    this.sceneCard,
+    this.msgId,
+    this.dreamId,
+    this.saved = false,
   });
 
   final String reply;
@@ -146,6 +394,10 @@ class DreamChatResponse {
   final String? error;
   final List<NarrativeSegment> segments;
   final String? segmentedContent;
+  final DreamSceneCard? sceneCard;
+  final String? msgId;
+  final String? dreamId;
+  final bool saved;
 
   factory DreamChatResponse.fromJson(Map<String, dynamic> json) {
     final rawSegments = json['segments'];
@@ -162,6 +414,10 @@ class DreamChatResponse {
             ]
           : const [],
       segmentedContent: json['segmented_content']?.toString(),
+      sceneCard: DreamSceneCard.tryParse(json['scene_card']),
+      msgId: json['msg_id']?.toString(),
+      dreamId: json['dream_id']?.toString(),
+      saved: json['saved'] == true,
     );
   }
 }

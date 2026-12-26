@@ -1759,5 +1759,25 @@
   "dreamEntryPrefsTitle": "Next dream preferences",
   "dreamEntryPrefsSubtitle": "Applies to the next dream only",
   "dreamEnterAction": "Enter dream",
-  "modelRoutingReadOnlyHint": "Read-only here. Switch routing profiles in the admin panel."
+  "modelRoutingReadOnlyHint": "Read-only here. Switch routing profiles in the admin panel.",
+  "dreamSceneSave": "Bookmark",
+  "dreamSceneSaved": "Moment bookmarked.",
+  "dreamSceneChoiceExpired": "Options updated. Check the latest scene.",
+  "dreamPaceLabel": "Story pace",
+  "dreamPaceFree": "Free",
+  "dreamPaceGuided": "Guided",
+  "dreamPaceStrict": "Strict",
+  "dreamPacePaused": "Main story paused",
+  "dreamPaceResume": "Resume story",
+  "dreamPacePause": "Pause story",
+  "dreamPaceUpdatedFailed": "Could not update pace. State refreshed.",
+  "dreamScenarioCompleted": "This story has concluded",
+  "dreamGallerySummary": "{count} endings collected",
+  "@dreamGallerySummary": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  }
 }

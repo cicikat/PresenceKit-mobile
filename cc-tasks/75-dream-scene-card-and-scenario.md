@@ -28,20 +28,20 @@
 ## 任务清单
 
 ### M1：模型与 API 扩展
-- [ ] 在 `lib/models/dream_models.dart` 新增 `DreamSceneCard`、`DreamSceneChoice`、`DreamStatusItem`、`DreamScenarioProgress`（解析 `graph`、`pace`、`ending_state`）和 `DreamGalleryItem`（防御性解析，未知字段/结构异常时返回空而非崩溃）。
-- [ ] 扩展 `DreamState` 挂载可选 `sceneCard`、`scenario`、`galleries`、`symbolicAnchors`；扩展 `DreamChatResponse` 解析可选 `sceneCard`、`msgId`、`dreamId`、`saved`。
-- [ ] 在 `lib/services/api/dream_api.dart` 增加 `submitDreamChoice(...)` 与 `changeDreamPace(...)`，严格遵守后端精确字段集校验。
-- [ ] 在 `lib/controllers/dream_controller.dart` 增加场景卡动作处理（防连点、过期刷新、填入草稿回调）与节奏切换方法；退出/切换角色时清空 `sceneCard`。
+- [x] 在 `lib/models/dream_models.dart` 新增 `DreamSceneCard`、`DreamSceneChoice`、`DreamStatusItem`、`DreamScenarioProgress`（解析 `graph`、`pace`、`ending_state`）和 `DreamGalleryItem`（防御性解析，未知字段/结构异常时返回空而非崩溃）。
+- [x] 扩展 `DreamState` 挂载可选 `sceneCard`、`scenario`、`galleries`、`symbolicAnchors`；扩展 `DreamChatResponse` 解析可选 `sceneCard`、`msgId`、`dreamId`、`saved`。
+- [x] 在 `lib/services/api/dream_api.dart` 增加 `submitDreamChoice(...)` 与 `changeDreamPace(...)`，严格遵守后端精确字段集校验。
+- [x] 在 `lib/controllers/dream_controller.dart` 增加场景卡动作处理（防连点、过期刷新、填入草稿回调）与节奏切换方法；退出/切换角色时清空 `sceneCard`。
 
 ### M2：轻量交互 UI（纯 2D Flutter）
-- [ ] 新建 `lib/widgets/dream_scene_card.dart`，以契合既有四套排版的轻量卡片呈现 `chapter` / `location` / `time`、随身状态行和 `choices` 按钮组（含 `can_save` 存档按钮）。
-- [ ] 将 `DreamSceneCard` 嵌入 `lib/widgets/dream_scene.dart` 对话流底部/可收起条，确保软键盘弹出时不遮挡输入栏、不挤压正文阅读区。
-- [ ] 新建或扩展折叠面板展示剧本进度（章节位置、节奏切换、结局状态）与 `galleries` 收集册摘要，入口可与 `dream_book.dart` 联动。
-- [ ] 将 `symbolic_anchors` 以克制的氛围标签融入既有 `DreamStateStrip` / 折叠标题，不堆叠工程指标。
+- [x] 新建 `lib/widgets/dream_scene_card.dart`，以契合既有四套排版的轻量卡片呈现 `chapter` / `location` / `time`、随身状态行和 `choices` 按钮组（含 `can_save` 存档按钮）。
+- [x] 将 `DreamSceneCard` 嵌入 `lib/widgets/dream_scene.dart` 对话流底部/可收起条，确保软键盘弹出时不遮挡输入栏、不挤压正文阅读区。
+- [x] 新建或扩展折叠面板展示剧本进度（章节位置、节奏切换、结局状态）与 `galleries` 收集册摘要，入口可与 `dream_book.dart` 联动。
+- [x] 将 `symbolic_anchors` 以克制的氛围标签融入既有 `DreamStateStrip` / 折叠标题，不堆叠工程指标。
 
 ### M3：测试与文档
-- [ ] 新增/补充 `test/dream_scene_card_test.dart`：解析兼容（缺字段/畸形字段）、`fill` 不发请求、`send`/`state`/`save`/`pace` 请求体精确字段、`409` 过期恢复、禁用重复提交。
-- [ ] 回归既有 `test/dream_book_test.dart`、`test/dream_regression_test.dart`、`test/dream_appearance_test.dart`。
+- [x] 新增/补充 `test/dream_scene_card_test.dart`：解析兼容（缺字段/畸形字段）、`fill` 不发请求、`send`/`state`/`save`/`pace` 请求体精确字段、`409` 过期恢复、禁用重复提交。
+- [x] 回归既有 `test/dream_book_test.dart`、`test/dream_regression_test.dart`、`test/dream_appearance_test.dart`。
 - [ ] 同步更新 `docs/backend/integration.md` 与 `docs/known-issues.md`。
 
 ## 预期涉及文件

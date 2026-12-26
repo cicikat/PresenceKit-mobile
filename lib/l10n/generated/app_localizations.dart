@@ -7056,6 +7056,84 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'此处仅显示当前方案。如需切换，请前往电脑管理面板。'**
   String get modelRoutingReadOnlyHint;
+
+  /// No description provided for @dreamSceneSave.
+  ///
+  /// In zh, this message translates to:
+  /// **'记下此处'**
+  String get dreamSceneSave;
+
+  /// No description provided for @dreamSceneSaved.
+  ///
+  /// In zh, this message translates to:
+  /// **'已记下这一刻。'**
+  String get dreamSceneSaved;
+
+  /// No description provided for @dreamSceneChoiceExpired.
+  ///
+  /// In zh, this message translates to:
+  /// **'选项已刷新，请看看最新画面。'**
+  String get dreamSceneChoiceExpired;
+
+  /// No description provided for @dreamPaceLabel.
+  ///
+  /// In zh, this message translates to:
+  /// **'推进节奏'**
+  String get dreamPaceLabel;
+
+  /// No description provided for @dreamPaceFree.
+  ///
+  /// In zh, this message translates to:
+  /// **'自由'**
+  String get dreamPaceFree;
+
+  /// No description provided for @dreamPaceGuided.
+  ///
+  /// In zh, this message translates to:
+  /// **'引导'**
+  String get dreamPaceGuided;
+
+  /// No description provided for @dreamPaceStrict.
+  ///
+  /// In zh, this message translates to:
+  /// **'严格'**
+  String get dreamPaceStrict;
+
+  /// No description provided for @dreamPacePaused.
+  ///
+  /// In zh, this message translates to:
+  /// **'主线已暂停'**
+  String get dreamPacePaused;
+
+  /// No description provided for @dreamPaceResume.
+  ///
+  /// In zh, this message translates to:
+  /// **'恢复推进'**
+  String get dreamPaceResume;
+
+  /// No description provided for @dreamPacePause.
+  ///
+  /// In zh, this message translates to:
+  /// **'暂缓主线'**
+  String get dreamPacePause;
+
+  /// No description provided for @dreamPaceUpdatedFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'节奏未能切换，已刷新当前状态。'**
+  String get dreamPaceUpdatedFailed;
+
+  /// No description provided for @dreamScenarioCompleted.
+  ///
+  /// In zh, this message translates to:
+  /// **'这段故事已收束'**
+  String get dreamScenarioCompleted;
+
+  /// No description provided for @dreamGallerySummary.
+  ///
+  /// In zh, this message translates to:
+  /// **'已收录 {count} 个结局'**
+  String dreamGallerySummary(int count);
 }
 
 class _AppLocalizationsDelegate

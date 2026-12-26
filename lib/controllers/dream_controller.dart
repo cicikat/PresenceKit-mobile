@@ -41,8 +41,13 @@ class DreamController extends ChangeNotifier {
   bool sending = false;
   bool loadingSettings = false;
   bool savingSettings = false;
+  bool sceneCardBusy = false;
+  bool paceBusy = false;
   bool transitioning = false;
   bool transitionFailed = false;
+  String? composerDraft;
+  int composerDraftRevision = 0;
+  String? sceneNotice;
   bool get closing => state?.status == 'DREAM_CLOSING';
   bool get waitingForChoice => state?.status == 'DREAM_EXIT_REQUESTED';
   bool get hasSession => state?.isActive == true || closing;
@@ -81,6 +86,230 @@ class DreamController extends ChangeNotifier {
     selectedScriptId = next;
     error = null;
     notifyListeners();
+  }
+
+  void fillComposer(String text) {
+    final value = text.trim();
+    if (value.isEmpty) return;
+    composerDraft = value;
+    composerDraftRevision++;
+    sceneNotice = null;
+    notifyListeners();
+  }
+
+  Future<void> _appendDreamResponse(
+    DreamChatResponse response,
+    int generation,
+  ) async {
+    if (response.sceneCard != null && state != null) {
+      state = state!.copyWith(sceneCard: response.sceneCard);
+    }
+    if (response.saved) {
+      sceneNotice = 'saved';
+    }
+    if (response.error != null && response.error!.trim().isNotEmpty) {
+      messages.add(
+        ChatMessage(
+          role: 'system',
+          text: '（${response.error}）',
+          time: _nowLabel(),
+        ),
+      );
+      return;
+    }
+    final hasReply = response.reply.trim().isNotEmpty ||
+        response.segments.isNotEmpty;
+    if (!hasReply) return;
+    final segments = response.segments.isNotEmpty
+        ? response.segments
+        : [NarrativeSegment(type: 'say', text: response.reply)];
+    for (final segment in segments) {
+      for (final part in _splitReply(segment.text)) {
+        if (!_live(generation)) return;
+        final done = Completer<void>();
+        _revealDone = done;
+        final revealed = ChatMessage(
+          role: 'him',
+          text: part,
+          time: _nowLabel(),
+          animate: true,
+          segments: [NarrativeSegment(type: segment.type, text: part)],
+        );
+        messages.add(revealed);
+        _revealingId = revealed.id;
+        notifyListeners();
+        _scrollToBottom();
+        final duration = Duration(
+          milliseconds:
+              (part.characters.length / ChatController.revealCps * 1000)
+                  .round()
+                  .clamp(1, 60000) +
+              120,
+        );
+        final timer = Timer(duration, () {
+          if (!done.isCompleted) done.complete();
+        });
+        final follow = Timer.periodic(const Duration(milliseconds: 100), (_) {
+          if (_disposed || !scrollController.hasClients) return;
+          final position = scrollController.position;
+          if (position.maxScrollExtent - position.pixels < 100) {
+            scrollController.jumpTo(position.maxScrollExtent);
+          }
+        });
+        await done.future;
+        timer.cancel();
+        follow.cancel();
+        if (!_live(generation)) return;
+        markRevealStarted(revealed);
+        if (identical(_revealDone, done)) _revealDone = null;
+      }
+    }
+  }
+
+  Future<void> submitSceneChoice(DreamSceneChoice choice) async {
+    final card = state?.sceneCard;
+    if (choice.action == 'fill') {
+      fillComposer(choice.text.isNotEmpty ? choice.text : choice.label);
+      return;
+    }
+    final token = _accessToken;
+    if (card == null ||
+        !card.canSubmit ||
+        token == null ||
+        sending ||
+        sceneCardBusy ||
+        transitioning ||
+        state?.status != 'DREAM_ACTIVE') {
+      return;
+    }
+    await _runSceneChoice(
+      choiceId: choice.id,
+      card: card,
+      token: token,
+      userEcho: choice.action == 'send' ? choice.text : null,
+    );
+  }
+
+  Future<void> saveSceneCheckpoint() async {
+    final card = state?.sceneCard;
+    final token = _accessToken;
+    if (card == null ||
+        !card.canSave ||
+        !card.canSubmit ||
+        token == null ||
+        sending ||
+        sceneCardBusy ||
+        transitioning ||
+        state?.status != 'DREAM_ACTIVE') {
+      return;
+    }
+    await _runSceneChoice(choiceId: 'save', card: card, token: token);
+  }
+
+  Future<void> _runSceneChoice({
+    required String choiceId,
+    required DreamSceneCard card,
+    required String token,
+    String? userEcho,
+  }) async {
+    final generation = _generation;
+    sceneCardBusy = true;
+    sending = userEcho != null && userEcho.trim().isNotEmpty;
+    sceneNotice = null;
+    error = null;
+    if (sending) {
+      messages.add(
+        ChatMessage(role: 'you', text: userEcho!.trim(), time: _nowLabel()),
+      );
+    }
+    notifyListeners();
+    _scrollToBottom();
+    try {
+      final response = await _backend().submitDreamChoice(
+        token: token,
+        dreamId: card.dreamId!,
+        choiceId: choiceId,
+        choiceToken: card.token!,
+        turn: card.turn,
+      );
+      if (!_live(generation)) return;
+      await _appendDreamResponse(response, generation);
+      if (!_live(generation)) return;
+      if (response.exitAccepted || response.forceExited) {
+        await loadState(silent: true);
+      } else if (response.sceneCard == null) {
+        await loadState(silent: true);
+      }
+      _scrollToBottom();
+    } on BackendException catch (e) {
+      if (!_live(generation)) return;
+      if (e.statusCode == 409) {
+        sceneNotice = 'expired';
+        await loadState(silent: true);
+      } else {
+        error = e.message;
+      }
+    } catch (e) {
+      if (_live(generation)) error = e.toString();
+    } finally {
+      if (_live(generation)) {
+        sceneCardBusy = false;
+        sending = false;
+        notifyListeners();
+      }
+    }
+  }
+
+  Future<void> changePace({required String mode, required bool paused}) async {
+    final current = state;
+    final pace = current?.scenario?.pace;
+    final dreamId = current?.dreamId;
+    final token = _accessToken;
+    if (current == null ||
+        pace == null ||
+        dreamId == null ||
+        token == null ||
+        paceBusy ||
+        transitioning ||
+        current.status != 'DREAM_ACTIVE') {
+      return;
+    }
+    final generation = _generation;
+    paceBusy = true;
+    sceneNotice = null;
+    notifyListeners();
+    try {
+      final updated = await _backend().changeDreamPace(
+        token: token,
+        dreamId: dreamId,
+        mode: mode,
+        paused: paused,
+        version: pace.version,
+      );
+      if (!_live(generation)) return;
+      if (updated != null && state?.scenario != null) {
+        final s = state!.scenario!;
+        state = state!.copyWith(
+          scenario: DreamScenarioProgress(
+            scriptId: s.scriptId,
+            stageTurns: s.stageTurns,
+            endingState: s.endingState,
+            pace: updated,
+          ),
+        );
+      } else {
+        await loadState(silent: true);
+      }
+    } catch (_) {
+      if (!_live(generation)) return;
+      sceneNotice = 'pace_failed';
+      await loadState(silent: true);
+    } finally {
+      if (_live(generation)) {
+        paceBusy = false;
+        notifyListeners();
+      }
+    }
   }
 
   Future<Map<String, dynamic>> readBook({
@@ -180,6 +409,10 @@ class DreamController extends ChangeNotifier {
     sending = false;
     loadingSettings = false;
     savingSettings = false;
+    sceneCardBusy = false;
+    paceBusy = false;
+    sceneNotice = null;
+    composerDraft = null;
     transitioning = false;
     transitionFailed = false;
     if (clearSettings) {
@@ -362,63 +595,7 @@ class DreamController extends ChangeNotifier {
     try {
       final response = await backend.sendDreamChat(message, token: token);
       if (!_live(generation)) return;
-      if (response.error != null && response.error!.trim().isNotEmpty) {
-        messages.add(
-          ChatMessage(
-            role: 'system',
-            text: '（${response.error}）',
-            time: _nowLabel(),
-          ),
-        );
-      } else {
-        final segments = response.segments.isNotEmpty
-            ? response.segments
-            : [NarrativeSegment(type: 'say', text: response.reply)];
-        for (final segment in segments) {
-          for (final part in _splitReply(segment.text)) {
-            if (!_live(generation)) return;
-            final done = Completer<void>();
-            _revealDone = done;
-            final revealed = ChatMessage(
-              role: 'him',
-              text: part,
-              time: _nowLabel(),
-              animate: true,
-              segments: [NarrativeSegment(type: segment.type, text: part)],
-            );
-            messages.add(revealed);
-            _revealingId = revealed.id;
-            notifyListeners();
-            _scrollToBottom();
-            // Same grapheme cadence as the main chat; tap completes this paragraph.
-            final duration = Duration(
-              milliseconds:
-                  (part.characters.length / ChatController.revealCps * 1000)
-                      .round()
-                      .clamp(1, 60000) +
-                  120,
-            );
-            final timer = Timer(duration, () {
-              if (!done.isCompleted) done.complete();
-            });
-            final follow = Timer.periodic(const Duration(milliseconds: 100), (
-              _,
-            ) {
-              if (_disposed || !scrollController.hasClients) return;
-              final position = scrollController.position;
-              if (position.maxScrollExtent - position.pixels < 100) {
-                scrollController.jumpTo(position.maxScrollExtent);
-              }
-            });
-            await done.future;
-            timer.cancel();
-            follow.cancel();
-            if (!_live(generation)) return;
-            markRevealStarted(revealed);
-            if (identical(_revealDone, done)) _revealDone = null;
-          }
-        }
-      }
+      await _appendDreamResponse(response, generation);
       if (!_live(generation)) return;
       if (response.exitAccepted || response.forceExited) {
         await loadState(silent: true);
