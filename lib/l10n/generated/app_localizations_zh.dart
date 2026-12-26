@@ -1740,7 +1740,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get dreamEntering => '坠入中…';
 
   @override
-  String get dreamEnterAction => '进入梦境';
+  String get dreamEnterAction => '入梦';
 
   @override
   String get dreamComposerHint => '在这儿写点什么…';
@@ -3643,4 +3643,61 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get notificationBarChoice => '通知栏开关';
+
+  @override
+  String get dreamModeSandboxTitle => '自然';
+
+  @override
+  String get dreamModeSandboxHint => '不带固定剧本，顺着此刻与设定自由入梦。';
+
+  @override
+  String get dreamModeScenarioTitle => '剧本';
+
+  @override
+  String get dreamModeScenarioHint => '挑一个写好的故事，跟着章节往前走。';
+
+  @override
+  String get dreamModeRpgTitle => '跑团';
+
+  @override
+  String get dreamModeRpgHint => '双通道推进的规则梦境，由主持人与角色共同演绎。';
+
+  @override
+  String get dreamModeMirrorTitle => '心镜';
+
+  @override
+  String get dreamModeMirrorHint => '依据近来的聊天氛围生成梦境，正在筹备中。';
+
+  @override
+  String get dreamModeComingSoon => '筹备中';
+
+  @override
+  String get dreamModeUnavailable => '暂未开放';
+
+  @override
+  String get dreamScenarioPickTitle => '选择一个剧本';
+
+  @override
+  String get dreamScenarioLoading => '正在找寻可用剧本…';
+
+  @override
+  String get dreamScenarioEmpty => '还没有可用剧本，可以先试试自然入梦。';
+
+  @override
+  String get dreamScenarioLoadFailed => '剧本列表暂时取不到，请重试。';
+
+  @override
+  String get dreamRpgNeedsScript => '请先为跑团选择一个剧本。';
+
+  @override
+  String get dreamRpgUnsupported => '当前节点还未开放跑团模式。';
+
+  @override
+  String get dreamScenarioNeedsScript => '请先选择一个剧本。';
+
+  @override
+  String get dreamEntryPrefsTitle => '下次入梦偏好';
+
+  @override
+  String get dreamEntryPrefsSubtitle => '仅对下一场梦生效，入梦后不可调整';
 }

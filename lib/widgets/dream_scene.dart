@@ -11,6 +11,7 @@ import '../models/app_models.dart';
 import '../l10n/l10n.dart';
 import 'chat_widgets.dart';
 import 'dream_widgets.dart';
+import 'dream_entrance_panel.dart';
 import 'dream_book.dart';
 import 'common_widgets.dart';
 
@@ -325,6 +326,47 @@ class DreamPage extends StatelessWidget {
                       entering: entering,
                       error: error,
                       stats: stats,
+                      canEnter: controller.canEnterSelectedMode,
+                      enterLabel: controller.selectedMode == 'sandbox'
+                          ? context.l10n.dreamFreeEntry
+                          : context.l10n.dreamEnterAction,
+                      preparation: connected
+                          ? DreamModePreparation(
+                              c: c,
+                              selectedMode: controller.selectedMode,
+                              capabilities: controller.capabilities,
+                              scenarios: controller.scenarios,
+                              selectedScriptId: controller.selectedScriptId,
+                              loadingScenarios: controller.loadingScenarios,
+                              scenariosError: controller.scenariosError,
+                              settings: controller.settings,
+                              worlds: controller.worlds,
+                              settingsBusy:
+                                  controller.loadingSettings ||
+                                  controller.savingSettings,
+                              settingsError: controller.settingsError,
+                              onSelectMode: controller.selectMode,
+                              onSelectScript: controller.selectScript,
+                              onRetryScenarios: controller.loadScenarios,
+                              onUpdatePref: (field, value) {
+                                controller.updateSettings(
+                                  worldLayer: field == 'world_layer'
+                                      ? value
+                                      : null,
+                                  memoryAccess: field == 'memory_access'
+                                      ? value
+                                      : null,
+                                  boundaryLevel: field == 'boundary_level'
+                                      ? value
+                                      : null,
+                                  lucidMode: field == 'lucid_mode'
+                                      ? value
+                                      : null,
+                                );
+                              },
+                              onRetrySettings: controller.loadSettings,
+                            )
+                          : null,
                       onEnter: controller.enter,
                     ),
             ),

@@ -25,11 +25,18 @@ class DreamController extends ChangeNotifier {
   DreamState? state;
   DreamStats? stats;
   DreamSettings? settings;
+  DreamCapabilities capabilities = const DreamCapabilities();
+  List<DreamScenarioOption> scenarios = const [];
   List<PromptAssetOption> worlds = [];
   List<PromptAssetOption> presets = [];
+  String selectedMode = 'sandbox';
+  String? selectedScriptId;
   String? error;
   String? settingsError;
+  String? scenariosError;
   bool loadingState = false;
+  bool loadingCapabilities = false;
+  bool loadingScenarios = false;
   bool entering = false;
   bool sending = false;
   bool loadingSettings = false;
@@ -42,6 +49,39 @@ class DreamController extends ChangeNotifier {
   bool get canReadBook =>
       _accessToken != null && (_charId()?.trim().isNotEmpty ?? false);
   int get bookGeneration => _generation;
+
+  bool get canEnterSelectedMode {
+    switch (selectedMode) {
+      case 'sandbox':
+        return true;
+      case 'scenario':
+        return selectedScriptId != null && selectedScriptId!.isNotEmpty;
+      case 'rpg':
+        return capabilities.supportsMode('rpg') &&
+            selectedScriptId != null &&
+            selectedScriptId!.isNotEmpty;
+      case 'mirror':
+      default:
+        return false;
+    }
+  }
+
+  void selectMode(String mode) {
+    if (!const {'sandbox', 'scenario', 'rpg', 'mirror'}.contains(mode)) return;
+    if (selectedMode == mode) return;
+    selectedMode = mode;
+    error = null;
+    notifyListeners();
+  }
+
+  void selectScript(String? scriptId) {
+    final cleaned = scriptId?.trim();
+    final next = (cleaned == null || cleaned.isEmpty) ? null : cleaned;
+    if (selectedScriptId == next) return;
+    selectedScriptId = next;
+    error = null;
+    notifyListeners();
+  }
 
   Future<Map<String, dynamic>> readBook({
     String? dreamId,
@@ -106,6 +146,9 @@ class DreamController extends ChangeNotifier {
     }
     unawaited(loadState());
     unawaited(loadStats());
+    unawaited(loadCapabilities());
+    unawaited(loadScenarios());
+    unawaited(loadSettings());
     _stateTimer = Timer.periodic(
       const Duration(seconds: 8),
       (_) => unawaited(loadState(silent: true)),
@@ -129,7 +172,10 @@ class DreamController extends ChangeNotifier {
     stats = null;
     error = null;
     settingsError = null;
+    scenariosError = null;
     loadingState = false;
+    loadingCapabilities = false;
+    loadingScenarios = false;
     entering = false;
     sending = false;
     loadingSettings = false;
@@ -140,9 +186,70 @@ class DreamController extends ChangeNotifier {
       settings = null;
       worlds = [];
       presets = [];
+      capabilities = const DreamCapabilities();
+      scenarios = const [];
+      selectedMode = 'sandbox';
+      selectedScriptId = null;
     }
     notifyListeners();
     if (_pollingWanted && !_disposed) unawaited(startPolling());
+  }
+
+  Future<void> loadCapabilities() async {
+    final token = _accessToken;
+    if (loadingCapabilities || token == null) return;
+    final generation = _generation;
+    loadingCapabilities = true;
+    try {
+      final loaded = await _backend().loadDreamCapabilities(token: token);
+      if (!_live(generation)) return;
+      capabilities = loaded;
+    } catch (_) {
+      if (!_live(generation)) return;
+      // Keep safe default (sandbox only) when capability discovery is unavailable.
+      capabilities = const DreamCapabilities();
+    } finally {
+      if (_live(generation)) {
+        loadingCapabilities = false;
+        notifyListeners();
+      }
+    }
+  }
+
+  Future<void> loadScenarios() async {
+    final token = _accessToken;
+    if (loadingScenarios || token == null) return;
+    final generation = _generation;
+    loadingScenarios = true;
+    scenariosError = null;
+    notifyListeners();
+    try {
+      final loaded = await _backend().loadDreamScenarios(token: token);
+      if (!_live(generation)) return;
+      scenarios = loaded;
+      if (selectedScriptId != null &&
+          !scenarios.any((item) => item.id == selectedScriptId)) {
+        selectedScriptId = null;
+      }
+      if (selectedScriptId == null && scenarios.isNotEmpty) {
+        final first = scenarios.firstWhere(
+          (item) => item.progressable,
+          orElse: () => scenarios.first,
+        );
+        selectedScriptId = first.id;
+      }
+    } on BackendException catch (e) {
+      if (!_live(generation)) return;
+      scenariosError = e.message;
+    } catch (e) {
+      if (!_live(generation)) return;
+      scenariosError = e.toString();
+    } finally {
+      if (_live(generation)) {
+        loadingScenarios = false;
+        notifyListeners();
+      }
+    }
   }
 
   Future<void> loadState({bool silent = false}) async {
@@ -197,13 +304,23 @@ class DreamController extends ChangeNotifier {
   Future<void> enter() async {
     final token = _accessToken;
     if (entering || transitioning || token == null || hasSession) return;
+    if (!canEnterSelectedMode) return;
     final generation = _generation;
     final backend = _backend();
+    final mode = selectedMode;
+    final scriptId = (mode == 'scenario' || mode == 'rpg')
+        ? selectedScriptId
+        : null;
     entering = true;
     error = null;
     notifyListeners();
     try {
-      if (!await backend.enterDream(token: token, charId: _charId())) {
+      if (!await backend.enterDream(
+        token: token,
+        charId: _charId(),
+        dreamMode: mode == 'sandbox' ? null : mode,
+        scriptId: scriptId,
+      )) {
         if (!_live(generation)) return;
         error = '后端没有允许这次入梦';
         return;

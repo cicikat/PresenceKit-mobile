@@ -31,21 +31,23 @@
 ## 任务清单
 
 ### M1：接口与模型扩展
-- [ ] 在 `lib/models/dream_models.dart` 新增 `DreamCapabilities`、`DreamScenarioOption`（保留未知字段容错，解析失败不影响默认自然模式）。
-- [ ] 扩展 `DreamState` 解析 `dreamMode`（`json['dream_mode']`）、`dreamId`（`json['dream_id']`）、`scriptId`（`scenario.script_id` 或 `rpg` 会话信息）。
-- [ ] 在 `lib/services/api/dream_api.dart` 增加 `loadDreamCapabilities()`、`loadDreamScenarios()`，并扩展 `enterDream(...)` 支持可选 `dreamMode`、`scriptId`（仅在传入时写入 body，保持兼容）。
-- [ ] 在 `lib/controllers/dream_controller.dart` 管理能力列表、剧本列表、当前选中模式与待选剧本状态（`selectedMode`、`selectedScriptId`），切换角色/节点时清理并重新发现，避免跨角色串台。
+- [x] 在 `lib/models/dream_models.dart` 新增 `DreamCapabilities`、`DreamScenarioOption`（保留未知字段容错，解析失败不影响默认自然模式）。（`lib/models/dream_models.dart`）
+- [x] 扩展 `DreamState` 解析 `dreamMode`（`json['dream_mode']`）、`dreamId`（`json['dream_id']`）、`scriptId`（`scenario.script_id` 或 `rpg` 会话信息）。（`lib/models/dream_models.dart`）
+- [x] 在 `lib/services/api/dream_api.dart` 增加 `loadDreamCapabilities()`、`loadDreamScenarios()`，并扩展 `enterDream(...)` 支持可选 `dreamMode`、`scriptId`（仅在传入时写入 body，保持兼容）。（`lib/services/api/dream_api.dart`）
+- [x] 在 `lib/controllers/dream_controller.dart` 管理能力列表、剧本列表、当前选中模式与待选剧本状态（`selectedMode`、`selectedScriptId`），切换角色/节点时清理并重新发现，避免跨角色串台。（`lib/controllers/dream_controller.dart`）
 
 ### M2：四模式扉页与「心镜」预留槽位
-- [ ] 改造 `lib/widgets/dream_widgets.dart` 的 `DreamEntrance`（必要时拆出独立小组件文件，保持既有排版简洁），以一致的网格/卡片结构呈现四种模式：**自然 / 剧本 / RPG / 心镜**。
-- [ ] 自然模式选中即可入梦；剧本模式展示后端返回的剧本列表（无剧本/加载失败时给出自然语言空态与重试，不阻塞自然模式）；RPG 模式在 `capabilities.rpg.available == true` 时开放选择剧本并交由工单 76 的路由/状态承接，未开放时显示温和不可用说明。
-- [ ] **心镜模式预留槽位**：与其余三模式等高对齐、视觉克制（如「敬请期待」/「筹备中」轻标签），选中时显示一句日常语言简介（依据近来的聊天氛围生成梦境，正在准备中），禁用入梦按钮或仅保留说明，不报错误、不发请求。
-- [ ] 在入梦准备区内置可折叠的「梦境偏好（下一场生效）」入口，承载 `world_layer`、`memory_access`、`boundary_level`、`lucid_mode`；加载失败时不影响直接按默认配置入梦。
+- [x] 改造 `lib/widgets/dream_widgets.dart` 的 `DreamEntrance`（拆出 `lib/widgets/dream_entrance_panel.dart`），以一致的网格/卡片结构呈现四种模式：**自然 / 剧本 / RPG / 心镜**。
+- [x] 自然模式选中即可入梦；剧本模式展示后端返回的剧本列表（无剧本/加载失败时给出自然语言空态与重试，不阻塞自然模式）；RPG 模式在 `capabilities.rpg.available == true` 时开放选择剧本并交由工单 76 的路由/状态承接，未开放时显示温和不可用说明。
+- [x] **心镜模式预留槽位**：与其余三模式等高对齐、视觉克制（如「敬请期待」/「筹备中」轻标签），选中时显示一句日常语言简介，禁用入梦按钮，不报错误、不发请求。
+- [x] 在入梦准备区内置可折叠的「下次入梦偏好」入口，承载 `world_layer`、`memory_access`、`boundary_level`、`lucid_mode`；加载失败时不影响直接按默认配置入梦。
 
 ### M3：回归与文档
-- [ ] 补充单元测试与组件测试（覆盖 `test/dream_regression_test.dart` 或新增测试文件）：capabilities 发现与未知模式降级、剧本列表空态/失败隔离、`enterDream` 请求体字段、角色切换清理、心镜槽位不发请求、四套排版下不溢出。
-- [ ] 更新 `docs/known-issues.md` 中「Dream 设置未与桌面全量对齐」相关描述（注明已完成的范围与仍为 open 的部分）。
-- [ ] 更新 `docs/backend/integration.md` 中 Dream 消费端点分组（补 `GET /dream/capabilities`、`GET /dream/scenarios`）。
+- [x] 补充单元测试与组件测试（`test/dream_modes_entry_test.dart`、`test/dream_regression_test.dart`）：18/18 passed；`flutter analyze` 无问题。
+- [ ] 更新 `docs/known-issues.md` 中「Dream 设置未与桌面全量对齐」相关描述（将在 77/75/76 完成后统一收口）。
+- [x] 更新 `docs/backend/integration.md` 中 Dream 消费端点分组（补 `GET /dream/capabilities`、`GET /dream/scenarios`）。
+
+> 状态备注：代码与自动化已通过，待真机连接真实后端验收四模式发现与入梦（`observe`）。
 
 ## 预期涉及文件
 

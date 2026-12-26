@@ -3352,7 +3352,7 @@ abstract class AppLocalizations {
   /// No description provided for @dreamEnterAction.
   ///
   /// In zh, this message translates to:
-  /// **'进入梦境'**
+  /// **'入梦'**
   String get dreamEnterAction;
 
   /// No description provided for @dreamComposerHint.
@@ -6936,6 +6936,120 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'通知栏开关'**
   String get notificationBarChoice;
+
+  /// No description provided for @dreamModeSandboxTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'自然'**
+  String get dreamModeSandboxTitle;
+
+  /// No description provided for @dreamModeSandboxHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'不带固定剧本，顺着此刻与设定自由入梦。'**
+  String get dreamModeSandboxHint;
+
+  /// No description provided for @dreamModeScenarioTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'剧本'**
+  String get dreamModeScenarioTitle;
+
+  /// No description provided for @dreamModeScenarioHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'挑一个写好的故事，跟着章节往前走。'**
+  String get dreamModeScenarioHint;
+
+  /// No description provided for @dreamModeRpgTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'跑团'**
+  String get dreamModeRpgTitle;
+
+  /// No description provided for @dreamModeRpgHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'双通道推进的规则梦境，由主持人与角色共同演绎。'**
+  String get dreamModeRpgHint;
+
+  /// No description provided for @dreamModeMirrorTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'心镜'**
+  String get dreamModeMirrorTitle;
+
+  /// No description provided for @dreamModeMirrorHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'依据近来的聊天氛围生成梦境，正在筹备中。'**
+  String get dreamModeMirrorHint;
+
+  /// No description provided for @dreamModeComingSoon.
+  ///
+  /// In zh, this message translates to:
+  /// **'筹备中'**
+  String get dreamModeComingSoon;
+
+  /// No description provided for @dreamModeUnavailable.
+  ///
+  /// In zh, this message translates to:
+  /// **'暂未开放'**
+  String get dreamModeUnavailable;
+
+  /// No description provided for @dreamScenarioPickTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'选择一个剧本'**
+  String get dreamScenarioPickTitle;
+
+  /// No description provided for @dreamScenarioLoading.
+  ///
+  /// In zh, this message translates to:
+  /// **'正在找寻可用剧本…'**
+  String get dreamScenarioLoading;
+
+  /// No description provided for @dreamScenarioEmpty.
+  ///
+  /// In zh, this message translates to:
+  /// **'还没有可用剧本，可以先试试自然入梦。'**
+  String get dreamScenarioEmpty;
+
+  /// No description provided for @dreamScenarioLoadFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'剧本列表暂时取不到，请重试。'**
+  String get dreamScenarioLoadFailed;
+
+  /// No description provided for @dreamRpgNeedsScript.
+  ///
+  /// In zh, this message translates to:
+  /// **'请先为跑团选择一个剧本。'**
+  String get dreamRpgNeedsScript;
+
+  /// No description provided for @dreamRpgUnsupported.
+  ///
+  /// In zh, this message translates to:
+  /// **'当前节点还未开放跑团模式。'**
+  String get dreamRpgUnsupported;
+
+  /// No description provided for @dreamScenarioNeedsScript.
+  ///
+  /// In zh, this message translates to:
+  /// **'请先选择一个剧本。'**
+  String get dreamScenarioNeedsScript;
+
+  /// No description provided for @dreamEntryPrefsTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'下次入梦偏好'**
+  String get dreamEntryPrefsTitle;
+
+  /// No description provided for @dreamEntryPrefsSubtitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'仅对下一场梦生效，入梦后不可调整'**
+  String get dreamEntryPrefsSubtitle;
 }
 
 class _AppLocalizationsDelegate

@@ -104,6 +104,9 @@ class DreamEntrance extends StatelessWidget {
     required this.stats,
     required this.onEnter,
     this.retry,
+    this.preparation,
+    this.canEnter = true,
+    this.enterLabel,
   });
 
   final YxPalette c;
@@ -114,27 +117,35 @@ class DreamEntrance extends StatelessWidget {
   final DreamStats? stats;
   final VoidCallback onEnter;
   final VoidCallback? retry;
+  final Widget? preparation;
+  final bool canEnter;
+  final String? enterLabel;
 
   @override
   Widget build(BuildContext context) {
     final l = context.l10n;
+    final buttonDisabled = loading || entering || (retry == null && !canEnter);
     return Center(
       child: SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(28, 20, 28, 64),
+        padding: const EdgeInsets.fromLTRB(24, 16, 24, 48),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(Icons.nights_stay_outlined, size: 48, color: c.character),
-            const SizedBox(height: 28),
+            Icon(Icons.nights_stay_outlined, size: 44, color: c.character),
+            const SizedBox(height: 18),
             Text(
               loading ? l.dreamFindingEntrance : l.dreamHeaderTitle(name),
               textAlign: TextAlign.center,
               style: serif(
                 c,
-                27,
+                25,
                 weight: FontWeight.w500,
-              ).copyWith(letterSpacing: 1.5),
+              ).copyWith(letterSpacing: 1.4),
             ),
+            if (preparation != null && !loading) ...[
+              const SizedBox(height: 20),
+              preparation!,
+            ],
             if (error != null) ...[
               const SizedBox(height: 16),
               Text(
@@ -143,7 +154,7 @@ class DreamEntrance extends StatelessWidget {
                 style: serif(c, 14, color: c.ink2),
               ),
             ],
-            const SizedBox(height: 28),
+            const SizedBox(height: 22),
             FilledButton(
               style: FilledButton.styleFrom(
                 backgroundColor: c.characterDeep,
@@ -153,17 +164,17 @@ class DreamEntrance extends StatelessWidget {
                   vertical: 14,
                 ),
               ),
-              onPressed: loading || entering ? null : retry ?? onEnter,
+              onPressed: buttonDisabled ? null : retry ?? onEnter,
               child: Text(
                 entering
                     ? l.dreamEntering
                     : retry != null
                     ? l.retryAction
-                    : l.dreamFreeEntry,
+                    : enterLabel ?? l.dreamFreeEntry,
               ),
             ),
             if ((stats?.totalValid ?? 0) > 0) ...[
-              const SizedBox(height: 20),
+              const SizedBox(height: 18),
               Text(
                 l.dreamValidCount(stats!.totalValid),
                 style: serif(c, 13, color: c.ink2),

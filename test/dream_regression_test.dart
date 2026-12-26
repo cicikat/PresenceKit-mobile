@@ -30,6 +30,11 @@ class DreamBackend extends BackendClient {
   int exits = 0;
   int wakes = 0;
   int enters = 0;
+  String? lastEnterMode;
+  String? lastEnterScript;
+  DreamCapabilities fakeCapabilities = const DreamCapabilities();
+  List<DreamScenarioOption> fakeScenarios = const [];
+  bool failScenarios = false;
   int settingsLoads = 0;
   int settingsUpdates = 0;
   @override
@@ -66,8 +71,28 @@ class DreamBackend extends BackendClient {
   }) async => chat == null ? reply : await chat!.future;
 
   @override
-  Future<bool> enterDream({required String token, String? charId}) async {
+  Future<DreamCapabilities> loadDreamCapabilities({
+    required String token,
+  }) async => fakeCapabilities;
+
+  @override
+  Future<List<DreamScenarioOption>> loadDreamScenarios({
+    required String token,
+  }) async {
+    if (failScenarios) throw const BackendException('scenarios unavailable');
+    return fakeScenarios;
+  }
+
+  @override
+  Future<bool> enterDream({
+    required String token,
+    String? charId,
+    String? dreamMode,
+    String? scriptId,
+  }) async {
     enters++;
+    lastEnterMode = dreamMode;
+    lastEnterScript = scriptId;
     return pendingEnter == null ? true : await pendingEnter!.future;
   }
 

@@ -2,7 +2,9 @@ import 'dart:async';
 
 import '../../models/app_models.dart'
     show
+        DreamCapabilities,
         DreamChatResponse,
+        DreamScenarioOption,
         DreamSettings,
         DreamState,
         DreamStats,
@@ -54,14 +56,54 @@ mixin BackendDreamApi on BackendTransportCore {
     );
   }
 
-  Future<bool> enterDream({required String token, String? charId}) async {
+  Future<DreamCapabilities> loadDreamCapabilities({
+    required String token,
+  }) async {
+    return DreamCapabilities.fromJson(
+      await requestInternal('/dream/capabilities', token: token),
+    );
+  }
+
+  Future<List<DreamScenarioOption>> loadDreamScenarios({
+    required String token,
+  }) async {
+    final json = await requestInternal('/dream/scenarios', token: token);
+    final items = json['scenarios'];
+    if (items is! List) return const [];
+    return items
+        .whereType<Map>()
+        .map((item) => DreamScenarioOption.fromJson(Map<String, dynamic>.from(item)))
+        .where((item) => item.id.isNotEmpty)
+        .toList(growable: false);
+  }
+
+  Future<bool> enterDream({
+    required String token,
+    String? charId,
+    String? dreamMode,
+    String? scriptId,
+  }) async {
     final cleaned = SessionScope.normalize(charId);
+    final mode = dreamMode?.trim();
+    final script = scriptId?.trim();
     final d = await requestInternal(
       '/dream/enter',
       token: token,
       method: 'POST',
-      body: {if (cleaned != null) 'char_id': cleaned},
+      body: {
+        if (cleaned != null) 'char_id': cleaned,
+        if (mode != null && mode.isNotEmpty) 'dream_mode': mode,
+        if (script != null && script.isNotEmpty) 'script_id': script,
+      },
     );
+    if (mode != null && mode.isNotEmpty) {
+      final returnedMode = d['dream_mode']?.toString().trim();
+      if (returnedMode != null &&
+          returnedMode.isNotEmpty &&
+          returnedMode != mode) {
+        return false;
+      }
+    }
     return d['ok'] == true;
   }
 

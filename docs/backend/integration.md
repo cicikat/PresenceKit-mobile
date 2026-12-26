@@ -88,7 +88,7 @@ Token 明文只在创建/轮换时返回一次；吊销、轮换均走后端 `/a
 | 单轮删除与停止 | Session-scoped `/conversation/state`、turn delete、execution stop | `ConversationControl` → BackendClient；长按确认删除、输入区停止；final-only，无恢复 API/UI（恢复是 desktop profile 专用） |
 | 后台查询 | `executions[].background`、`recent_results`、`history_revision` | 按当前会话和请求编号解除发送等待，历史变更主动补读。暂停保留已发送的输入，删除整轮才隐藏。 |
 | 上传 | `POST /upload/ingest` | ChatController.uploadFiles |
-| Dream | `GET /dream/state`、`POST /dream/enter|chat|exit|wake|resume`、`GET/PATCH /dream/settings`、`GET /dream/worlds`、`GET /dream/presets` | DreamController（`services/api/dream_api.dart`） |
+| Dream | `GET /dream/capabilities`、`GET /dream/scenarios`、`GET /dream/state`、`POST /dream/enter|chat|exit|wake|resume`、`GET/PATCH /dream/settings`、`GET /dream/worlds`、`GET /dream/presets` | DreamController（`services/api/dream_api.dart`） |
 | 活动与群聊 | `/activity/reading/*`、`/activity/gomoku/*`、`/activity/chess/*`、`/activity/dream_seed/*`、`/group/*`、`/group/{id}/dream/*` | BackendClient；字段以三仓总账为准 |
 | 花园/日记 | `GET /garden/state`、`GET /diary/list`、`GET /diary/{date}` | GardenController / DiaryController |
 | 创作空间 | `GET /spaces`、`GET /spaces/{id}`、`GET /studio/library`、`GET /studio/self-item` | StudioController（`services/api/studio_api.dart`） |

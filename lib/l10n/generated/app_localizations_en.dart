@@ -3824,4 +3824,68 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get notificationBarChoice => 'Notification bar preference';
+
+  @override
+  String get dreamModeSandboxTitle => 'Free';
+
+  @override
+  String get dreamModeSandboxHint =>
+      'Enter freely with your current setting and no fixed script.';
+
+  @override
+  String get dreamModeScenarioTitle => 'Story';
+
+  @override
+  String get dreamModeScenarioHint =>
+      'Pick a prepared story and follow its chapters.';
+
+  @override
+  String get dreamModeRpgTitle => 'RPG';
+
+  @override
+  String get dreamModeRpgHint =>
+      'A two-lane tabletop dream guided by both character and host.';
+
+  @override
+  String get dreamModeMirrorTitle => 'Mirror';
+
+  @override
+  String get dreamModeMirrorHint =>
+      'A dream shaped from recent conversations. Coming soon.';
+
+  @override
+  String get dreamModeComingSoon => 'Coming soon';
+
+  @override
+  String get dreamModeUnavailable => 'Unavailable';
+
+  @override
+  String get dreamScenarioPickTitle => 'Choose a story';
+
+  @override
+  String get dreamScenarioLoading => 'Looking for stories…';
+
+  @override
+  String get dreamScenarioEmpty =>
+      'No stories available yet. Try Free mode for now.';
+
+  @override
+  String get dreamScenarioLoadFailed => 'Could not load stories. Try again.';
+
+  @override
+  String get dreamRpgNeedsScript =>
+      'Pick a story before starting an RPG dream.';
+
+  @override
+  String get dreamRpgUnsupported =>
+      'RPG mode is not available on this server yet.';
+
+  @override
+  String get dreamScenarioNeedsScript => 'Pick a story first.';
+
+  @override
+  String get dreamEntryPrefsTitle => 'Next dream preferences';
+
+  @override
+  String get dreamEntryPrefsSubtitle => 'Applies to the next dream only';
 }
