@@ -86,6 +86,7 @@ class ChatRuntimeState {
   final List<String> seenIds = [];
   final Set<String> syncReplyIds = {};
   final Set<String> acceptedRequestIds = {};
+  final Set<String> backgroundRequests = {};
   final Map<String, Stopwatch> replyClocks = {};
   final Map<String, DateTime> recentReplies = {};
   final Map<String, String> recentIdsByFingerprint = {};
@@ -157,7 +158,9 @@ class ChatRuntimeState {
       session.himTyping ||
       localWaitRequest != null ||
       conversationControl.executions.any(
-        (row) => const {'queued', 'running', 'committing'}.contains(row['state']),
+        (row) =>
+            row['background'] != true &&
+            const {'queued', 'running', 'committing'}.contains(row['state']),
       );
   set himTyping(bool value) => session.himTyping = value;
   String? get accessToken {

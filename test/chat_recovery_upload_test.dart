@@ -1219,6 +1219,71 @@ void main() {
     expect(backend.chats, 1);
   });
 
+  test(
+    '73: background query releases sending and synchronizes without a new message',
+    () async {
+      backend.offline = false;
+      final aGate = Completer<void>();
+      backend.sendGate = aGate;
+      await controller.start();
+      final clock = Stopwatch()..start();
+      final saving = controller.send('A');
+      final elapsed = clock.elapsedMicroseconds;
+      expect(controller.sent.where((m) => m.text == 'A'), hasLength(1));
+      debugPrint('73 synchronous optimistic send: ${elapsed}us');
+      await saving;
+      await settle();
+      final id = backend.sentRequestIds.single;
+      backend.controlState = {
+        'revision': 2,
+        'history_revision': 1,
+        'visibility': [],
+        'executions': [
+          {
+            'execution_id': 'first',
+            'request_id': id,
+            'turn_id': 'query_first',
+            'state': 'running',
+            'background': true,
+          },
+        ],
+      };
+      await controller.conversationControl.sync();
+      await settle();
+      expect(controller.sending, isFalse);
+      expect(controller.himTyping, isFalse);
+      final bGate = Completer<void>();
+      backend.sendGate = bGate;
+      await controller.send('B');
+      await settle();
+      expect(backend.chats, 2);
+      expect(controller.himTyping, isTrue);
+      bGate.complete();
+      await settle();
+      final reads = backend.historyReads;
+      backend.controlState = {
+        'revision': 3,
+        'history_revision': 2,
+        'visibility': [],
+        'executions': [],
+        'recent_results': [
+          {'request_id': id, 'turn_id': 'query_first', 'state': 'completed'},
+        ],
+      };
+      await controller.conversationControl.sync();
+      await settle();
+      expect(backend.historyReads, greaterThan(reads));
+      aGate.complete();
+      await settle();
+      expect(
+        backend.sentRequestIds.where((request) => request == id),
+        hasLength(1),
+      );
+      expect(controller.pendingOutgoing, isEmpty);
+      expect(controller.sent.where((m) => m.text == 'echo:A'), hasLength(1));
+    },
+  );
+
   test('54: expired A releases B and late A does not end B waiting', () async {
     controller.dispose();
     controller = buildController(

@@ -24,11 +24,13 @@ class ConversationControl {
   List<Map<String, dynamic>> terminals = [];
   Map<String, dynamic>? get stopTarget {
     for (final state in ['running', 'stop_requested', 'queued']) {
-      for (final row in executions) {
-        if (row['state'] == state) return row;
+      for (final row in executions.reversed) {
+        if (row['state'] == state && row['background'] != true) return row;
       }
     }
-    return null;
+    return executions
+        .where((row) => row['background'] == true && row['state'] == 'running')
+        .lastOrNull;
   }
 
   Timer? _timer;
@@ -122,10 +124,10 @@ class ConversationControl {
       ..addAll(
         (state['withdrawn_requests'] as List? ?? []).whereType<String>(),
       );
-    terminals = (state['recent_terminal'] as List? ?? [])
-        .whereType<Map>()
-        .map((item) => Map<String, dynamic>.from(item))
-        .toList();
+    terminals = [
+      ...?state['recent_terminal'] as List?,
+      ...?state['recent_results'] as List?,
+    ].whereType<Map>().map((item) => Map<String, dynamic>.from(item)).toList();
     changed(refresh);
   }
 

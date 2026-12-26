@@ -91,15 +91,42 @@ class ChatController extends ChangeNotifier {
           '${runtime.deliveryOrigin()}|${runtime.deliveryOwner()}|${runtime.deliveryCharId()}|${runtime.session.generation}',
       changed: (refresh) {
         if (runtime.session.disposed) return;
-        for (final request in runtime.conversationControl.hiddenRequests) {
+        for (final active in runtime.conversationControl.executions) {
+          if (active['background'] != true) continue;
+          final request = active['request_id'] as String;
+          final signal = runtime.taskAcceptances[request];
+          if (signal != null || runtime.outboxStates.containsKey(request)) {
+            runtime.backgroundRequests.add(request);
+          }
+          if (signal != null && !signal.isCompleted) signal.complete(null);
           if (runtime.outboxStates.containsKey(request)) {
             _reveal.internalSettleSend(requestId: request);
           }
         }
-        for (final terminal in runtime.conversationControl.terminals.where(
-          (row) => row['state'] == 'stopped',
-        )) {
+        for (final request in runtime.conversationControl.hiddenRequests) {
+          runtime.backgroundRequests.remove(request);
+          if (runtime.outboxStates.containsKey(request)) {
+            _reveal.internalSettleSend(requestId: request);
+          }
+        }
+        for (final terminal in runtime.conversationControl.terminals) {
           final request = terminal['request_id'] as String;
+          final signal = runtime.taskAcceptances[request];
+          final state = terminal['state'];
+          if (state == 'interrupted' || state == 'failed') {
+            if (signal != null && !signal.isCompleted) {
+              signal.completeError(TimeoutException('server_execution_ended'));
+            }
+            if (runtime.backgroundRequests.remove(request)) refresh = true;
+            continue;
+          }
+          if (state != 'stopped' && state != 'completed') continue;
+          if (state == 'stopped') runtime.backgroundRequests.remove(request);
+          if (state == 'completed' &&
+              (terminal['turn_id'] as String? ?? '').isEmpty) {
+            continue;
+          }
+          if (signal != null && !signal.isCompleted) signal.complete(null);
           if (runtime.acceptedRequestIds.contains(request)) continue;
           final local = runtime.history
               .followedBy(runtime.sent)
@@ -108,6 +135,7 @@ class ChatController extends ChangeNotifier {
           if (local.isEmpty && !runtime.outboxStates.containsKey(request)) {
             continue;
           }
+          if (state == 'completed') refresh = true;
           _reveal.internalSettleSend(requestId: request);
           for (final store in [runtime.history, runtime.sent]) {
             for (var i = 0; i < store.length; i++) {
@@ -133,7 +161,11 @@ class ChatController extends ChangeNotifier {
         }
       },
     );
-    runtime.tasks = ChatTasks(runtime, (request) => _reveal.internalSettleSend(requestId: request), notifyListeners);
+    runtime.tasks = ChatTasks(
+      runtime,
+      (request) => _reveal.internalSettleSend(requestId: request),
+      notifyListeners,
+    );
     _receive.onCredentialRequest = onCredentialRequest;
     runtime.realtime = MobileRealtimeController(
       backend: runtime.backend,
@@ -408,7 +440,8 @@ class ChatController extends ChangeNotifier {
   set controlBusy(bool value) => runtime.controlBusy = value;
   List<ChatMessage> get history => runtime.history;
   List<ChatMessage> get sent => runtime.sent;
-  List<ChatMessage> get timeline => runtime.tasks.project([...history, ...sent]);
+  List<ChatMessage> get timeline =>
+      runtime.tasks.project([...history, ...sent]);
   Future<void> refreshTasks() => runtime.tasks.sync();
   String? get outboxError => runtime.outboxError;
   set outboxError(String? value) => runtime.outboxError = value;
@@ -485,7 +518,8 @@ class ChatController extends ChangeNotifier {
       _connection.resetForConnectionChange(restart: restart);
   Future<bool> send(String text, {ReplyTarget? replyToOverride}) =>
       _outbox.send(text, replyToOverride: replyToOverride);
-  Future<void> hideUnanswered(ChatMessage message) => _outbox.hideUnanswered(message);
+  Future<void> hideUnanswered(ChatMessage message) =>
+      _outbox.hideUnanswered(message);
   Future<void> removeFromOutbox(ChatMessage message) =>
       _outbox.removeFromOutbox(message);
   Future<void> skipOutgoing(ChatMessage message) =>
@@ -548,7 +582,8 @@ class ChatController extends ChangeNotifier {
 
   bool canRetryMessage(ChatMessage message) {
     final row = runtime.outboxRows[message.requestId];
-    return row != null && !runtime.acceptedRequestIds.contains(row.requestId) &&
+    return row != null &&
+        !runtime.acceptedRequestIds.contains(row.requestId) &&
         (row.locallyStopped ||
             row.state == OutboxState.retryableFailed ||
             (row.state == OutboxState.blocked &&

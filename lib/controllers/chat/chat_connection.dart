@@ -341,6 +341,7 @@ class ChatConnection {
     runtime.session.refresh = null;
     runtime.foregroundDelivery = null;
     runtime.acceptedRequestIds.clear();
+    runtime.backgroundRequests.clear();
     runtime.replyClocks.clear();
 
     runtime.messageQueue.clear();

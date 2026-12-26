@@ -14,21 +14,58 @@ Widget app(Widget child) => MaterialApp(
   home: Scaffold(body: child),
 );
 
-Widget composer(ChatDraft draft, Future<bool> Function(String) send) =>
-    Composer(
-      draft: draft,
-      c: YxPalette.light,
-      bubbleOpacity: 1,
-      fontSize: 16,
-      sending: false,
-      onOpenAttach: () {},
-      onSend: send,
-      onVoiceRecordStart: () async => null,
-      onVoiceRecordStop: () async => const VoiceInputResult(),
-      onVoiceRecordCancel: () {},
-    );
+Widget composer(
+  ChatDraft draft,
+  Future<bool> Function(String) send, {
+  VoidCallback? stop,
+}) => Composer(
+  generating: stop != null,
+  onStopGeneration: stop,
+  draft: draft,
+  c: YxPalette.light,
+  bubbleOpacity: 1,
+  fontSize: 16,
+  sending: false,
+  onOpenAttach: () {},
+  onSend: send,
+  onVoiceRecordStart: () async => null,
+  onVoiceRecordStop: () async => const VoiceInputResult(),
+  onVoiceRecordCancel: () {},
+);
 
 void main() {
+  testWidgets(
+    '73: a second tap cannot stop, new input sends before first save',
+    (tester) async {
+      final draft = ChatDraft();
+      addTearDown(draft.dispose);
+      var stops = 0;
+      final sent = <String>[];
+      final first = Completer<bool>();
+      await tester.pumpWidget(
+        app(
+          composer(draft, (text) {
+            sent.add(text);
+            return sent.length == 1 ? first.future : Future.value(true);
+          }, stop: () => stops++),
+        ),
+      );
+      await tester.enterText(find.byType(TextField), 'A');
+      await tester.pump();
+      await tester.tap(find.text('Send'));
+      expect(draft.text, isEmpty);
+      await tester.tap(find.text('Send'));
+      await tester.enterText(find.byType(TextField), 'B');
+      await tester.pump();
+      await tester.tap(find.text('Send'));
+      expect(sent, ['A', 'B']);
+      expect(stops, 0);
+      await tester.tap(find.byTooltip('Stop generating'));
+      expect(stops, 1);
+      first.complete(true);
+      await tester.pumpAndSettle();
+    },
+  );
   testWidgets(
     'failed acceptance keeps text; an old accepted version cannot erase later edits',
     (tester) async {
@@ -37,7 +74,7 @@ void main() {
       var pending = Completer<bool>();
       await tester.pumpWidget(app(composer(draft, (_) => pending.future)));
       await tester.enterText(find.byType(TextField), 'first');
-    await tester.pump();
+      await tester.pump();
       await tester.tap(find.text('Send'));
       pending.complete(false);
       await tester.pumpAndSettle();

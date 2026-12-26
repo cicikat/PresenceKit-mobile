@@ -9,7 +9,6 @@ abstract class DraftComposerState<W extends StatefulWidget> extends State<W> {
   late ChatDraft editor;
   ChatDraft? _provided;
   final draftText = ValueNotifier<String>('');
-  bool _submitting = false;
 
   @override
   void initState() {
@@ -42,13 +41,19 @@ abstract class DraftComposerState<W extends StatefulWidget> extends State<W> {
   Future<void> submitDraft(Future<bool> Function(String) send) async {
     final original = editor;
     final text = original.text;
-    final revision = original.revision;
-    if (_submitting || text.trim().isEmpty) return;
-    _submitting = true;
+    if (text.trim().isEmpty) return;
+    // A second tap sees an empty draft immediately. Typing another message
+    // does not have to wait for the previous disk write.
+    final previous = original.value;
+    original.clear();
+    final cleared = original.revision;
+    var saved = false;
     try {
-      if (await send(text)) original.accept(revision);
+      saved = await send(text);
     } finally {
-      _submitting = false;
+      if (!saved && !original.closed && original.revision == cleared) {
+        original.value = previous.copyWith(composing: TextRange.empty);
+      }
     }
   }
 

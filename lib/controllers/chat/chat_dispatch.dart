@@ -554,11 +554,16 @@ class ChatDispatch {
       final live = callbacks.internalCaptureScope(runtime.session.generation);
       if (callbacks.internalOutboxScope(live) != row.scope) return;
       final accepted = runtime.acceptedRequestIds.contains(row.requestId);
+      final background = runtime.backgroundRequests.remove(row.requestId);
       runtime.outboxStates.remove(row.requestId);
       runtime.outboxRows.remove(row.requestId);
       callbacks.internalSettleSend(requestId: row.requestId);
       if (callbacks.internalScopeStillLive(scope.generation, scope) &&
-          !accepted) {
+          (!accepted ||
+              (background &&
+                  !runtime.conversationControl.hiddenRequests.contains(
+                    row.requestId,
+                  )))) {
         await internalApplyChatResponse(
           response: response,
           userId: user.id,

@@ -42,23 +42,21 @@ class ChatOutbox {
         runtime.conversationControl.executions,
       );
       final target = runtime.conversationControl.stopTarget;
-      if (target != null) {
+      final known = active.map((row) => row['request_id']).toSet();
+      final local = runtime.outboxStates.keys
+          .where(
+            (id) =>
+                runtime.outboxStates[id] == OutboxState.sending &&
+                !known.contains(id),
+          )
+          .lastOrNull;
+      if (local != null && (target == null || target['background'] == true)) {
+        await runtime.conversationControl.action('stop_request', local);
+      } else if (target != null) {
         await runtime.conversationControl.action(
           'stop',
           target['execution_id'] as String,
         );
-      } else {
-        final known = active.map((row) => row['request_id']).toSet();
-        final local = runtime.outboxStates.keys
-            .where(
-              (id) =>
-                  runtime.outboxStates[id] == OutboxState.sending &&
-                  !known.contains(id),
-            )
-            .firstOrNull;
-        if (local != null) {
-          await runtime.conversationControl.action('stop_request', local);
-        }
       }
     } finally {
       runtime.controlBusy = false;
@@ -365,6 +363,25 @@ class ChatOutbox {
     final scope = callbacks.internalCaptureScope(runtime.session.generation);
     final requestId = mintRequestId();
     final createdAt = runtime.clock();
+    if (files.isEmpty) {
+      // Give text immediate local feedback. Only the durable row below can
+      // enter the network drain, and it reuses this bubble by request ID.
+      runtime.sent.add(
+        ChatMessage(
+          role: 'you',
+          text: text,
+          time: '现在',
+          timestamp: createdAt,
+          retainOnRefresh: true,
+          requestId: requestId,
+          quotedText: replyTo?.focusText ?? replyTo?.text,
+          quotedLabel: replyTo == null ? null : 'reply',
+          retryReplyTo: replyTo,
+        ),
+      );
+      runtime.scrollController.follow();
+      callbacks.notifyListeners();
+    }
     try {
       final row = await runtime.outbox.enqueue(
         (sequence) => OutboxEntry(
@@ -395,6 +412,11 @@ class ChatOutbox {
       internalRequestOutboxDrain();
       return true;
     } catch (_) {
+      if (!runtime.outboxRows.containsKey(requestId)) {
+        for (final store in [runtime.sent, runtime.history]) {
+          store.removeWhere((m) => m.requestId == requestId);
+        }
+      }
       internalReportOutboxError(scope);
       return false;
     }

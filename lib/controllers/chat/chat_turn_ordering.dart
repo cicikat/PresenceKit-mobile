@@ -28,6 +28,11 @@ List<ChatMessage> orderRowsByTurnGroups(
   DateTime Function(ChatMessage) clock,
 ) {
   String? groupKey(ChatMessage row) {
+    if (row.role != 'tool' &&
+        row.role != 'you' &&
+        row.turnId?.startsWith('query_') == true) {
+      return null;
+    }
     if (row.turnId?.isNotEmpty == true) return row.turnId;
     if (row.userTurnId?.isNotEmpty == true) return row.userTurnId;
     return null;

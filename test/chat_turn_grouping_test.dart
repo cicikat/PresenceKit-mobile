@@ -91,6 +91,16 @@ void main() {
     expect(_texts(rows), ['question', 'tool-a', 'answer']);
   });
 
+  test('73: background reply follows intervening chat', () {
+    final rows = orderRowsByTurnGroups([
+      _tool('check', _ts(10), turnId: 'query_a', seq: 1),
+      _row('you', 'question', _ts(5), turnId: 'query_a'),
+      _row('him', 'result', _ts(40), turnId: 'query_a'),
+      _row('you', 'update', _ts(20), turnId: 'b'),
+    ], (row) => row.timestamp);
+    expect(_texts(rows), ['question', 'check', 'update', 'result']);
+  });
+
   test('grouped tools keep seq order between user and assistant', () {
     final rows = orderRowsByTurnGroups(
       [

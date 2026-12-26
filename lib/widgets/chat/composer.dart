@@ -36,8 +36,7 @@ class Composer extends StatefulWidget {
 
   final Widget? replyPreview;
 
-  /// While the companion is generating, the send button morphs into a
-  /// stop button (Phase 1.2) wired to [onStopGeneration].
+  /// Stopping is separate from sending even while the reply is streaming.
   final bool generating;
   final VoidCallback? onStopGeneration;
 
@@ -100,12 +99,8 @@ class _ComposerState extends DraftComposerState<Composer> {
     final text = result.text;
     if (result.isSuccess && text != null && text.trim().isNotEmpty) {
       final trimmed = text.trim();
-      editor.text = editor.text.isEmpty
-          ? trimmed
-          : '${editor.text}$trimmed';
-      editor.selection = TextSelection.collapsed(
-        offset: editor.text.length,
-      );
+      editor.text = editor.text.isEmpty ? trimmed : '${editor.text}$trimmed';
+      editor.selection = TextSelection.collapsed(offset: editor.text.length);
       draftText.value = editor.text;
     }
   }
@@ -126,6 +121,16 @@ class _ComposerState extends DraftComposerState<Composer> {
   }
 
   Future<void> _submitDraft() => submitDraft(widget.onSend);
+
+  Widget _stopButton(BuildContext context) => IconButton(
+    key: const ValueKey('chat-stop-generation'),
+    tooltip: context.l10n.chatStopGeneration,
+    icon: const Icon(Icons.stop_rounded, size: 20),
+    color: widget.c.danger,
+    constraints: const BoxConstraints.tightFor(width: 40, height: 40),
+    padding: EdgeInsets.zero,
+    onPressed: widget.onStopGeneration,
+  );
 
   Widget _messengerComposer(BuildContext context) {
     final c = widget.c;
@@ -182,6 +187,7 @@ class _ComposerState extends DraftComposerState<Composer> {
                 crossAxisAlignment: CrossAxisAlignment.center,
                 children: [
                   record(Icons.surround_sound_outlined, 30),
+                  if (widget.generating) _stopButton(context),
                   const SizedBox(width: 8),
                   Expanded(
                     child: Container(
@@ -321,8 +327,7 @@ class _ComposerState extends DraftComposerState<Composer> {
 
   /// Wujian (letter) capsule row, prototype order: attach +, hold-to-talk
   /// mic, text field, and an always-present round send button on the
-  /// right (pale while the draft is empty; morphs into the stop button
-  /// while generating, reusing the existing stop wiring).
+  /// right (pale while the draft is empty).
   Widget _wujianCapsuleRow(
     BuildContext context, {
     required TextStyle inputStyle,
@@ -344,6 +349,7 @@ class _ComposerState extends DraftComposerState<Composer> {
           onPressed: widget.onOpenAttach,
           tooltip: l10n.attachmentTooltip,
         ),
+        if (widget.generating) _stopButton(context),
         Tooltip(
           message: _recording
               ? l10n.releaseToSendTooltip
@@ -399,18 +405,11 @@ class _ComposerState extends DraftComposerState<Composer> {
         ValueListenableBuilder<String>(
           valueListenable: draftText,
           builder: (context, draft, _) {
-            final generating =
-                widget.generating && widget.onStopGeneration != null;
-            final hasText = draft.trim().isNotEmpty;
-            final enabled = generating || hasText;
+            final enabled = draft.trim().isNotEmpty;
             return Tooltip(
               message: l10n.sendAction,
               child: GestureDetector(
-                onTap: !enabled
-                    ? null
-                    : generating
-                    ? widget.onStopGeneration
-                    : () => unawaited(_submitDraft()),
+                onTap: !enabled ? null : () => unawaited(_submitDraft()),
                 child: Container(
                   width: 40,
                   height: 40,
@@ -419,9 +418,7 @@ class _ComposerState extends DraftComposerState<Composer> {
                     color: enabled ? c.send : c.send.withValues(alpha: 0.30),
                   ),
                   child: Icon(
-                    generating
-                        ? Icons.stop_rounded
-                        : Icons.arrow_upward_rounded,
+                    Icons.arrow_upward_rounded,
                     size: 19,
                     color: c.characterOn,
                   ),
@@ -466,6 +463,7 @@ class _ComposerState extends DraftComposerState<Composer> {
           onPressed: widget.onOpenAttach,
           tooltip: l10n.attachmentTooltip,
         ),
+        if (widget.generating) _stopButton(context),
         const SizedBox(width: 8),
         Expanded(
           child: Container(
@@ -557,19 +555,8 @@ class _ComposerState extends DraftComposerState<Composer> {
                         : const CircleBorder(),
                     padding: EdgeInsets.zero,
                   ),
-                  onPressed: () {
-                    if (widget.generating && widget.onStopGeneration != null) {
-                      widget.onStopGeneration!();
-                      return;
-                    }
-                    unawaited(_submitDraft());
-                  },
-                  icon: Icon(
-                    widget.generating && widget.onStopGeneration != null
-                        ? Icons.stop_rounded
-                        : Icons.send_rounded,
-                    size: 19,
-                  ),
+                  onPressed: () => unawaited(_submitDraft()),
+                  icon: const Icon(Icons.send_rounded, size: 19),
                 ),
               );
             }
