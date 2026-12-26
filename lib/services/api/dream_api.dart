@@ -123,6 +123,27 @@ mixin BackendDreamApi on BackendTransportCore {
     );
   }
 
+  Future<DreamChatResponse> sendDreamHandoff(
+    String message, {
+    required String token,
+    required String dreamId,
+    required int revision,
+  }) async {
+    return DreamChatResponse.fromJson(
+      await requestInternal(
+        '/dream/chat',
+        token: token,
+        method: 'POST',
+        body: {
+          'dream_id': dreamId,
+          'expected_revision': revision,
+          'message': message,
+        },
+        timeout: const Duration(seconds: 120),
+      ),
+    );
+  }
+
   Future<DreamChatResponse> submitDreamChoice({
     required String token,
     required String dreamId,

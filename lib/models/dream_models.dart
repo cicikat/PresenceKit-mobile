@@ -285,8 +285,49 @@ class DreamGallerySummary {
   }
 }
 
+/// A bounded, already-rendered tail. Never replay actions or import metadata.
+class DreamHandoff {
+  const DreamHandoff._(this.revision, this.messages);
+
+  final int revision;
+  final List<ChatMessage> messages;
+
+  static DreamHandoff? parse(Object? value) {
+    if (value is! Map || value['version'] != 1 || value['version'] is! int) {
+      return null;
+    }
+    final revision = value['revision'];
+    final rows = value['messages'];
+    if (revision is! int ||
+        revision < 0 ||
+        rows is! List ||
+        rows.length > 12 ||
+        rows.length.isOdd) {
+      return null;
+    }
+    final messages = <ChatMessage>[];
+    var remaining = 6000;
+    for (final row in rows) {
+      final user = messages.length.isEven;
+      if (row is! Map || row['role'] != (user ? 'user' : 'assistant')) {
+        return null;
+      }
+      final text = row['content'];
+      if (text is! String || text.isEmpty || text.length > 2 * remaining) {
+        return null;
+      }
+      remaining -= text.runes.length;
+      if (remaining < 0) return null;
+      messages.add(ChatMessage(role: user ? 'you' : 'him', text: text, time: ''));
+    }
+    return DreamHandoff._(revision, List.unmodifiable(messages));
+  }
+}
+
 class DreamState {
   const DreamState({
+    this.handoff,
+    this.handoffOffered = false,
     required this.status,
     required this.sceneLabel,
     required this.emotionLabel,
@@ -301,6 +342,8 @@ class DreamState {
     this.symbolicAnchors = const [],
   });
 
+  final DreamHandoff? handoff;
+  final bool handoffOffered;
   final String status;
   final String sceneLabel;
   final String emotionLabel;
@@ -322,6 +365,8 @@ class DreamState {
     bool clearSceneCard = false,
     DreamScenarioProgress? scenario,
   }) => DreamState(
+    handoff: handoff,
+    handoffOffered: handoffOffered,
     status: status,
     sceneLabel: sceneLabel,
     emotionLabel: emotionLabel,
@@ -355,6 +400,13 @@ class DreamState {
               .toList(growable: false)
         : const <String>[];
     return DreamState(
+      handoffOffered: json.containsKey('handoff'),
+      handoff: json['status'] == 'DREAM_ACTIVE' &&
+              rawDreamId != null &&
+              rawDreamId.isNotEmpty &&
+              const {'sandbox', 'scenario', 'mirror'}.contains(rawMode)
+          ? DreamHandoff.parse(json['handoff'])
+          : null,
       status: json['status']?.toString() ?? 'REALITY_CHAT',
       sceneLabel:
           json['scene_label']?.toString() ??
