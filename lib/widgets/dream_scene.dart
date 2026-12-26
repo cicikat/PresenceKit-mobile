@@ -7,11 +7,13 @@ import 'moonlit_scene.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../controllers/dream_controller.dart';
+import '../controllers/dream_rpg_controller.dart';
 import '../models/app_models.dart';
 import '../l10n/l10n.dart';
 import 'chat_widgets.dart';
 import 'dream_widgets.dart';
 import 'dream_entrance_panel.dart';
+import 'dream_rpg_view.dart';
 import 'dream_scene_card.dart';
 import 'dream_book.dart';
 import 'common_widgets.dart';
@@ -78,6 +80,18 @@ class DreamPage extends StatelessWidget {
     final usable = !busy && !controller.waitingForChoice && !closing;
     final connected = state != null;
     void openBook() => showDreamBook(context, controller, c);
+    if (active && !closing && state?.dreamMode == 'rpg') {
+      return _RpgDreamHost(
+        key: ValueKey((controller.bookGeneration, state?.dreamId)),
+        c: c,
+        dreamId: state?.dreamId ?? '',
+        dreamController: controller,
+        profileDisplayName: profileDisplayName,
+        onOpenDrawer: onOpenDrawer,
+        onWake: onWake,
+        onOpenBook: controller.canReadBook ? openBook : null,
+      );
+    }
     return Stack(
       children: [
         Column(
@@ -438,6 +452,62 @@ class DreamPage extends StatelessWidget {
             ),
           ),
       ],
+    );
+  }
+}
+
+class _RpgDreamHost extends StatefulWidget {
+  const _RpgDreamHost({
+    super.key,
+    required this.c,
+    required this.dreamId,
+    required this.dreamController,
+    required this.profileDisplayName,
+    required this.onOpenDrawer,
+    required this.onWake,
+    this.onOpenBook,
+  });
+
+  final YxPalette c;
+  final String dreamId;
+  final DreamController dreamController;
+  final String profileDisplayName;
+  final VoidCallback onOpenDrawer;
+  final VoidCallback onWake;
+  final VoidCallback? onOpenBook;
+
+  @override
+  State<_RpgDreamHost> createState() => _RpgDreamHostState();
+}
+
+class _RpgDreamHostState extends State<_RpgDreamHost> {
+  late DreamRpgController _rpg = widget.dreamController.createRpgController();
+
+  @override
+  void didUpdateWidget(covariant _RpgDreamHost oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.dreamId != widget.dreamId ||
+        !identical(oldWidget.dreamController, widget.dreamController)) {
+      _rpg.dispose();
+      _rpg = widget.dreamController.createRpgController();
+    }
+  }
+
+  @override
+  void dispose() {
+    _rpg.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return DreamRpgView(
+      c: widget.c,
+      controller: _rpg,
+      profileDisplayName: widget.profileDisplayName,
+      onOpenDrawer: widget.onOpenDrawer,
+      onWake: widget.onWake,
+      onOpenBook: widget.onOpenBook,
     );
   }
 }

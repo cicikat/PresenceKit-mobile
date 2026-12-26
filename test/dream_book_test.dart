@@ -30,6 +30,7 @@ class BookBackend extends DreamBackend {
           {
             'char_id': 'one',
             'dream_id': 'book-1',
+            'dream_mode': 'rpg',
             'summary_title': '海边的信',
             'summary_preview': '有一封信。',
           },
@@ -39,6 +40,8 @@ class BookBackend extends DreamBackend {
         'dream_id': dreamId,
         'messages': [
           {'role': 'assistant', 'content': '潮水退了。'},
+          {'lane': 'kp', 'kind': 'resolution', 'content': '<C>旧线索</C>'},
+          {'lane': 'shared', 'kind': 'new_kind', 'content': '落日'},
         ],
       },
     };
@@ -125,6 +128,10 @@ void main() {
       await tester.tap(find.text('海边的信'));
       await tester.pumpAndSettle();
       expect(find.text('潮水退了。'), findsOneWidget);
+      expect(find.text('<C>旧线索</C>'), findsOneWidget);
+      expect(find.text('主持人'), findsOneWidget);
+      expect(find.text('共同'), findsOneWidget);
+      expect(find.byType(TextField), findsNothing);
       expect(b.reads, 2);
       expect(b.enters + b.exits + b.wakes, 0);
       await tester.binding.handlePopRoute();

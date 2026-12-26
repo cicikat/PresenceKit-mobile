@@ -186,18 +186,12 @@ class DreamModePreparation extends StatelessWidget {
               style: serif(c, 13, color: c.ink2),
             ),
           ),
-          TextButton(
-            onPressed: onRetryScenarios,
-            child: Text(l.retryAction),
-          ),
+          TextButton(onPressed: onRetryScenarios, child: Text(l.retryAction)),
         ],
       );
     }
     if (scenarios.isEmpty) {
-      return Text(
-        l.dreamScenarioEmpty,
-        style: serif(c, 13, color: c.ink2),
-      );
+      return Text(l.dreamScenarioEmpty, style: serif(c, 13, color: c.ink2));
     }
     final validSelected = scenarios.any((s) => s.id == selectedScriptId)
         ? selectedScriptId
@@ -205,12 +199,10 @@ class DreamModePreparation extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          l.dreamScenarioPickTitle,
-          style: mono(c, 11, color: c.ink3),
-        ),
+        Text(l.dreamScenarioPickTitle, style: mono(c, 11, color: c.ink3)),
         const SizedBox(height: 6),
         DropdownButtonFormField<String>(
+          dropdownColor: c.surface,
           value: validSelected,
           isExpanded: true,
           decoration: InputDecoration(
@@ -237,7 +229,13 @@ class DreamModePreparation extends StatelessWidget {
                 value: item.id,
                 child: Text(
                   item.title,
-                  style: serif(c, 14, color: c.ink1),
+                  style: serif(
+                    c,
+                    14,
+                    color: c.surface.computeLuminance() < .2
+                        ? Colors.white
+                        : c.ink1,
+                  ),
                   overflow: TextOverflow.ellipsis,
                 ),
               ),
@@ -290,9 +288,7 @@ class _ModeTile extends StatelessWidget {
         ? c.characterSoft.withValues(alpha: spec.muted ? 0.45 : 0.82)
         : c.surfaceSoft.withValues(alpha: spec.muted ? 0.36 : 0.62);
     final titleColor = spec.muted ? c.ink2 : c.ink1;
-    final iconColor = selected
-        ? (spec.muted ? c.ink2 : c.character)
-        : c.ink3;
+    final iconColor = selected ? (spec.muted ? c.ink2 : c.character) : c.ink3;
 
     return Material(
       color: bgColor,
@@ -475,6 +471,7 @@ class _DreamPrefsAccordion extends StatelessWidget {
             flex: 3,
             child: DropdownButtonHideUnderline(
               child: DropdownButton<String>(
+                dropdownColor: c.surface,
                 isExpanded: true,
                 isDense: true,
                 value: value,
@@ -484,7 +481,13 @@ class _DreamPrefsAccordion extends StatelessWidget {
                       value: entry.key,
                       child: Text(
                         entry.value,
-                        style: serif(c, 13, color: c.ink1),
+                        style: serif(
+                          c,
+                          13,
+                          color: c.surface.computeLuminance() < .2
+                              ? Colors.white
+                              : c.ink1,
+                        ),
                         overflow: TextOverflow.ellipsis,
                       ),
                     ),

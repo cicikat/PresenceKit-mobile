@@ -4,6 +4,7 @@ import 'package:flutter/widgets.dart';
 
 import '../models/app_models.dart';
 import 'chat_controller.dart';
+import 'dream_rpg_controller.dart';
 import '../services/backend_client.dart';
 
 class DreamController extends ChangeNotifier {
@@ -54,6 +55,12 @@ class DreamController extends ChangeNotifier {
   bool get canReadBook =>
       _accessToken != null && (_charId()?.trim().isNotEmpty ?? false);
   int get bookGeneration => _generation;
+
+  /// Creates an isolated RPG controller bound to the same node and token.
+  DreamRpgController createRpgController() => DreamRpgController(
+    backend: _backend,
+    token: () => _accessToken,
+  );
 
   bool get canEnterSelectedMode {
     switch (selectedMode) {
@@ -173,7 +180,8 @@ class DreamController extends ChangeNotifier {
       return;
     }
     final token = _accessToken;
-    if (card == null ||
+    if (state?.dreamMode == 'rpg' ||
+        card == null ||
         !card.canSubmit ||
         token == null ||
         sending ||
@@ -193,7 +201,8 @@ class DreamController extends ChangeNotifier {
   Future<void> saveSceneCheckpoint() async {
     final card = state?.sceneCard;
     final token = _accessToken;
-    if (card == null ||
+    if (state?.dreamMode == 'rpg' ||
+        card == null ||
         !card.canSave ||
         !card.canSubmit ||
         token == null ||
@@ -266,6 +275,7 @@ class DreamController extends ChangeNotifier {
     final dreamId = current?.dreamId;
     final token = _accessToken;
     if (current == null ||
+        current.dreamMode == 'rpg' ||
         pace == null ||
         dreamId == null ||
         token == null ||
@@ -576,6 +586,7 @@ class DreamController extends ChangeNotifier {
   }
 
   void send(String text) {
+    if (state?.dreamMode == 'rpg') return;
     final message = text.trim();
     if (message.isEmpty || state?.status != 'DREAM_ACTIVE') return;
     if (sending || transitioning || _accessToken == null) return;

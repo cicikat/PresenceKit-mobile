@@ -7134,6 +7134,126 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'已收录 {count} 个结局'**
   String dreamGallerySummary(int count);
+
+  /// No description provided for @dreamRpgLaneCharacter.
+  ///
+  /// In zh, this message translates to:
+  /// **'角色'**
+  String get dreamRpgLaneCharacter;
+
+  /// No description provided for @dreamRpgLaneHost.
+  ///
+  /// In zh, this message translates to:
+  /// **'主持人'**
+  String get dreamRpgLaneHost;
+
+  /// No description provided for @dreamRpgLaneShared.
+  ///
+  /// In zh, this message translates to:
+  /// **'共同'**
+  String get dreamRpgLaneShared;
+
+  /// No description provided for @dreamRpgLoadEarlier.
+  ///
+  /// In zh, this message translates to:
+  /// **'查看更早记录'**
+  String get dreamRpgLoadEarlier;
+
+  /// No description provided for @dreamRpgEmptyLane.
+  ///
+  /// In zh, this message translates to:
+  /// **'这一边还没有记录。'**
+  String get dreamRpgEmptyLane;
+
+  /// No description provided for @dreamRpgCharacterInputHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'对角色说或行动…'**
+  String get dreamRpgCharacterInputHint;
+
+  /// No description provided for @dreamRpgHostInputHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'向主持人提问或说明意图…'**
+  String get dreamRpgHostInputHint;
+
+  /// No description provided for @dreamRpgCorrectionTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'修正这一回合'**
+  String get dreamRpgCorrectionTitle;
+
+  /// No description provided for @dreamRpgCorrectionHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'补充细节或说明希望调整的地方'**
+  String get dreamRpgCorrectionHint;
+
+  /// No description provided for @dreamRpgOpClarify.
+  ///
+  /// In zh, this message translates to:
+  /// **'补充说明'**
+  String get dreamRpgOpClarify;
+
+  /// No description provided for @dreamRpgOpRetcon.
+  ///
+  /// In zh, this message translates to:
+  /// **'回溯修改'**
+  String get dreamRpgOpRetcon;
+
+  /// No description provided for @dreamRpgOpBranch.
+  ///
+  /// In zh, this message translates to:
+  /// **'从此分叉'**
+  String get dreamRpgOpBranch;
+
+  /// No description provided for @dreamRpgReadOnlyNotice.
+  ///
+  /// In zh, this message translates to:
+  /// **'当前局势需要恢复，暂时只能查看。'**
+  String get dreamRpgReadOnlyNotice;
+
+  /// No description provided for @dreamRpgPartialRead.
+  ///
+  /// In zh, this message translates to:
+  /// **'部分记录未能读取，已保留可读内容。'**
+  String get dreamRpgPartialRead;
+
+  /// No description provided for @dreamRpgPartialTurn.
+  ///
+  /// In zh, this message translates to:
+  /// **'世界结果已记下，但角色暂未回应。'**
+  String get dreamRpgPartialTurn;
+
+  /// No description provided for @dreamRpgRevisionConflict.
+  ///
+  /// In zh, this message translates to:
+  /// **'场景刚有更新，已刷新。请确认后再提交。'**
+  String get dreamRpgRevisionConflict;
+
+  /// No description provided for @dreamRpgRetryConflict.
+  ///
+  /// In zh, this message translates to:
+  /// **'这次提交与先前记录冲突，请重新输入。'**
+  String get dreamRpgRetryConflict;
+
+  /// No description provided for @dreamRpgSessionReloaded.
+  ///
+  /// In zh, this message translates to:
+  /// **'梦境状态已切换，正在重新载入。'**
+  String get dreamRpgSessionReloaded;
+
+  /// No description provided for @dreamRpgHostUnavailable.
+  ///
+  /// In zh, this message translates to:
+  /// **'主持人暂时没有回应，你的草稿已保留。'**
+  String get dreamRpgHostUnavailable;
+
+  /// No description provided for @dreamRpgNotActive.
+  ///
+  /// In zh, this message translates to:
+  /// **'当前没有进行中的跑团梦境。'**
+  String get dreamRpgNotActive;
 }
 
 class _AppLocalizationsDelegate

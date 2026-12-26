@@ -1,6 +1,6 @@
 # 75 梦境交互场景卡、剧本进度与收集册
 
-> 状态：`open`
+> 状态：`observe`（手机端实现及回归已完成，真机与真实后端联调未运行）
 > 优先级：`medium`
 > 依赖：`74-dream-modes-entry.md`
 > 并行关系：可与 `76-dream-rpg-mode.md`、`77-settings-scope-cleanup.md` 并行施工
@@ -42,7 +42,7 @@
 ### M3：测试与文档
 - [x] 新增/补充 `test/dream_scene_card_test.dart`：解析兼容（缺字段/畸形字段）、`fill` 不发请求、`send`/`state`/`save`/`pace` 请求体精确字段、`409` 过期恢复、禁用重复提交。
 - [x] 回归既有 `test/dream_book_test.dart`、`test/dream_regression_test.dart`、`test/dream_appearance_test.dart`。
-- [ ] 同步更新 `docs/backend/integration.md` 与 `docs/known-issues.md`。
+- [x] 同步更新 `docs/backend/integration.md` 与 `docs/known-issues.md`。
 
 ## 预期涉及文件
 

@@ -3744,4 +3744,64 @@ class AppLocalizationsZh extends AppLocalizations {
   String dreamGallerySummary(int count) {
     return '已收录 $count 个结局';
   }
+
+  @override
+  String get dreamRpgLaneCharacter => '角色';
+
+  @override
+  String get dreamRpgLaneHost => '主持人';
+
+  @override
+  String get dreamRpgLaneShared => '共同';
+
+  @override
+  String get dreamRpgLoadEarlier => '查看更早记录';
+
+  @override
+  String get dreamRpgEmptyLane => '这一边还没有记录。';
+
+  @override
+  String get dreamRpgCharacterInputHint => '对角色说或行动…';
+
+  @override
+  String get dreamRpgHostInputHint => '向主持人提问或说明意图…';
+
+  @override
+  String get dreamRpgCorrectionTitle => '修正这一回合';
+
+  @override
+  String get dreamRpgCorrectionHint => '补充细节或说明希望调整的地方';
+
+  @override
+  String get dreamRpgOpClarify => '补充说明';
+
+  @override
+  String get dreamRpgOpRetcon => '回溯修改';
+
+  @override
+  String get dreamRpgOpBranch => '从此分叉';
+
+  @override
+  String get dreamRpgReadOnlyNotice => '当前局势需要恢复，暂时只能查看。';
+
+  @override
+  String get dreamRpgPartialRead => '部分记录未能读取，已保留可读内容。';
+
+  @override
+  String get dreamRpgPartialTurn => '世界结果已记下，但角色暂未回应。';
+
+  @override
+  String get dreamRpgRevisionConflict => '场景刚有更新，已刷新。请确认后再提交。';
+
+  @override
+  String get dreamRpgRetryConflict => '这次提交与先前记录冲突，请重新输入。';
+
+  @override
+  String get dreamRpgSessionReloaded => '梦境状态已切换，正在重新载入。';
+
+  @override
+  String get dreamRpgHostUnavailable => '主持人暂时没有回应，你的草稿已保留。';
+
+  @override
+  String get dreamRpgNotActive => '当前没有进行中的跑团梦境。';
 }

@@ -1779,5 +1779,25 @@
         "type": "int"
       }
     }
-  }
+  },
+  "dreamRpgLaneCharacter": "角色",
+  "dreamRpgLaneHost": "主持人",
+  "dreamRpgLaneShared": "共同",
+  "dreamRpgLoadEarlier": "查看更早记录",
+  "dreamRpgEmptyLane": "这一边还没有记录。",
+  "dreamRpgCharacterInputHint": "对角色说或行动…",
+  "dreamRpgHostInputHint": "向主持人提问或说明意图…",
+  "dreamRpgCorrectionTitle": "修正这一回合",
+  "dreamRpgCorrectionHint": "补充细节或说明希望调整的地方",
+  "dreamRpgOpClarify": "补充说明",
+  "dreamRpgOpRetcon": "回溯修改",
+  "dreamRpgOpBranch": "从此分叉",
+  "dreamRpgReadOnlyNotice": "当前局势需要恢复，暂时只能查看。",
+  "dreamRpgPartialRead": "部分记录未能读取，已保留可读内容。",
+  "dreamRpgPartialTurn": "世界结果已记下，但角色暂未回应。",
+  "dreamRpgRevisionConflict": "场景刚有更新，已刷新。请确认后再提交。",
+  "dreamRpgRetryConflict": "这次提交与先前记录冲突，请重新输入。",
+  "dreamRpgSessionReloaded": "梦境状态已切换，正在重新载入。",
+  "dreamRpgHostUnavailable": "主持人暂时没有回应，你的草稿已保留。",
+  "dreamRpgNotActive": "当前没有进行中的跑团梦境。"
 }

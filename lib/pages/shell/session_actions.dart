@@ -14,7 +14,7 @@ class ShellSessionActions {
     final controller = host.dreamController;
     final generation = controller.bookGeneration;
     if (controller.transitioning || controller.entering) return;
-    if (controller.closing) {
+    if (controller.closing || controller.state?.dreamMode == 'rpg') {
       await exitDreamAndRoute(destination);
       return;
     }

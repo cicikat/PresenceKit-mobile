@@ -1,6 +1,6 @@
 # 77 系统设置瘦身与能力控制面归位
 
-> 状态：`open`
+> 状态：`observe`（手机端实现及回归已完成，真机与真实后端联调未运行）
 > 优先级：`medium`
 > 依赖：无（撤下 `SettingsDreamSection` 玩法参数一项需在 `74-dream-modes-entry.md` 接好入梦准备区后收尾，其余项可立即独立施工）
 > 并行关系：可与 74、75、76 并行施工
@@ -42,7 +42,7 @@
 ### M3：文档与三面闭环核查
 - [x] 三面闭环核查：后端管理面板本就持有模型路由切换与 Dream 破限/世界书配置；桌面端不受影响；无后端接口变更。
 - [x] 更新 `docs/backend/integration.md` 首段模型路由说明为只读展示。
-- [ ] 更新 `docs/known-issues.md` 对应条目与密码保险箱 `admin` scope 备注（将在 75/76 完成后统一收口）。
+- [x] 更新 `docs/known-issues.md` 对应条目与密码保险箱 `admin` scope 备注。
 
 ## 预期涉及文件
 

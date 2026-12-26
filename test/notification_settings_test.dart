@@ -394,26 +394,19 @@ void main() {
     expect(calls, isNot(contains('setBackgroundNotificationsEnabled')));
   });
 
-  testWidgets(
-    'dark routing and dream choices have white text on dark surfaces',
-    (tester) async {
-      await open(tester, page: true, dark: true);
-      final module = find.text('梦境设置');
-      await tester.ensureVisible(module);
-      await tester.tap(module);
-      await tester.pumpAndSettle();
-      expect(find.byType(DropdownButton<String>), findsNWidgets(4));
-      for (final finder in [
-        find.text('routing probe'),
-        find.byType(DropdownButton<String>).first,
-        find.byType(FilterChip).first,
-      ]) {
-        final scheme = Theme.of(tester.element(finder)).colorScheme;
-        expect(scheme.onSurface, Colors.white);
-        expect(scheme.surface.computeLuminance(), lessThan(.2));
-      }
-    },
-  );
+  testWidgets('dark routing stays readable and dream controls leave settings', (
+    tester,
+  ) async {
+    await open(tester, page: true, dark: true);
+    expect(find.text('梦境设置'), findsNothing);
+    expect(find.byType(DropdownButton<String>), findsNothing);
+    expect(find.byType(FilterChip), findsNothing);
+    final scheme = Theme.of(
+      tester.element(find.text('routing probe')),
+    ).colorScheme;
+    expect(scheme.onSurface, Colors.white);
+    expect(scheme.surface.computeLuminance(), lessThan(.2));
+  });
 
   testWidgets('320px bar has one master, optional controls only while active', (
     tester,

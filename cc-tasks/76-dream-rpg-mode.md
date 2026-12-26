@@ -1,6 +1,6 @@
 # 76 手机端 RPG 梦境模式接入
 
-> 状态：`open`
+> 状态：`observe`（手机端实现及回归已完成，真机与真实后端联调未运行）
 > 优先级：`medium`
 > 依赖：`74-dream-modes-entry.md`
 > 并行关系：可与 `75-dream-scene-card-and-scenario.md`、`77-settings-scope-cleanup.md` 并行施工
@@ -42,22 +42,31 @@
 ## 任务清单
 
 ### M1：RPG 模型、API 与独立控制器
-- [ ] 新建 `lib/models/dream_rpg_models.dart`：`RpgSessionState`、`RpgEntry`、`RpgTranscriptPage`、`RpgTurnResult`、`RpgCorrectionResult`、`RpgErrorCode` 映射（兼容未知 `kind` 与扩展字段）。
-- [ ] 新建 `lib/services/api/dream_rpg_api.dart`（mixin 接入 `BackendClient`）：封装 `loadRpgState`、`loadRpgTranscript`、`submitRpgTurn`、`submitRpgCorrection`。
-- [ ] 新建 `lib/controllers/dream_rpg_controller.dart`：管理 `session`、`scene`、`entries`、分页游标、当前 `lane`、草稿保留、`in_flight` 幂等请求体缓存、错误码状态机与 `session_health` 只读锁；切角色/登出/退出时完整清理。
+- [x] 新建 `lib/models/dream_rpg_models.dart`：`RpgSessionState`、`RpgEntry`、`RpgTranscriptPage`、`RpgTurnResult`、`RpgCorrectionResult`、`RpgErrorCode` 映射（兼容未知 `kind` 与扩展字段）。
+- [x] 新建 `lib/services/api/dream_rpg_api.dart`（mixin 接入 `BackendClient`）：封装 `loadRpgState`、`loadRpgTranscript`、`submitRpgTurn`、`submitRpgCorrection`。
+- [x] 新建 `lib/controllers/dream_rpg_controller.dart`：管理 `session`、`scene`、`entries`、分页游标、当前 `lane`、草稿保留、`in_flight` 幂等请求体缓存、错误码状态机与 `session_health` 只读锁；切角色/登出/退出时完整清理。
 
 ### M2：手机端双通道 UI
-- [ ] 新建 `lib/widgets/dream_rpg_view.dart`：顶部场景摘要与状态提示（不露内部 ID）、`角色` / `KP` 分段切换（默认选中 `角色`，`shared` 条目在两条视图均按时间顺序呈现或独立共享条）、分页加载更早记录、底部按当前 `lane` 提交的输入栏。
-- [ ] 修正操作入口：长按或条目菜单支持发起 `clarify` / `retcon` / `branch`（提交前展示目标与说明，处理 CAS 冲突刷新）。
-- [ ] 处理 `partial` 回合（保留已返回条目与失败提示）、`partial_read`、只读恢复态与 `dream_scene.dart` 路由切换（当 `dreamMode == 'rpg'` 时渲染 `DreamRpgView`）。
-- [ ] 确认 `dream_book.dart` 回放 RPG 归档时按 `lane` / `kind` 正确渲染且保持纯只读不可继续。
-- [ ] 全部新增文案维护 `app_zh.arb` 与 `app_en.arb`，执行 `flutter gen-l10n`。
+- [x] 新建 `lib/widgets/dream_rpg_view.dart`：顶部场景摘要与状态提示（不露内部 ID）、`角色` / `KP` 分段切换（默认选中 `角色`，`shared` 条目在两条视图均按时间顺序呈现或独立共享条）、分页加载更早记录、底部按当前 `lane` 提交的输入栏。
+- [x] 修正操作入口：长按或条目菜单支持发起 `clarify` / `retcon` / `branch`（提交前展示目标与说明，处理 CAS 冲突刷新）。
+- [x] 处理 `partial` 回合（保留已返回条目与失败提示）、`partial_read`、只读恢复态与 `dream_scene.dart` 路由切换（当 `dreamMode == 'rpg'` 时渲染 `DreamRpgView`）。
+- [x] 确认 `dream_book.dart` 回放 RPG 归档时按 `lane` / `kind` 正确渲染且保持纯只读不可继续。
+- [x] 全部新增文案维护 `app_zh.arb` 与 `app_en.arb`，执行 `flutter gen-l10n`。
 
 ### M3：测试与文档
-- [ ] 新增 `test/dream_rpg_controller_test.dart`：capability 门控、lane 隔离不串栏、`request_id` 重试 body 一致性、`RPG_ROUND_BUSY` 退避重试、`RPG_REVISION_CONFLICT` 不静默重放、`RPG_DREAM_ID_MISMATCH` 重载、`uncertain` 只读锁、禁止调用 `/dream/chat`、`<C>` 标记纯文本安全。
-- [ ] 新增 `test/dream_rpg_widget_test.dart`：窄屏切换 `角色`/`KP`、草稿在失败后保留、归档回放只读无输入栏。
-- [ ] 更新 `docs/backend/integration.md`（补 RPG 消费端点）与 `docs/known-issues.md`。
-- [ ] 建议同步提示：后端 `docs/contracts/rpg-dream-client-guide.md` 顶部「暂停维护」标注已过期（跨仓文档仅作备注或另行同步）。
+- [x] 新增 `test/dream_rpg_controller_test.dart`：capability 门控、lane 隔离不串栏、`request_id` 重试 body 一致性、`RPG_ROUND_BUSY` 退避重试、`RPG_REVISION_CONFLICT` 不静默重放、`RPG_DREAM_ID_MISMATCH` 重载、`uncertain` 只读锁、禁止调用 `/dream/chat`、`<C>` 标记纯文本安全。
+- [x] 新增 `test/dream_rpg_widget_test.dart`：窄屏切换 `角色`/`KP`、草稿在失败后保留、归档回放只读无输入栏。
+- [x] 更新 `docs/backend/integration.md`（补 RPG 消费端点）与 `docs/known-issues.md`。
+- [x] 建议同步提示：后端 `docs/contracts/rpg-dream-client-guide.md` 顶部「暂停维护」标注已过期（跨仓文档仅作备注或另行同步）。
+
+### 验证依据
+
+- Flutter 静态分析无问题。梦境、路由、设置、聊天恢复、发件箱期限及聊天交互相关 13 个测试文件共 164 项通过。
+- 状态恢复与重试见 DreamRpgController.load、_dispatch 和 retryPending。切换身份或退出时，DreamPage 按 bookGeneration 和 dreamId 重建或销毁控制器。ShellSessionActions.wakeFromDream 对跑团直接调用退出。
+- DreamRpgView._showCorrectionDialog 使用回合响应中的 round_id，保留本次会话的关联映射。重进后的旧记录若没有目标回合号，不按 revision 推算。梦册只读测试见 dream_book_test.dart。
+- dream_modes_entry_test.dart 覆盖能力门控和深色偏好，dream_rpg_controller_test.dart 覆盖冲突、重试、只读与部分恢复，dream_rpg_widget_test.dart 覆盖 360dp 双通道、纯文本、草稿和网络重试。中英文资源已生成。
+- 已核对后端 dream_rpg.py、rpg_runtime.py 与桌面 RpgDreamPanel.tsx。复用现有能力和管理端配置，不新增路由开关、设备权限、持久化队列或后台服务。后端指南的过期说明已在 integration.md 标记，未修改其他仓库。
+- [ ] 真实后端、手机双通道与退出归档联调（ADB 未发现设备）。
 
 ## 预期涉及文件
 

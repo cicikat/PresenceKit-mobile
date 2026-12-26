@@ -82,40 +82,43 @@ void main() {
     expect(withRpg.supportsMode('rpg'), isTrue);
   });
 
-  test('mirror slot never sends enter request and scenario passes script_id', () async {
-    final backend = _EntryBackend();
-    final ctrl = DreamController(
-      backend: () => backend,
-      token: () => 't',
-      charId: () => 'c1',
-    );
-    await ctrl.loadCapabilities();
-    await ctrl.loadScenarios();
-    expect(ctrl.selectedScriptId, 'rain_station');
+  test(
+    'mirror slot never sends enter request and scenario passes script_id',
+    () async {
+      final backend = _EntryBackend();
+      final ctrl = DreamController(
+        backend: () => backend,
+        token: () => 't',
+        charId: () => 'c1',
+      );
+      await ctrl.loadCapabilities();
+      await ctrl.loadScenarios();
+      expect(ctrl.selectedScriptId, 'rain_station');
 
-    ctrl.selectMode('mirror');
-    expect(ctrl.canEnterSelectedMode, isFalse);
-    await ctrl.enter();
-    expect(backend.enterCalls, 0);
+      ctrl.selectMode('mirror');
+      expect(ctrl.canEnterSelectedMode, isFalse);
+      await ctrl.enter();
+      expect(backend.enterCalls, 0);
 
-    ctrl.selectMode('rpg');
-    expect(ctrl.canEnterSelectedMode, isFalse);
-    await ctrl.enter();
-    expect(backend.enterCalls, 0);
+      ctrl.selectMode('rpg');
+      expect(ctrl.canEnterSelectedMode, isFalse);
+      await ctrl.enter();
+      expect(backend.enterCalls, 0);
 
-    ctrl.selectMode('scenario');
-    expect(ctrl.canEnterSelectedMode, isTrue);
-    await ctrl.enter();
-    expect(backend.enterCalls, 1);
-    expect(backend.lastMode, 'scenario');
-    expect(backend.lastScript, 'rain_station');
+      ctrl.selectMode('scenario');
+      expect(ctrl.canEnterSelectedMode, isTrue);
+      await ctrl.enter();
+      expect(backend.enterCalls, 1);
+      expect(backend.lastMode, 'scenario');
+      expect(backend.lastScript, 'rain_station');
 
-    ctrl.invalidateLocalSession(clearSettings: true);
-    expect(ctrl.selectedMode, 'sandbox');
-    expect(ctrl.selectedScriptId, isNull);
-    expect(ctrl.scenarios, isEmpty);
-    ctrl.dispose();
-  });
+      ctrl.invalidateLocalSession(clearSettings: true);
+      expect(ctrl.selectedMode, 'sandbox');
+      expect(ctrl.selectedScriptId, isNull);
+      expect(ctrl.scenarios, isEmpty);
+      ctrl.dispose();
+    },
+  );
 
   test('rpg enters when capability enabled and script chosen', () async {
     final backend = _EntryBackend()
@@ -143,14 +146,14 @@ void main() {
     addTearDown(tester.view.resetDevicePixelRatio);
 
     var mode = 'mirror';
-    await tester.pumpWidget(
+    Future<void> render() => tester.pumpWidget(
       MaterialApp(
         locale: const Locale('zh'),
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
         home: Scaffold(
           body: DreamEntrance(
-            c: YxPalette.light,
+            c: YxPalette.dark,
             name: '阿屿',
             loading: false,
             entering: false,
@@ -160,7 +163,7 @@ void main() {
             enterLabel: '入梦',
             onEnter: () {},
             preparation: DreamModePreparation(
-              c: YxPalette.light,
+              c: YxPalette.dark,
               selectedMode: mode,
               capabilities: const DreamCapabilities(
                 supportedModes: ['sandbox', 'scenario', 'rpg'],
@@ -186,6 +189,7 @@ void main() {
         ),
       ),
     );
+    await render();
     await tester.pumpAndSettle();
 
     expect(find.byKey(const ValueKey('dream-mode-sandbox')), findsOneWidget);
@@ -195,5 +199,20 @@ void main() {
     expect(tester.takeException(), isNull);
     final button = tester.widget<FilledButton>(find.byType(FilledButton));
     expect(button.onPressed, isNull);
+    await tester.tap(find.byKey(const ValueKey('dream-mode-sandbox')));
+    await render();
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('下次入梦偏好'));
+    await tester.tap(find.text('下次入梦偏好'));
+    await tester.pumpAndSettle();
+    final choices = find.byType(DropdownButton<String>);
+    expect(choices, findsNWidgets(4));
+    for (final dropdown in tester.widgetList<DropdownButton<String>>(choices)) {
+      expect(dropdown.dropdownColor!.computeLuminance(), lessThan(.2));
+      for (final item in dropdown.items!) {
+        expect((item.child as Text).style!.color, Colors.white);
+      }
+    }
+    expect(tester.takeException(), isNull);
   });
 }

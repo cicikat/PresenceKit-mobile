@@ -1779,5 +1779,25 @@
         "type": "int"
       }
     }
-  }
+  },
+  "dreamRpgLaneCharacter": "Character",
+  "dreamRpgLaneHost": "Host",
+  "dreamRpgLaneShared": "Shared",
+  "dreamRpgLoadEarlier": "Load earlier",
+  "dreamRpgEmptyLane": "Nothing here yet.",
+  "dreamRpgCharacterInputHint": "Speak or act with your character…",
+  "dreamRpgHostInputHint": "Ask the host or clarify intent…",
+  "dreamRpgCorrectionTitle": "Revise this round",
+  "dreamRpgCorrectionHint": "Add a detail or describe the change",
+  "dreamRpgOpClarify": "Clarify",
+  "dreamRpgOpRetcon": "Retcon",
+  "dreamRpgOpBranch": "Branch",
+  "dreamRpgReadOnlyNotice": "This session needs recovery and is currently read-only.",
+  "dreamRpgPartialRead": "Some entries could not be read. Showing readable ones.",
+  "dreamRpgPartialTurn": "World result recorded, but the character did not reply.",
+  "dreamRpgRevisionConflict": "The scene changed and was refreshed. Please confirm before sending again.",
+  "dreamRpgRetryConflict": "This request conflicted with a previous submission.",
+  "dreamRpgSessionReloaded": "Dream session changed. Reloading.",
+  "dreamRpgHostUnavailable": "The host did not respond. Your draft is preserved.",
+  "dreamRpgNotActive": "No active RPG dream session."
 }

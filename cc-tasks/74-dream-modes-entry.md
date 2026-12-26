@@ -1,6 +1,6 @@
 # 74 梦境四模式能力发现与扉页入梦准备区
 
-> 状态：`open`
+> 状态：`observe`（手机端实现及回归已完成，真机与真实后端联调未运行）
 > 优先级：`high`
 > 依赖：无（75、76 的前置；与 77 的设置迁移项收尾对齐）
 > 并行关系：可与 `77-settings-scope-cleanup.md` 并行施工（先留接口，待本单合入后由 77 撤下系统设置里的旧入口）
@@ -44,7 +44,7 @@
 
 ### M3：回归与文档
 - [x] 补充单元测试与组件测试（`test/dream_modes_entry_test.dart`、`test/dream_regression_test.dart`）：18/18 passed；`flutter analyze` 无问题。
-- [ ] 更新 `docs/known-issues.md` 中「Dream 设置未与桌面全量对齐」相关描述（将在 77/75/76 完成后统一收口）。
+- [x] 更新 `docs/known-issues.md` 中「Dream 设置未与桌面全量对齐」相关描述。
 - [x] 更新 `docs/backend/integration.md` 中 Dream 消费端点分组（补 `GET /dream/capabilities`、`GET /dream/scenarios`）。
 
 > 状态备注：代码与自动化已通过，待真机连接真实后端验收四模式发现与入梦（`observe`）。

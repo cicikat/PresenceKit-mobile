@@ -12,6 +12,7 @@ import 'api/studio_api.dart';
 import 'api/backend_transport.dart';
 import 'api/chat_api.dart';
 import 'api/dream_api.dart';
+import 'api/dream_rpg_api.dart';
 import 'api/memory_api.dart';
 import 'api/settings_api.dart';
 import 'api/vault_api.dart';
@@ -30,6 +31,7 @@ class BackendClient extends BackendTransportCore
     with
         BackendChatApi,
         BackendDreamApi,
+        BackendDreamRpgApi,
         BackendActivityApi,
         BackendSettingsApi,
         BackendVaultApi,

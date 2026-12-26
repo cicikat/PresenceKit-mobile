@@ -89,6 +89,7 @@ Token 明文只在创建/轮换时返回一次；吊销、轮换均走后端 `/a
 | 后台查询 | `executions[].background`、`recent_results`、`history_revision` | 按当前会话和请求编号解除发送等待，历史变更主动补读。暂停保留已发送的输入，删除整轮才隐藏。 |
 | 上传 | `POST /upload/ingest` | ChatController.uploadFiles |
 | Dream | `GET /dream/capabilities`、`GET /dream/scenarios`、`GET /dream/state`、`POST /dream/enter|chat|exit|wake|resume`、`GET/PATCH /dream/settings`、`GET /dream/worlds`、`GET /dream/presets` | DreamController（`services/api/dream_api.dart`） |
+| RPG 梦境 | GET `/dream/rpg/state`、`/dream/rpg/transcript`，POST `/dream/rpg/turn`、`/dream/rpg/corrections` | DreamRpgController 与 BackendDreamRpgApi |
 | 活动与群聊 | `/activity/reading/*`、`/activity/gomoku/*`、`/activity/chess/*`、`/activity/dream_seed/*`、`/group/*`、`/group/{id}/dream/*` | BackendClient；字段以三仓总账为准 |
 | 花园/日记 | `GET /garden/state`、`GET /diary/list`、`GET /diary/{date}` | GardenController / DiaryController |
 | 创作空间 | `GET /spaces`、`GET /spaces/{id}`、`GET /studio/library`、`GET /studio/self-item` | StudioController（`services/api/studio_api.dart`） |
@@ -107,7 +108,9 @@ Token 明文只在创建/轮换时返回一次；吊销、轮换均走后端 `/a
 - 手机主对话走 `/mobile/chat`；桌面端保留 `/desktop/chat`。两者复用 Reality Chat Pipeline，手机端不直接读写后端 `data` 文件。
 - 主对话历史与桌面端一致，只走 `/chat-log/*`。接口由后端负责适配真实数据目录，手机端不再回退旧短期记忆路径。
 - Dream 使用 `/dream/*` 独立状态与对话接口；移动端 Dream 消息不混入主对话列表。
-- Reality Prompt Assets 严格使用 `/settings/prompt-assets`；Dream 世界书、世界层和破限严格使用 `/dream/settings`，两套配置不交叉提交。手机对 prompt-assets 只提供当前项选择与启停，不提供条目 CRUD；Dream 设置只提交修改字段，读取兼容旧 `jailbreak_preset`、写入使用 `jailbreak_presets`，本场梦境中禁用编辑。
+- 自然和剧本模式从状态读取场景卡、章节与收集摘要，场景选择和节奏控制走 POST `/dream/chat`。跑团要求能力列表含 rpg、rpg.available 为真且选定剧本。通过 `/dream/enter` 进入，按 dream_id 拉取记录，角色与主持人分别提交，共享事件两侧可见。退出直接调用 `/dream/exit`，梦册通过 `/dream/archive` 及其详情只读回放。
+- 跑团请求复用原始请求体和 request_id，忙时短暂等待后仅重试一次。版本冲突先刷新再由玩家确认。部分恢复或会话异常时仅可查看。接口以当前后端 admin/routers/dream_rpg.py 为准，后端 rpg-dream-client-guide.md 顶部的暂停维护说明已过期，待维护者同步。
+- Reality Prompt Assets 严格使用 `/settings/prompt-assets`；手机在入梦准备区通过 `/dream/settings` 修改世界层、记忆、感知与清明偏好，世界书与破限由管理端维护。手机对 prompt-assets 只提供当前项选择与启停，不提供条目 CRUD；Dream 设置只提交修改字段，读取兼容旧 `jailbreak_preset`、写入使用 `jailbreak_presets`，本场梦境中禁用编辑。
 - 跨来源消息身份：`POST /mobile/chat` 返回 persisted `turn_id`（可空）与传输 `msg_id`（非空）；有 persisted turn_id 时两者相等，否则 `msg_id` 为 minted transport，不得当作 reasoning turn_id。`GET /chat-log/{date}` 条目可带 `turn_id` 与 `media_refs`（kind/filename/sha256/availability）；手机历史对账有身份时只按 turn 匹配，旧无 ID 仍 clock+正文 fallback，不发明 ids。思考只用明确 `turn_id` 读 `GET /chat/turns/{turn_id}/reasoning`，沿用 mobile Bearer，不调用 admin 全局归档；发送/附件回复前占位，canonical turn_id 到达后读取。显示开关与默认展开为本机偏好。
 - 聊天媒体：`GET /chat/media/{sha256}`（chat）按 sha256 读取仍可恢复的原图/原文件；非法指纹 422，不可恢复 410，不返回磁盘路径。`POST /upload/ingest` 只回 `media_refs`。手机 `BackendClient.downloadChatMedia` 进程内缓存；本机 attachments 优先。生活记录源图生命周期不变（见 native-capabilities）。
 - 聊天产物 `artifacts[]`：完整 payload、下载/预览路径和 scope 见 [mobile-channel.md](../protocols/mobile-channel.md)；手机解析并渲染文件卡片（ChatArtifact），生成图（kind=image）复用 ChatImage 全屏缩放与系统保存器。手机当前对活动类结构化产物只按协议消费，不在此复制正文。

@@ -225,7 +225,12 @@ class _DreamBookState extends State<_DreamBook> {
                                 : CrossAxisAlignment.start,
                             children: [
                               Text(
-                                me ? l.dreamBookMe : l.dreamBookOther,
+                                me ? l.dreamBookMe : switch (row['lane']) {
+                                'kp' => l.dreamRpgLaneHost,
+                                'shared' => l.dreamRpgLaneShared,
+                                'character' => l.dreamRpgLaneCharacter,
+                                _ => l.dreamBookOther,
+                              },
                                 style: serif(c, 13, color: c.ink3),
                               ),
                               const SizedBox(height: 5),

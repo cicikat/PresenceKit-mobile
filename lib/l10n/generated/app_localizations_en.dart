@@ -3935,4 +3935,70 @@ class AppLocalizationsEn extends AppLocalizations {
   String dreamGallerySummary(int count) {
     return '$count endings collected';
   }
+
+  @override
+  String get dreamRpgLaneCharacter => 'Character';
+
+  @override
+  String get dreamRpgLaneHost => 'Host';
+
+  @override
+  String get dreamRpgLaneShared => 'Shared';
+
+  @override
+  String get dreamRpgLoadEarlier => 'Load earlier';
+
+  @override
+  String get dreamRpgEmptyLane => 'Nothing here yet.';
+
+  @override
+  String get dreamRpgCharacterInputHint => 'Speak or act with your character…';
+
+  @override
+  String get dreamRpgHostInputHint => 'Ask the host or clarify intent…';
+
+  @override
+  String get dreamRpgCorrectionTitle => 'Revise this round';
+
+  @override
+  String get dreamRpgCorrectionHint => 'Add a detail or describe the change';
+
+  @override
+  String get dreamRpgOpClarify => 'Clarify';
+
+  @override
+  String get dreamRpgOpRetcon => 'Retcon';
+
+  @override
+  String get dreamRpgOpBranch => 'Branch';
+
+  @override
+  String get dreamRpgReadOnlyNotice =>
+      'This session needs recovery and is currently read-only.';
+
+  @override
+  String get dreamRpgPartialRead =>
+      'Some entries could not be read. Showing readable ones.';
+
+  @override
+  String get dreamRpgPartialTurn =>
+      'World result recorded, but the character did not reply.';
+
+  @override
+  String get dreamRpgRevisionConflict =>
+      'The scene changed and was refreshed. Please confirm before sending again.';
+
+  @override
+  String get dreamRpgRetryConflict =>
+      'This request conflicted with a previous submission.';
+
+  @override
+  String get dreamRpgSessionReloaded => 'Dream session changed. Reloading.';
+
+  @override
+  String get dreamRpgHostUnavailable =>
+      'The host did not respond. Your draft is preserved.';
+
+  @override
+  String get dreamRpgNotActive => 'No active RPG dream session.';
 }
