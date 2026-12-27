@@ -5,76 +5,7 @@
 import 'chat_models.dart';
 import 'model_helpers.dart';
 
-class DreamCapabilities {
-  const DreamCapabilities({
-    this.supportedModes = const ['sandbox'],
-    this.rpgAvailable = false,
-    this.rpgContractVersion = '',
-    this.rpgMaxPrimaryCharacters = 1,
-  });
-
-  final List<String> supportedModes;
-  final bool rpgAvailable;
-  final String rpgContractVersion;
-  final int rpgMaxPrimaryCharacters;
-
-  bool supportsMode(String mode) {
-    if (mode == 'rpg') {
-      return rpgAvailable && supportedModes.contains('rpg');
-    }
-    return supportedModes.contains(mode);
-  }
-
-  factory DreamCapabilities.fromJson(Map<String, dynamic> json) {
-    final rawModes = json['supported_modes'];
-    final modes = rawModes is List
-        ? rawModes
-              .map((item) => item.toString().trim())
-              .where((item) => item.isNotEmpty)
-              .toList(growable: false)
-        : const ['sandbox'];
-    final rpg = json['rpg'] is Map
-        ? Map<String, dynamic>.from(json['rpg'] as Map)
-        : const <String, dynamic>{};
-    return DreamCapabilities(
-      supportedModes: modes.isEmpty ? const ['sandbox'] : modes,
-      rpgAvailable: rpg['available'] == true,
-      rpgContractVersion: rpg['contract_version']?.toString() ?? '',
-      rpgMaxPrimaryCharacters: modelActInt(rpg['max_primary_characters']) > 0
-          ? modelActInt(rpg['max_primary_characters'])
-          : 1,
-    );
-  }
-}
-
-class DreamScenarioOption {
-  const DreamScenarioOption({
-    required this.id,
-    required this.title,
-    this.progressable = true,
-    this.source = '',
-    this.graphVersion,
-  });
-
-  final String id;
-  final String title;
-  final bool progressable;
-  final String source;
-  final int? graphVersion;
-
-  factory DreamScenarioOption.fromJson(Map<String, dynamic> json) {
-    final id = json['id']?.toString().trim() ?? '';
-    final title = json['title']?.toString().trim() ?? '';
-    final gv = json['graph_version'];
-    return DreamScenarioOption(
-      id: id,
-      title: title.isEmpty ? id : title,
-      progressable: json['progressable'] != false,
-      source: json['source']?.toString() ?? '',
-      graphVersion: gv is int ? gv : int.tryParse(gv?.toString() ?? ''),
-    );
-  }
-}
+export 'dream_catalog.dart';
 
 class DreamSceneStatusItem {
   const DreamSceneStatusItem({required this.label, required this.value});
@@ -318,7 +249,9 @@ class DreamHandoff {
       }
       remaining -= text.runes.length;
       if (remaining < 0) return null;
-      messages.add(ChatMessage(role: user ? 'you' : 'him', text: text, time: ''));
+      messages.add(
+        ChatMessage(role: user ? 'you' : 'him', text: text, time: ''),
+      );
     }
     return DreamHandoff._(revision, List.unmodifiable(messages));
   }
@@ -393,7 +326,11 @@ class DreamState {
     final rawAnchors = json['symbolic_anchors'];
     final anchors = rawAnchors is List
         ? rawAnchors
-              .map((item) => item is Map ? item['label']?.toString() ?? '' : item.toString())
+              .map(
+                (item) => item is Map
+                    ? item['label']?.toString() ?? ''
+                    : item.toString(),
+              )
               .map((item) => item.trim())
               .where((item) => item.isNotEmpty)
               .take(6)
@@ -401,7 +338,8 @@ class DreamState {
         : const <String>[];
     return DreamState(
       handoffOffered: json.containsKey('handoff'),
-      handoff: json['status'] == 'DREAM_ACTIVE' &&
+      handoff:
+          json['status'] == 'DREAM_ACTIVE' &&
               rawDreamId != null &&
               rawDreamId.isNotEmpty &&
               const {'sandbox', 'scenario', 'mirror'}.contains(rawMode)
