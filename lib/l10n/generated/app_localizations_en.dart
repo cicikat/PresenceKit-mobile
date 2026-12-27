@@ -3615,6 +3615,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get dreamWake => 'Wake up';
 
   @override
+  String get chatSyncFailed =>
+      'Messages could not sync. Please try again later.';
+
+  @override
   String get chatConnectionBannerOffline =>
       'Unable to reach the server right now. Tap for details or retry.';
 

@@ -178,10 +178,20 @@ class ChatReceive {
         callbacks.notifyListeners();
         return;
       }
+      runtime.pollFailures = 0;
       runtime.mobileActive = result.active;
       runtime.mobileError = null;
       callbacks.notifyListeners();
-      await pollIfBackgroundUnavailable(source: source);
+      try {
+        await pollIfBackgroundUnavailable(source: source);
+      } catch (e) {
+        if (epoch != runtime.receiveEpoch ||
+            internalStaleDelivery(generation, origin, owner)) {
+          return;
+        }
+        runtime.syncError = e.toString();
+        callbacks.notifyListeners();
+      }
     } on BackendRequestCancelled {
       return;
     } on BackendException catch (e) {
@@ -251,6 +261,7 @@ class ChatReceive {
         epoch != runtime.receiveEpoch ||
         internalStaleDelivery(generation, origin, owner);
     runtime.receivingBackend = runtime.backend();
+    var requesting = false;
     try {
       await internalBindDeliveryScope();
       if (stale()) return;
@@ -273,6 +284,7 @@ class ChatReceive {
       while (runtime.seenIds.length > 200) {
         runtime.seenIds.removeAt(0);
       }
+      requesting = true;
       final result = await runtime.backend().pollMobile(
         token: token,
         after: runtime.lastAckedMobileSeq,
@@ -286,6 +298,11 @@ class ChatReceive {
         callbacks.notifyListeners();
         return;
       }
+      // Reachability is known before local persistence or acknowledgement.
+      requesting = false;
+      runtime.pollFailures = 0;
+      runtime.mobileActive = true;
+      runtime.mobileError = null;
       final messages = result.messages;
       // The complete inbox is durable before seen state, UI mutation or server ACK.
       await runtime.settings.stashPendingMobileEnvelopes(
@@ -367,8 +384,6 @@ class ChatReceive {
           !internalContainsStaleDelivery(fresh) &&
           internalStaticBubbleCount(fresh) <= 10;
       internalAppendMobileMessages(fresh, animate: shouldAnimate);
-      runtime.mobileActive = result.active;
-      runtime.mobileError = null;
       if (fresh.isNotEmpty) {
         runtime.mobileReceivedCount += fresh.length;
         runtime.lastMobileContent = fresh.last.content;
@@ -399,17 +414,34 @@ class ChatReceive {
         if (stale()) return;
         runtime.lastAckedMobileSeq = maxSeq;
       }
+      if (runtime.syncError != null) {
+        runtime.syncError = null;
+        callbacks.notifyListeners();
+      }
     } on BackendRequestCancelled {
       return;
-    } on BackendException catch (e) {
-      if (stale()) return;
-      runtime.mobileActive = false;
-      runtime.mobileError = e.message;
-      callbacks.notifyListeners();
     } catch (e) {
       if (stale()) return;
-      runtime.mobileActive = false;
-      runtime.mobileError = e.toString();
+      final status = e is BackendException ? e.statusCode : null;
+      final message = e is BackendException ? e.message : e.toString();
+      if (!requesting && status != 401 && status != 403 && status != 429) {
+        runtime.syncError = message;
+      } else {
+        runtime.pollFailures++;
+        final transient =
+            e is TimeoutException ||
+            (e is BackendException &&
+                e.retryable != false &&
+                (status == null || status == 408 || status >= 500));
+        if (source == ChatDeliverySource.live &&
+            runtime.mobileActive &&
+            transient &&
+            runtime.pollFailures == 1) {
+          return;
+        }
+        runtime.mobileActive = false;
+        runtime.mobileError = message;
+      }
       callbacks.notifyListeners();
     } finally {
       if (runtime.session.isCurrent(generation) &&

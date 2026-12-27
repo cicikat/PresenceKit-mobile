@@ -475,6 +475,7 @@ class ChatController extends ChangeNotifier {
   set backendError(String? value) => runtime.backendError = value;
   String? get historyError => runtime.historyError;
   set historyError(String? value) => runtime.historyError = value;
+  bool get syncFailed => runtime.syncFailed;
   String? get mobileError => runtime.mobileError;
   set mobileError(String? value) => runtime.mobileError = value;
   String? get lastMobileContent => runtime.lastMobileContent;

@@ -1667,6 +1667,7 @@
   "mcpUnavailable": "外部能力状态暂时取不到，稍后再看。",
   "dreamSettingsEntry": "梦境设置",
   "dreamWake": "醒来",
+  "chatSyncFailed": "消息暂时未能同步，请稍后重试。",
   "chatConnectionBannerOffline": "当前连不上服务器，轻触查看或重试",
   "chatConnectionBannerAuth": "访问密钥或权限需要更新，轻触查看",
   "chatConnectionBannerRetry": "重试",

@@ -273,6 +273,8 @@ class ChatScene extends StatelessWidget {
                       content: Text(
                         error != null
                             ? l10n.chatRefreshUnavailable
+                            : controller.syncFailed
+                            ? l10n.chatSyncFailed
                             : controller.mobileActive
                             ? l10n.chatRefreshComplete
                             : l10n.chatRefreshUnavailable,

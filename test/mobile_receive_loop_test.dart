@@ -91,6 +91,7 @@ class _Backend extends BackendClient {
   final afters = <int?>[];
   final acks = <int>[];
   Completer<ChatLogDates>? historyGate;
+  bool failAck = false;
   int cancellations = 0;
   @override
   void cancelMobileReceive() {
@@ -128,6 +129,7 @@ class _Backend extends BackendClient {
 
   @override
   Future<void> ackMobile({required String token, required int ackSeq}) async {
+    if (failAck) throw const BackendException('ack failed');
     store.events.add('server-ack');
     acks.add(ackSeq);
   }
@@ -172,6 +174,87 @@ ChatController _controller(
 );
 
 void main() {
+  testWidgets('refresh replaces live poll and ignores its late error', (
+    tester,
+  ) async {
+    final store = _Store();
+    final backend = _Backend(store);
+    final chat = _controller(store, backend);
+    final old = chat.pollIfBackgroundUnavailable();
+    await tester.pump();
+    final refresh = chat.refreshConnection();
+    await tester.pump();
+    expect(backend.waits, [25, 0]);
+    expect(backend.cancellations, greaterThan(0));
+    backend.polls[1].complete(_batch(1, 0));
+    await tester.pump();
+    await refresh;
+    backend.polls.first.completeError(const BackendException('old'));
+    await tester.pump();
+    await old;
+    expect(chat.mobileActive, isTrue);
+    expect(chat.mobileError, isNull);
+    chat.dispose();
+    await tester.pump(const Duration(seconds: 1));
+  });
+
+  testWidgets(
+    'one live timeout is quiet, two disconnect, success recovers, auth fails immediately',
+    (tester) async {
+      final store = _Store();
+      final backend = _Backend(store);
+      final chat = _controller(store, backend)..mobileActive = true;
+      Future<void> poll([BackendException? error]) async {
+        final work = chat.pollIfBackgroundUnavailable();
+        await tester.pump();
+        if (error == null) {
+          backend.polls.last.complete(_batch(1, 0));
+        } else {
+          backend.polls.last.completeError(error);
+        }
+        await tester.pump();
+        await work;
+      }
+
+      const timeout = BackendException('timeout');
+      await poll(timeout);
+      expect(chat.mobileError, isNull);
+      expect(chat.mobileActive, isTrue);
+      await poll(timeout);
+      expect(chat.mobileActive, isFalse);
+      await poll();
+      expect(chat.mobileActive, isTrue);
+      expect(chat.mobileError, isNull);
+      await poll(const BackendException('401', statusCode: 401));
+      expect(chat.mobileActive, isFalse);
+      chat.dispose();
+    },
+  );
+
+  testWidgets(
+    'failed ACK keeps connection and retries without duplicating messages',
+    (tester) async {
+      final store = _Store();
+      final backend = _Backend(store)..failAck = true;
+      final chat = _controller(store, backend);
+      for (final fail in [true, false]) {
+        backend.failAck = fail;
+        final work = chat.pollIfBackgroundUnavailable();
+        await tester.pump();
+        backend.polls.last.complete(_batch(1, 1));
+        await tester.pump();
+        await work;
+        expect(chat.syncFailed, fail);
+        expect(chat.mobileActive, isTrue);
+        expect(chat.mobileError, isNull);
+        expect(store.cursor, fail ? null : 1);
+        expect(chat.sent.where((row) => row.text == 'item 1'), hasLength(1));
+      }
+      chat.dispose();
+      await tester.pump(const Duration(seconds: 1));
+    },
+  );
+
   testWidgets(
     'inbox persistence failure refuses UI and server acknowledgement, then recovers',
     (tester) async {
@@ -186,12 +269,16 @@ void main() {
       expect(backend.acks, isEmpty);
       expect(chat.sent, isEmpty);
       expect(store.seen, isEmpty);
+      expect(chat.mobileActive, isTrue);
+      expect(chat.mobileError, isNull);
+      expect(chat.syncFailed, isTrue);
       store.failStash = false;
       final retry = chat.pollIfBackgroundUnavailable();
       await tester.pump();
       backend.polls.last.complete(_batch(1, 1));
       await tester.pump();
       await retry;
+      expect(chat.syncFailed, isFalse);
       expect(backend.acks, [1]);
       expect(
         store.events.indexOf('persist'),

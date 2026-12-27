@@ -1667,6 +1667,7 @@
   "mcpUnavailable": "External ability status is unavailable right now.",
   "dreamSettingsEntry": "Dream settings",
   "dreamWake": "Wake up",
+  "chatSyncFailed": "Messages could not sync. Please try again later.",
   "chatConnectionBannerOffline": "Unable to reach the server right now. Tap for details or retry.",
   "chatConnectionBannerAuth": "Access token or permission needs updating. Tap for details.",
   "chatConnectionBannerRetry": "Retry",
