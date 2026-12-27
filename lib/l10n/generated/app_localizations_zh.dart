@@ -3447,6 +3447,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get dreamWake => '醒来';
 
   @override
+  String get chatSyncFailed => '消息暂时未能同步，请稍后重试。';
+
+  @override
   String get chatConnectionBannerOffline => '当前连不上服务器，轻触查看或重试';
 
   @override

@@ -103,6 +103,9 @@ class ChatRuntimeState {
   BackendClient? receivingBackend;
   int receiveEpoch = 0;
   int receiveFailures = 0;
+  int pollFailures = 0;
+  String? syncError;
+  bool get syncFailed => syncError != null || pendingHandoffError != null;
   bool pollingEnabled = true;
   final List<List<ChatMessage>> messageQueue = [];
   Completer<void>? revealWake;

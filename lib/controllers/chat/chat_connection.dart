@@ -120,18 +120,22 @@ class ChatConnection {
       await callbacks.pollIfBackgroundUnavailable();
     } catch (error) {
       if (epoch == runtime.receiveEpoch && !runtime.session.disposed) {
-        runtime.mobileError = error.toString();
+        runtime.syncError = error.toString();
         callbacks.notifyListeners();
       }
     } finally {
       if (runtime.pollingEnabled &&
           !runtime.session.disposed &&
           epoch == runtime.receiveEpoch) {
-        runtime.receiveFailures = runtime.mobileError == null
+        final failed =
+            runtime.mobileError != null ||
+            runtime.pollFailures > 0 ||
+            runtime.syncFailed;
+        runtime.receiveFailures = !failed
             ? 0
             : math.min(runtime.receiveFailures + 1, 5);
         internalEnsurePollTimer(
-          delay: runtime.mobileError == null
+          delay: !failed
               ? const Duration(milliseconds: 100)
               : Duration(seconds: 1 << (runtime.receiveFailures - 1)),
         );
@@ -142,11 +146,19 @@ class ChatConnection {
   void internalCancelReceiveWork() {
     runtime.tasks.stop();
     runtime.realtime.stop();
+    _cancelPoll();
+  }
+
+  void _cancelPoll() {
     runtime.receiveEpoch++;
     runtime.pollTimer?.cancel();
     runtime.pollTimer = null;
-    runtime.receivingBackend?.cancelMobileReceive();
-    runtime.backend().cancelMobileReceive();
+    final current = runtime.backend();
+    final previous = runtime.receivingBackend;
+    if (previous != null && !identical(previous, current)) {
+      previous.cancelMobileReceive();
+    }
+    current.cancelMobileReceive();
     runtime.foregroundDelivery = null;
     runtime.pollingMobile = false;
   }
@@ -305,23 +317,31 @@ class ChatConnection {
     final generation = runtime.session.generation;
     if (runtime.session.initialSync != null) await runtime.session.initialSync;
     if (runtime.session.isStale(generation)) return;
-    runtime.backend().resetConnectionPool();
-    await runtime.onBeforeRefresh?.call();
-    if (runtime.session.isStale(generation)) return;
-    await callbacks.internalRestoreOutbox(generation);
-    if (runtime.session.isStale(generation)) return;
-    await internalReplayPendingEnvelopes();
-    if (runtime.session.isStale(generation)) return;
-    final historyWork = callbacks.loadHistory(reconcileLocal: true);
-    unawaited(runtime.tasks.sync());
-    await callbacks.activateMobile(source: ChatDeliverySource.catchUp);
-    if (runtime.session.isStale(generation)) return;
-    if (runtime.mobileActive && runtime.mobileError == null) {
-      runtime.backendError = null;
+    // Replace the long poll without closing unrelated in-flight sends.
+    _cancelPoll();
+    final epoch = runtime.receiveEpoch;
+    bool stale() =>
+        runtime.session.isStale(generation) || epoch != runtime.receiveEpoch;
+    try {
+      await runtime.onBeforeRefresh?.call();
+      if (stale()) return;
+      await callbacks.internalRestoreOutbox(generation);
+      if (stale()) return;
+      await internalReplayPendingEnvelopes();
+      if (stale()) return;
+      final historyWork = callbacks.loadHistory(reconcileLocal: true);
+      unawaited(runtime.tasks.sync());
+      await callbacks.activateMobile(source: ChatDeliverySource.catchUp);
+      if (stale()) return;
+      if (runtime.mobileActive && runtime.mobileError == null) {
+        runtime.backendError = null;
+      }
+      callbacks.notifyListeners();
+      internalEnsurePollTimer();
+      await historyWork;
+    } finally {
+      if (epoch == runtime.receiveEpoch) internalEnsurePollTimer();
     }
-    internalEnsurePollTimer();
-    callbacks.notifyListeners();
-    await historyWork;
   }
 
   Future<void> resetForConnectionChange({bool restart = true}) async {
@@ -371,6 +391,10 @@ class ChatConnection {
     runtime.backendError = null;
     runtime.historyError = null;
     runtime.mobileError = null;
+    runtime.mobileActive = false;
+    runtime.pollFailures = 0;
+    runtime.syncError = null;
+    runtime.pendingHandoffError = null;
     callbacks.notifyListeners();
     if (restart) await start();
   }

@@ -23,7 +23,9 @@ class ChatConnectionBanner extends StatelessWidget {
         controller.backendError ??
         controller.historyError ??
         controller.mobileError;
-    if (raw == null || raw.trim().isEmpty) return null;
+    if (raw == null || raw.trim().isEmpty) {
+      return controller.syncFailed ? l10n.chatSyncFailed : null;
+    }
     final text = raw.trim();
     if (text.contains('401') ||
         text.contains('403') ||
@@ -58,7 +60,13 @@ class ChatConnectionBanner extends StatelessWidget {
           ),
           child: Row(
             children: [
-              Icon(Icons.cloud_off_outlined, size: 15, color: c.warn),
+              Icon(
+                text == l10n.chatSyncFailed
+                    ? Icons.sync_problem_outlined
+                    : Icons.cloud_off_outlined,
+                size: 15,
+                color: c.warn,
+              ),
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
@@ -154,6 +162,7 @@ Future<void> showChatDeliveryDetails(
               else if (controller.mobileError != null ||
                   controller.historyError != null)
                 Text(l.chatConnectionUnstable),
+              if (controller.syncFailed) Text(l.chatSyncFailed),
               if (controller.outboxError != null)
                 Text(
                   controller.outboxError == 'corrupt'

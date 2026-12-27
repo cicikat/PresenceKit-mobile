@@ -6547,6 +6547,12 @@ abstract class AppLocalizations {
   /// **'醒来'**
   String get dreamWake;
 
+  /// No description provided for @chatSyncFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'消息暂时未能同步，请稍后重试。'**
+  String get chatSyncFailed;
+
   /// No description provided for @chatConnectionBannerOffline.
   ///
   /// In zh, this message translates to:
