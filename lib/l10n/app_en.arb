@@ -1,4 +1,10 @@
 {
+  "moodPick": "Leave a reaction",
+  "moodMore": "More emoji",
+  "moodMine": "Your reaction",
+  "moodCharacter": "Character reaction",
+  "moodRetry": "Could not save. Double-tap to retry.",
+  "moodRemove": "Remove",
   "modelRoutingTitle": "Global model routing",
   "modelRoutingHint": "Shared across devices. Characters with a dedicated profile keep using it.",
   "modelRoutingRefresh": "Refresh",

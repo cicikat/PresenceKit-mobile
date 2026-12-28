@@ -9,6 +9,24 @@ class AppLocalizationsZh extends AppLocalizations {
   AppLocalizationsZh([String locale = 'zh']) : super(locale);
 
   @override
+  String get moodPick => '留下心情';
+
+  @override
+  String get moodMore => '更多表情';
+
+  @override
+  String get moodMine => '你留下的心情';
+
+  @override
+  String get moodCharacter => '角色留下的心情';
+
+  @override
+  String get moodRetry => '未保存，请双击气泡重试';
+
+  @override
+  String get moodRemove => '撤回';
+
+  @override
   String get modelRoutingTitle => '全局模型路由';
 
   @override

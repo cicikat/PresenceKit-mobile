@@ -180,9 +180,11 @@ class ChatController extends ChangeNotifier {
       isLive: () => runtime.pollingEnabled && !runtime.session.disposed,
       apply: _receive.internalApplyRealtimeFinal,
       onCredentialRequest: onCredentialRequest,
-      controlChanged: () => unawaited(
-        runtime.conversationControl.sync().catchError((Object _) {}),
-      ),
+      controlChanged: () {
+        moodRevision++;
+        if (!runtime.session.disposed) notifyListeners();
+        unawaited(runtime.conversationControl.sync().catchError((Object _) {}));
+      },
     );
     runtime.scrollController.addListener(internalHandleScroll);
     runtime.networkSubscription =
@@ -191,6 +193,7 @@ class ChatController extends ChangeNotifier {
           onError: (Object _) {},
         );
   }
+  int moodRevision = 0;
   final ChatRuntimeState runtime;
   late final ChatConnection _connection = ChatConnection(
     runtime,

@@ -133,3 +133,7 @@ Token 明文只在创建/轮换时返回一次；吊销、轮换均走后端 `/a
 ## PK-22 本地消息提醒
 
 手机端消息悬浮球只消费现有投递：FCM 首报或原生后台已接收的普通消息。无新增后端/管理面板开关、网络请求、桌面联动或服务端存储。屏幕文字上传仍需独立授权并走原有 /sensor/realtime 链路。
+
+## 气泡心情
+
+POST /v1/chat/moods 使用 chat 与 X-Presence-Session。读取传 turns（最多 64 个稳定轮 ID），返回 rows 和 palette。写入传 turn、服务端 anchor、version、op、emoji（空串撤销）。409 刷新，conversation_changed 的 mood 只刷新当前态，断线重读。无锚点不操作。

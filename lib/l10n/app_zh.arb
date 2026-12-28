@@ -1,4 +1,10 @@
 {
+  "moodPick": "留下心情",
+  "moodMore": "更多表情",
+  "moodMine": "你留下的心情",
+  "moodCharacter": "角色留下的心情",
+  "moodRetry": "未保存，请双击气泡重试",
+  "moodRemove": "撤回",
   "modelRoutingTitle": "全局模型路由",
   "modelRoutingHint": "切换后所有设备共用此方案。已单独绑定方案的角色仍使用原方案。",
   "modelRoutingRefresh": "刷新",

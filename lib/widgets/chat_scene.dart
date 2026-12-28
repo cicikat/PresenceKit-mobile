@@ -20,6 +20,7 @@ import 'reasoning_widgets.dart';
 import 'tool_activity_widgets.dart';
 import 'chat_artifact_widgets.dart';
 import 'chat_task_card.dart';
+import 'bubble_moods.dart';
 
 class ChatScene extends StatelessWidget {
   const ChatScene({
@@ -81,12 +82,16 @@ class ChatScene extends StatelessWidget {
       userAvatar: userAvatar,
       child: AnimatedBuilder(
         animation: controller,
-        builder: (context, _) => _build(context),
+        builder: (context, _) => MoodTimeline(
+          controller: controller, revision: controller.moodRevision,
+          turns: controller.timeline.map((m)=>m.turnId).whereType<String>().toSet().toList(),
+          builder: (context, moods) => _build(context, moods),
+        ),
       ),
     );
   }
 
-  Widget _build(BuildContext context) {
+  Widget _build(BuildContext context, MoodTimelineState moods) {
     final l10n = context.l10n;
     Future<void> controlAction(Future<void> Function() action) async {
       try {
@@ -492,7 +497,7 @@ class ChatScene extends StatelessWidget {
                                 ),
                               ),
                             ),
-                          m.role == 'you'
+                          moods.wrap(m, timeline, m.role == 'you'
                               ? YouMessage(
                                   c: c,
                                   time: m.time,
@@ -574,7 +579,7 @@ class ChatScene extends StatelessWidget {
                                   onRevealSkipped: m.animate
                                       ? controller.skipReveal
                                       : null,
-                                ),
+                                )),
                         ],
                       ),
                     );

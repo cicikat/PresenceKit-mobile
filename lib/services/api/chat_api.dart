@@ -24,6 +24,15 @@ import 'backend_transport.dart';
 /// only references to transport-core privates were renamed to the
 /// core's internal members.
 mixin BackendChatApi on BackendTransportCore {
+  Future<Map<String, dynamic>> bubbleMoods({
+    required String token,
+    required String sessionId,
+    required bool Function() stillCurrent,
+    required Map<String, dynamic> body,
+  }) => requestInternal('/v1/chat/moods', method: 'POST', body: body,
+    token: token, sessionId: sessionId, canDispatch: stillCurrent,
+    timeout: const Duration(seconds: 6));
+
   Future<List<ChatTask>> chatTasks({
     required String token,
     required String sessionId,

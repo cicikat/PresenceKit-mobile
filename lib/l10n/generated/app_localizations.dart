@@ -98,6 +98,42 @@ abstract class AppLocalizations {
     Locale('zh'),
   ];
 
+  /// No description provided for @moodPick.
+  ///
+  /// In zh, this message translates to:
+  /// **'留下心情'**
+  String get moodPick;
+
+  /// No description provided for @moodMore.
+  ///
+  /// In zh, this message translates to:
+  /// **'更多表情'**
+  String get moodMore;
+
+  /// No description provided for @moodMine.
+  ///
+  /// In zh, this message translates to:
+  /// **'你留下的心情'**
+  String get moodMine;
+
+  /// No description provided for @moodCharacter.
+  ///
+  /// In zh, this message translates to:
+  /// **'角色留下的心情'**
+  String get moodCharacter;
+
+  /// No description provided for @moodRetry.
+  ///
+  /// In zh, this message translates to:
+  /// **'未保存，请双击气泡重试'**
+  String get moodRetry;
+
+  /// No description provided for @moodRemove.
+  ///
+  /// In zh, this message translates to:
+  /// **'撤回'**
+  String get moodRemove;
+
   /// No description provided for @modelRoutingTitle.
   ///
   /// In zh, this message translates to:

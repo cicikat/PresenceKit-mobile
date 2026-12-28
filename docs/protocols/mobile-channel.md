@@ -262,3 +262,7 @@ Reality 活动对话由同一 owner/char 的 canonical turn sink 落盘；活动
 `presencekit/phone_usage` 的 `startMonitoring` 只响应可见 Activity 的用户操作，需已批准使用访问、启用本机记录与回顾且通知可见；`stopMonitoring` 按原作用域停止。特殊用途前台服务只向存活的 Flutter 绑定发 `tick`、`stopped`、`revoked` 和作用域摘要，不持久化凭据，不用悬浮权限或开机广播自启动。首个定时检查约 8 秒，之后约 20 秒；系统限制、锁屏及长时间中断均可能造成空档。
 
 原生 UsageEvents 经本机聚合后，Dart 仍只投影白名单字段，通过原有 `/sensor/phone-usage` 和当前角色授权提交。仅在本次后台采样会话、解锁、单一可辨前台应用及有效间隔内，未结束区间才可产生 opened / switched / continued。使用结束的摘要保留原发生时间。手动停止只发暂停或等待 60 秒租约到期，不刷新旧时间；撤权走原有持久撤回流程。角色通过 `read_phone_usage` 按需读取，主动候选仍受服务端静音和限频控制。
+
+## 气泡心情
+
+POST /v1/chat/moods 使用 chat 与 X-Presence-Session。读取传 turns（最多 64 个稳定轮 ID），返回 rows 和 palette。写入传 turn、服务端 anchor、version、op、emoji（空串撤销）。409 刷新，conversation_changed 的 mood 只刷新当前态，断线重读。无锚点不操作。

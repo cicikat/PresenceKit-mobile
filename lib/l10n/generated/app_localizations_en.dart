@@ -9,6 +9,24 @@ class AppLocalizationsEn extends AppLocalizations {
   AppLocalizationsEn([String locale = 'en']) : super(locale);
 
   @override
+  String get moodPick => 'Leave a reaction';
+
+  @override
+  String get moodMore => 'More emoji';
+
+  @override
+  String get moodMine => 'Your reaction';
+
+  @override
+  String get moodCharacter => 'Character reaction';
+
+  @override
+  String get moodRetry => 'Could not save. Double-tap to retry.';
+
+  @override
+  String get moodRemove => 'Remove';
+
+  @override
   String get modelRoutingTitle => 'Global model routing';
 
   @override
