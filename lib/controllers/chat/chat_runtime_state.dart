@@ -104,6 +104,7 @@ class ChatRuntimeState {
   int receiveEpoch = 0;
   int receiveFailures = 0;
   int pollFailures = 0;
+  bool probeAfterNetworkChange = false;
   String? syncError;
   bool get syncFailed => syncError != null || pendingHandoffError != null;
   bool pollingEnabled = true;

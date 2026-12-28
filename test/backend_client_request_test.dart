@@ -991,10 +991,33 @@ void main() {
             isA<BackendException>().having(
               (e) => e.message,
               'message',
-              '连不上后端：请确认后端已启动，或 adb reverse 已生效',
+              '无法连接服务器，请检查网络或代理设置',
             ),
           ),
         );
+      },
+    );
+
+    test(
+      'network81 transport failures report the stage without private details',
+      () async {
+        for (final failure in <Exception, String>{
+          const SocketException("Failed host lookup: 'private'"): 'DNS',
+          const HandshakeException('private'): 'TLS',
+          const HttpException('private'): 'HTTP',
+        }.entries) {
+          fakeClient.errorOnClose = failure.key;
+          await expectLater(
+            backend.loadGardenState(token: 'tok-1'),
+            throwsA(
+              isA<BackendException>().having(
+                (e) => e.message,
+                'message',
+                allOf(contains(failure.value), isNot(contains('private'))),
+              ),
+            ),
+          );
+        }
       },
     );
 

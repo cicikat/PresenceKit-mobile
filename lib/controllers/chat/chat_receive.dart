@@ -284,12 +284,18 @@ class ChatReceive {
       while (runtime.seenIds.length > 200) {
         runtime.seenIds.removeAt(0);
       }
+      // A healthy empty inbox may otherwise look offline for another 25s.
+      final longPoll =
+          source == ChatDeliverySource.live &&
+          !runtime.probeAfterNetworkChange &&
+          runtime.pollFailures == 0 &&
+          runtime.mobileError == null;
       requesting = true;
       final result = await runtime.backend().pollMobile(
         token: token,
         after: runtime.lastAckedMobileSeq,
         limit: 50,
-        waitSeconds: source == ChatDeliverySource.live ? 25 : 0,
+        waitSeconds: longPoll ? 25 : 0,
       );
       if (stale()) return;
       if (!result.ok || !result.active) {
@@ -300,6 +306,7 @@ class ChatReceive {
       }
       // Reachability is known before local persistence or acknowledgement.
       requesting = false;
+      runtime.probeAfterNetworkChange = false;
       runtime.pollFailures = 0;
       runtime.mobileActive = true;
       runtime.mobileError = null;

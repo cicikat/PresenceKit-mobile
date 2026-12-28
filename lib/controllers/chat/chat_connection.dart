@@ -169,6 +169,7 @@ class ChatConnection {
     runtime.backend().resetConnectionPool();
     unawaited(runtime.tasks.sync());
     runtime.receiveFailures = 0;
+    runtime.probeAfterNetworkChange = true;
     runtime.realtime.start();
     internalEnsurePollTimer();
   }
@@ -393,6 +394,7 @@ class ChatConnection {
     runtime.mobileError = null;
     runtime.mobileActive = false;
     runtime.pollFailures = 0;
+    runtime.probeAfterNetworkChange = false;
     runtime.syncError = null;
     runtime.pendingHandoffError = null;
     callbacks.notifyListeners();

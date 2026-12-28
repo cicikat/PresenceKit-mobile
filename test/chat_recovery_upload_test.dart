@@ -264,10 +264,12 @@ void main() {
   late ChatController controller;
   late String character;
   ChatController buildController({
+    Stream<void>? networkChanges,
     Duration waitTimeout = const Duration(seconds: 120),
     Duration attemptTimeout = const Duration(seconds: 120),
     Future<void> Function()? beforeGrant,
   }) => ChatController(
+    networkChanges: networkChanges,
     localWaitTimeout: waitTimeout,
     outgoingAttemptTimeout: attemptTimeout,
     backend: () => backend,
@@ -1853,6 +1855,43 @@ void main() {
         expect(controller.history.where((m) => m.role == 'him').length, 2);
         await controller.loadHistory(reconcileLocal: true);
       }
+    },
+  );
+
+  test(
+    'network81 a changed route probes immediately before long polling',
+    () async {
+      controller.dispose();
+      final changes = StreamController<void>.broadcast(sync: true);
+      addTearDown(changes.close);
+      controller = buildController(networkChanges: changes.stream);
+      await controller.pollMobile();
+      expect(backend.wait, 25);
+      changes.add(null);
+      await settle();
+      expect(backend.wait, 0);
+      expect(controller.mobileActive, isTrue);
+      await controller.pollMobile();
+      expect(backend.wait, 25);
+    },
+  );
+
+  test(
+    'network81 offline inbox recovers without waiting for a new message',
+    () async {
+      await controller.pollMobile();
+      backend.pollFailure = true;
+      await controller.pollMobile();
+      expect(controller.mobileActive, isTrue);
+      await controller.pollMobile();
+      expect(controller.mobileActive, isFalse);
+      backend.pollFailure = false;
+      await controller.pollMobile();
+      expect(backend.wait, 0);
+      expect(controller.mobileActive, isTrue);
+      expect(controller.mobileError, isNull);
+      await controller.pollMobile();
+      expect(backend.wait, 25);
     },
   );
 

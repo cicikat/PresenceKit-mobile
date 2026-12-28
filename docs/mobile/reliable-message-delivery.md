@@ -13,8 +13,8 @@
 
 ## 已实现
 
-- **请求总期限与真实取消**：BackendClient六类HTTP入口共用HttpRequestBudget。打开请求（含HTTPS CONNECT）最多8秒，认证/打开/请求头/正文共享总期限；普通HTTP20秒、聊天120秒、上传180秒，其他方法保留各自timeout。过期关闭该请求独占client，接收取消只影响poll/activate/ack，不误伤发送与上传。保持用户代理/VPN选择，没有隐式DIRECT或绕VPN。暂不共享client连接池，避免取消poll连带中断未知结果的发送。
-- **连续前台收件**：wait=25、limit=50，成功后100ms让出事件循环再补下一页，无固定5秒空档；失败1/2/4/8/16秒退避。history与首次收件并行，经既有身份/出现次数对账。pause/resume、连接变化、网络变化切换receive epoch，旧回包及finally不能覆盖新任务。
+- **请求总期限与真实取消**：BackendClient六类HTTP入口共用HttpRequestBudget。打开请求（含HTTPS CONNECT）最多10秒，认证/打开/请求头/正文共享总期限；普通HTTP20秒、聊天120秒、上传180秒，其他方法保留各自timeout。可取消的收件请求和写请求使用独立连接，取消收件不影响发送与上传。普通 GET 可复用连接，单个请求超时或断开后，新请求改用新池，同池其他读取按各自期限结束后再关闭旧池。切网时关闭当前读池，旧请求的迟到错误不会关闭新池。保留用户代理和 VPN 选择。
+- **连续前台收件**：正常收件 wait=25、limit=50。切网或收件失败后先发不等待新消息的 poll，空收件箱也能确认在线，成功后恢复长轮询。成功后100ms让出事件循环再补下一页，无固定5秒空档；失败1/2/4/8/16秒退避。history与首次收件并行，经既有身份/出现次数对账。pause/resume、连接变化、网络变化切换receive epoch，旧回包及finally不能覆盖新任务。
 - **网络恢复**：原生MobileNetworkObserver观察默认网络，150ms合并可用/丢失/能力/路由变化；只在网络归属、可达性、传输类型或DNS/路由/代理/MTU改变时恢复，忽略纯带宽/信号和重复链路回调，避免取消健康收件。`presence_mobile/network` EventChannel只传递递增epoch，NetworkStatusService注入ChatController；不传地址、VPN名或凭据，不改AppShell领域状态，不新增权限（复用ACCESS_NETWORK_STATE）。后台同一观察器中断旧relay/poll并缩短恢复等待；没有relay的已退出服务仍依赖系统补偿，不能承诺即时唤醒。
 - **完整本机inbox**：复用原pendingMobileEnvelopes，最多500条。前台所有角色的poll信封在seen/UI/服务端ACK前先落盘；request_id、turn_id/id、seq、display_text、artifacts、sticker、完整behavior、voice_available随信封保存。后台也保留空正文的附件/贴纸信封，不额外生成空通知。
 - **非删除交接**：新增peekPendingMobileEnvelopes，只有当前scope/epoch已接纳到页面状态之后才调用ackPendingMobileEnvelopes，以origin+owner+charId及精确id+seq确认。迟到peek不删除信封，进程重开可读；确认写盘失败保留错误。legacy consume方法保留旧ABI，新页面不再使用。页面状态接纳不是逐像素绘制确认；已确认后的历史恢复仍由后端canonical history负责，不宣称手机离线完整历史库或跨重启exactly-once。
@@ -42,7 +42,7 @@ inbox数量/上限继续由既有getBackgroundPollStatus的pendingCount/pendingL
 
 证据日志保存在 `build/review/mobile-delivery-audit/`（ignored）。失败注入先证实CONNECT和媒体正文卡住、ACK假成功与慢通道顺序，再修复。Flutter与Android、后端最终数量与构建结果见工单42及质量文档；不将历史审计的实验通过误写成真实手机已修。
 
-未连接真机/未安装/未部署服务器，真实V2Ray模式与开关/切节点、Wi-Fi/流量、Doze/OEM后台、真实模型首字/整条p50/p95待验收。独立WS与token流式、独立多设备游标、共享连接池、跨后端重启的持久request receipt仍不在本期完成范围。
+未连接真机/未安装/未部署服务器，真实V2Ray模式与开关/切节点、Wi-Fi/流量、Doze/OEM后台、真实模型首字/整条p50/p95待验收。独立WS与token流式、独立多设备游标、跨后端重启的持久request receipt仍不在本期完成范围。
 ## 发送队列期限与取消（原工单 55，现行规则）
 
 仅尚未调用 chat/upload 的 queued 消息从 queued_at（旧快照回退 created_at）起计一分钟，满一分钟转 expired；排队消息长按可取消为 cancelled。两者均退出自动发送与 100 条有效队列容量，聊天仍保留原内容、附件和失败标记，只有明确手动重试才重新排队并刷新 queued_at。已经调用接口的 sending/outcomeUnknown 不按此期限丢弃。派发与取消通过原子状态比较竞争，迟到准备不能发送已取消的旧尝试。恢复时先淘汰过期积压再派发，不补发。Outbox v1 的 expired/cancelled 仅为本机状态；旧包不识别新状态，回退旧包前应先处理待投递项。防回归测试：`test/chat_recovery_upload_test.dart`、`test/mobile_outbox_deadline_test.dart`、`test/chat_interaction_regression_test.dart`（见 AGENTS.md 聊天发送回归约束）。

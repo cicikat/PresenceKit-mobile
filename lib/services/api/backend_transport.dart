@@ -42,6 +42,24 @@ abstract class BackendTransportCore {
   final Set<HttpRequestBudget> transportMobileReceives = {};
   final Set<HttpClient> transportMobileUpgrades = {};
   HttpClient? transportSharedClient;
+  final Map<HttpClient, int> _inFlight = Map.identity();
+
+  // A failed read retires only its own pool. Give other reads their own
+  // deadlines before closing any sockets still stalled in the retired pool.
+  void _retire(HttpClient client) {
+    if (identical(client, transportSharedClient)) transportSharedClient = null;
+  }
+
+  void _release(HttpClient client) {
+    final remaining = _inFlight[client]! - 1;
+    if (remaining > 0) {
+      _inFlight[client] = remaining;
+      return;
+    }
+    _inFlight.remove(client);
+    if (!identical(client, transportSharedClient)) client.close(force: true);
+  }
+
   final Map<String, bool> transportAllowedOriginCache = {};
 
   Future<Uri> endpointInternal(String path, {required String token}) async {
@@ -90,15 +108,20 @@ abstract class BackendTransportCore {
     bool useSharedClient = true,
     bool Function()? canDispatch,
   }) async {
-    final client = newClientInternal(shared: useSharedClient);
-    final shared = identical(client, transportSharedClient);
-    final budget = HttpRequestBudget(client, timeout, closeClient: !shared);
     final receiving =
         path.startsWith('/mobile/poll') ||
         path.startsWith('/mobile/history') ||
         path == '/mobile/realtime' ||
         path == '/mobile/activate' ||
         path == '/mobile/ack';
+    // Cancelling a receive must stop its socket. A route change must never
+    // abort a write merely because it shares a client with a read.
+    final client = newClientInternal(
+      shared: useSharedClient && !receiving && method == 'GET',
+    );
+    final shared = identical(client, transportSharedClient);
+    if (shared) _inFlight[client] = (_inFlight[client] ?? 0) + 1;
+    final budget = HttpRequestBudget(client, timeout, closeClient: !shared);
     if (receiving) transportMobileReceives.add(budget);
     try {
       final endpoint = await budget.wait(endpointInternal(path, token: token));
@@ -151,16 +174,26 @@ abstract class BackendTransportCore {
     } on HttpRequestCancelled {
       throw const BackendRequestCancelled();
     } on TimeoutException {
-      if (shared) resetConnectionPool();
+      if (shared) _retire(client);
       throw const BackendException('后端响应超时');
-    } on SocketException {
-      if (shared) resetConnectionPool();
-      throw const BackendException('连不上后端：请确认后端已启动，或 adb reverse 已生效');
+    } on SocketException catch (error) {
+      if (shared) _retire(client);
+      if (error.message.contains('Failed host lookup')) {
+        throw const BackendException('无法解析服务器域名（DNS）');
+      }
+      throw const BackendException('无法连接服务器，请检查网络或代理设置');
+    } on TlsException {
+      if (shared) _retire(client);
+      throw const BackendException('无法建立安全连接（TLS）');
+    } on HttpException {
+      if (shared) _retire(client);
+      throw const BackendException('服务器连接中断或响应异常（HTTP）');
     } on FormatException {
       throw const BackendException('后端返回不是有效 JSON');
     } finally {
       transportMobileReceives.remove(budget);
       budget.close();
+      if (shared) _release(client);
     }
   }
 
