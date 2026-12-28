@@ -993,6 +993,108 @@ void main() {
   );
 
   testWidgets(
+    '80: admitted A allows B before 60s, without settling A or B early',
+    (tester) async {
+      controller.dispose();
+      controller = buildController();
+      controller.clock = tester.binding.clock.now;
+      backend.offline = false;
+      controller.conversationControl.start();
+      await tester.pump();
+      final a = Completer<void>();
+      final b = Completer<void>();
+      backend.sendGate = a;
+      await controller.send('first');
+      await tester.pump();
+      final first = backend.sentRequestIds.single;
+      backend.sendGate = b;
+      await controller.send('second');
+      await tester.pump();
+      Future<void> report(String? id) async {
+        backend.controlState = {
+          'revision': 3,
+          'history_revision': 0,
+          'visibility': [],
+          'executions': [
+            {'execution_id': 'exec-a', 'request_id': id, 'state': 'running'},
+          ],
+        };
+        await controller.conversationControl.sync();
+        await tester.pump();
+      }
+
+      await report('unrelated');
+      expect(backend.chats, 1);
+      await report(first);
+      expect(backend.chats, 2);
+      final second = backend.sentRequestIds.last;
+      expect(second, isNot(first));
+      await report(first);
+      await tester.pump(const Duration(seconds: 65));
+      expect(controller.pendingOutgoing.map((r) => r.state),
+          [OutboxState.sending, OutboxState.sending]);
+      a.complete();
+      await tester.pump();
+      expect(controller.sending, isTrue);
+      expect(controller.pendingOutgoing.single.requestId, second);
+      b.complete();
+      await tester.pump();
+      expect(controller.sending, isFalse);
+      expect(controller.pendingOutgoing, isEmpty);
+      expect(backend.sentRequestIds, [first, second]);
+      controller.dispose();
+      await tester.pump();
+      controller = buildController();
+    },
+  );
+
+  test('80: each follow-up waits for its own admission, replies can race', () async {
+    backend.offline = false;
+    controller.conversationControl.start();
+    final gates = List.generate(3, (_) => Completer<void>());
+    Future<void> report(String? id, String state) async {
+      backend.controlState = {
+        'revision': 4,
+        'history_revision': 0,
+        'visibility': [],
+        'executions': [
+          {'execution_id': 'exec-$id', 'request_id': id, 'state': state},
+        ],
+      };
+      await controller.conversationControl.sync();
+      await settle();
+    }
+
+    backend.sendGate = gates.first;
+    await controller.send('first');
+    await settle();
+    final first = backend.sentRequestIds.single;
+    backend.sendGate = gates[1];
+    await report(first, 'running');
+    await controller.send('second');
+    await controller.send('third');
+    await settle();
+    expect(backend.chats, 2);
+    final second = backend.sentRequestIds.last;
+    backend.sendGate = gates.last;
+    await report(first, 'committing');
+    expect(backend.chats, 2);
+    await report(second, 'queued');
+    expect(backend.chats, 3);
+    expect(backend.sentRequestIds.toSet(), hasLength(3));
+    for (final gate in gates.reversed) {
+      gate.complete();
+      await settle();
+      expect(controller.sending, gate != gates.first);
+    }
+    expect(controller.pendingOutgoing, isEmpty);
+    expect(backend.chats, 3);
+    for (final text in ['first', 'second', 'third']) {
+      expect(controller.sent.where((m) => m.text == 'echo:$text'), hasLength(1));
+    }
+  });
+
+  testWidgets(
     '55: queued B expires at 60s while sent A still waits; fresh C drains',
     (tester) async {
       controller.dispose();

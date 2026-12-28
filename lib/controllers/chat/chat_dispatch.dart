@@ -217,9 +217,21 @@ class ChatDispatch {
     }
   }
 
+  final _active = <String, int>{};
+
   Future<void> internalExecuteOutgoing(
     OutboxEntry row,
     SessionScope scope,
+  ) {
+    final admitted = Completer<void>();
+    final attempt = _sendAndReconcile(row, scope, admitted);
+    return Future.any<void>([attempt, admitted.future]);
+  }
+
+  Future<void> _sendAndReconcile(
+    OutboxEntry row,
+    SessionScope scope,
+    Completer<void> admitted,
   ) async {
     final generation = scope.generation;
     final token = runtime.accessToken;
@@ -239,6 +251,7 @@ class ChatDispatch {
       requestId: row.requestId,
     );
     runtime.sent.add(anchor);
+    _active[row.requestId] = generation;
     runtime.sending = true;
     if (!runtime.session.playingSegments) runtime.himTyping = false;
     callbacks.internalBeginLocalWait(row.requestId, generation);
@@ -289,6 +302,7 @@ class ChatDispatch {
           runtime.preDispatchStops.remove(row.requestId);
           dispatched = true;
           runtime.taskAcceptances[row.requestId] = acceptedTask;
+          runtime.conversationControl.watchAdmission(row.requestId, admitted);
           runtime.tasks.schedule();
           final backend = runtime.backend();
           final snapshot = runtime.voiceScope?.call();
@@ -424,16 +438,18 @@ class ChatDispatch {
       }
     } finally {
       expired = true;
+      _active.remove(row.requestId);
+      runtime.conversationControl.forgetAdmission(row.requestId);
       runtime.taskAcceptances.remove(row.requestId);
       runtime.preDispatchStops.remove(row.requestId);
       if (callbacks.internalScopeStillLive(generation, scope)) {
         if (!confirmed) runtime.sent.removeWhere((m) => m.id == anchor.id);
-        runtime.sending = false;
+        runtime.sending = _active.containsValue(generation);
         if (dispatched) {
           runtime.tasks.schedule(const Duration(milliseconds: 350));
         }
         callbacks.internalEndLocalWait(requestId: row.requestId);
-        if (runtime.pollingEnabled) {
+        if (runtime.pollingEnabled && !runtime.sending) {
           callbacks.internalBeginNextQueuedWait(scope);
         }
         if (!runtime.session.playingSegments) runtime.himTyping = false;

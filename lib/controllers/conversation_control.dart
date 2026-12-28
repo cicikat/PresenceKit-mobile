@@ -33,6 +33,16 @@ class ConversationControl {
         .lastOrNull;
   }
 
+  // Execution admission frees only the local FIFO slot. The HTTP request
+  // keeps its own deadline, durable outbox row and final delivery receipt.
+  final _admissions = <String, Completer<void>>{};
+
+  void watchAdmission(String requestId, Completer<void> signal) {
+    _admissions[requestId] = signal;
+  }
+
+  void forgetAdmission(String requestId) => _admissions.remove(requestId);
+
   Timer? _timer;
   Future<void>? _reading;
   bool _live = false;
@@ -54,6 +64,10 @@ class ConversationControl {
     _timer?.cancel();
     _timer = null;
     if (reset) {
+      for (final signal in _admissions.values) {
+        if (!signal.isCompleted) signal.complete();
+      }
+      _admissions.clear();
       hidden.clear();
       hiddenRequests.clear();
       executions = [];
@@ -128,6 +142,14 @@ class ConversationControl {
       ...?state['recent_terminal'] as List?,
       ...?state['recent_results'] as List?,
     ].whereType<Map>().map((item) => Map<String, dynamic>.from(item)).toList();
+    for (final row in executions) {
+      if (row['background'] == true ||
+          !const {'queued', 'running', 'committing'}.contains(row['state'])) {
+        continue;
+      }
+      final signal = _admissions.remove(row['request_id']);
+      if (signal != null && !signal.isCompleted) signal.complete();
+    }
     changed(refresh);
   }
 
