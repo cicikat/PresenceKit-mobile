@@ -102,6 +102,37 @@ class _Backend extends BackendClient {
 
 class _UiBackend extends _Backend {
   _UiBackend(super.origin, super.store);
+  final moodWrites = <Map<String, dynamic>>[];
+  @override
+  Future<Map<String, dynamic>> bubbleMoods({
+    required String token,
+    required String sessionId,
+    required bool Function() stillCurrent,
+    required Map<String, dynamic> body,
+  }) async {
+    if (!body.containsKey('turns')) {
+      moodWrites.add(body);
+      return {'version': moodWrites.length};
+    }
+    return {
+      'palette': ['👍', '❤️', '😂', '😮', '😢', '🙏', '👍🏽'],
+      'rows': [
+        for (int i = 0; i < 3; i++)
+          {
+            'side': 'assistant',
+            'turn': replyTurn,
+            'index': i,
+            'text': 'part$i',
+            'anchor': 'server$i',
+            'version': moodWrites.length,
+            'emoji': i == 1 && moodWrites.isNotEmpty
+                ? moodWrites.last['emoji']
+                : '',
+          },
+      ],
+    };
+  }
+
   int reads = 0;
   String state = 'running';
   bool offline = false;
@@ -585,34 +616,37 @@ void main() {
       },
     );
 
-    test('three uncaptioned screenshots travel in one ordered upload', () async {
-      final files = [
-        for (var i = 0; i < 3; i++)
-          PickedUploadFile(
-            name: 'screen-$i.png',
-            bytes: Uint8List(512 * 1024)..fillRange(0, 512 * 1024, 180 + i),
-          ),
-      ];
-      final response = await binding.backend.uploadFiles(
-        files: files,
-        token: token,
-        requestId: 'request-for-three-images',
-        sessionId: binding.session,
-      );
-      expect(response.criticalWritten, isTrue);
-      final body = uploadBodies.single;
-      expect(body, contains('request-for-three-images'));
-      final parts = body.split('name="files"; filename="');
-      expect(parts, hasLength(4));
-      for (var i = 0; i < files.length; i++) {
-        final part = parts[i + 1];
-        expect(part, startsWith(files[i].name));
-        final offset = part.indexOf('\r\n\r\n') + 4;
-        final end = offset + files[i].bytes.length;
-        expect(part.substring(offset, end), latin1.decode(files[i].bytes));
-        expect(part.substring(end), startsWith('\r\n--'));
-      }
-    });
+    test(
+      'three uncaptioned screenshots travel in one ordered upload',
+      () async {
+        final files = [
+          for (var i = 0; i < 3; i++)
+            PickedUploadFile(
+              name: 'screen-$i.png',
+              bytes: Uint8List(512 * 1024)..fillRange(0, 512 * 1024, 180 + i),
+            ),
+        ];
+        final response = await binding.backend.uploadFiles(
+          files: files,
+          token: token,
+          requestId: 'request-for-three-images',
+          sessionId: binding.session,
+        );
+        expect(response.criticalWritten, isTrue);
+        final body = uploadBodies.single;
+        expect(body, contains('request-for-three-images'));
+        final parts = body.split('name="files"; filename="');
+        expect(parts, hasLength(4));
+        for (var i = 0; i < files.length; i++) {
+          final part = parts[i + 1];
+          expect(part, startsWith(files[i].name));
+          final offset = part.indexOf('\r\n\r\n') + 4;
+          final end = offset + files[i].bytes.length;
+          expect(part.substring(offset, end), latin1.decode(files[i].bytes));
+          expect(part.substring(end), startsWith('\r\n--'));
+        }
+      },
+    );
 
     test(
       'mobile multipart advertises tasks only with scoped mobile grant',
@@ -690,6 +724,87 @@ void main() {
       controller.pausePolling();
       await tester.pump(const Duration(seconds: 8));
       expect(backend.reads, 3);
+    },
+  );
+  testWidgets(
+    'double tap opens only the selected bubble and writes after choosing',
+    (tester) async {
+      final store = _Settings();
+      final backend = _UiBackend('http://127.0.0.1:12345', store);
+      final controller = _Binding(backend, store).controller();
+      addTearDown(controller.dispose);
+      for (int i = 0; i < 3; i++) {
+        controller.history.add(
+          ChatMessage(role: 'him', time: '', text: 'part$i', turnId: replyTurn),
+        );
+      }
+      await tester.pumpWidget(
+        MaterialApp(
+          locale: const Locale('zh'),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: Scaffold(
+            body: ChatScene(
+              c: YxPalette.light,
+              layout: DailyLayout.classic,
+              dark: false,
+              prefs: YxPrefs(showToolActivity: false),
+              profileDisplayName: '林屿',
+              profileAvatarBytes: null,
+              userName: '我',
+              controller: controller,
+              onOpenDrawer: () {},
+              onOpenSettings: () {},
+              onOpenAttach: () {},
+              onToggleTheme: () {},
+              onLockNow: () {},
+              onOpenOrderAccessibility: () {},
+              onOpenMeituan: () {},
+              onOpenTaobao: () {},
+              onShowOrderBubble: () {},
+              onVoiceRecordStart: () async => null,
+              onVoiceRecordStop: () async => const VoiceInputResult(),
+              onVoiceRecordCancel: () {},
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+      await tester.pumpAndSettle();
+      Future<void> tap(int i) async {
+        await tester.tap(find.text('part$i', findRichText: true));
+        await tester.pump(const Duration(milliseconds: 90));
+      }
+
+      await tester.longPress(find.text('part1', findRichText: true));
+      await tester.pumpAndSettle();
+      expect(find.text('复制'), findsOneWidget);
+      expect(find.text('😢'), findsNothing);
+      await tester.tapAt(const Offset(2, 2));
+      await tester.pumpAndSettle();
+      await tap(0);
+      await tap(1);
+      await tester.pumpAndSettle();
+      expect(find.text('😢'), findsNothing);
+      await tester.pump(const Duration(milliseconds: 400));
+      await tap(1);
+      await tap(1);
+      await tester.pumpAndSettle();
+      expect(find.text('😢'), findsOneWidget);
+      expect(backend.moodWrites, isEmpty);
+      await tester.tap(find.text('😢'));
+      await tester.pumpAndSettle();
+      expect(backend.moodWrites.single['anchor'], 'server1');
+      expect(backend.moodWrites.single['emoji'], '😢');
+      await tap(1);
+      await tap(1);
+      await tester.pumpAndSettle();
+      await tester.tap(
+        find.descendant(of: find.byType(IconButton), matching: find.text('😢')),
+      );
+      await tester.pumpAndSettle();
+      expect(backend.moodWrites.last['emoji'], '');
+      controller.pausePolling();
     },
   );
 }
