@@ -3922,6 +3922,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get dreamSceneSaved => 'Moment bookmarked.';
 
   @override
+  String get dreamSyncNeeded => 'Refresh to load the latest progress.';
+
+  @override
+  String get dreamDeliveryCheck =>
+      'Delivery uncertain. Check the latest messages before resending your saved draft.';
+
+  @override
   String get dreamSceneChoiceExpired =>
       'Options updated. Check the latest scene.';
 

@@ -216,6 +216,64 @@ class DreamGallerySummary {
   }
 }
 
+// State sync and older servers send display text without the live segments.
+// Only interpret the four narrative markers, never user text or arbitrary HTML.
+final _dreamTag = RegExp(r'<(/?)(say|do|env|feel)>', caseSensitive: false);
+final _dreamInline = RegExp(r'</?(?:hl|sm|big)>', caseSensitive: false);
+String dreamPlainText(String text) => text.replaceAll(_dreamInline, '');
+List<NarrativeSegment> dreamNarrative(String text) {
+  text = dreamPlainText(text);
+  final result = <NarrativeSegment>[];
+  void add(String type, String body) {
+    if (body.trim().isNotEmpty) {
+      result.add(NarrativeSegment(type: type, text: body.trim()));
+    }
+  }
+
+  var start = 0;
+  String? type;
+  for (final tag in _dreamTag.allMatches(text)) {
+    add(type ?? 'narration', text.substring(start, tag.start));
+    type = tag[1] == '/' ? null : tag[2]!.toLowerCase();
+    start = tag.end;
+  }
+  if (start != 0) {
+    add(type ?? 'narration', text.substring(start));
+    return result;
+  }
+  final speech = <String>[];
+  void flush() {
+    add('say', speech.join('\n'));
+    speech.clear();
+  }
+
+  final marker = RegExp(r'^(?:\*([^*]+)\*|_([^_]+)_|>\s*(.+))$');
+  for (final line in text.split('\n')) {
+    final match = marker.firstMatch(line.trim());
+    if (match != null) {
+      flush();
+      add(
+        match[1] != null
+            ? 'do'
+            : match[2] != null
+            ? 'feel'
+            : 'env',
+        match[1] ?? match[2] ?? match[3]!,
+      );
+    } else if (line.trim().isEmpty) {
+      flush();
+    } else {
+      speech.add(line);
+    }
+  }
+  flush();
+  return result;
+}
+
+String dreamReadingText(String text) => _dreamTag.hasMatch(text)
+    ? dreamNarrative(text).map((part) => part.text).join('\n')
+    : dreamPlainText(text);
+
 /// A bounded, already-rendered tail. Never replay actions or import metadata.
 class DreamHandoff {
   const DreamHandoff._(this.revision, this.messages);
@@ -250,7 +308,12 @@ class DreamHandoff {
       remaining -= text.runes.length;
       if (remaining < 0) return null;
       messages.add(
-        ChatMessage(role: user ? 'you' : 'him', text: text, time: ''),
+        ChatMessage(
+          role: user ? 'you' : 'him',
+          text: text,
+          time: '',
+          segments: user ? null : dreamNarrative(text),
+        ),
       );
     }
     return DreamHandoff._(revision, List.unmodifiable(messages));

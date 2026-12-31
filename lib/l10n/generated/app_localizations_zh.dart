@@ -3666,7 +3666,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get notificationBarChoice => '通知栏开关';
 
   @override
-  String get dreamModeSandboxTitle => '自然';
+  String get dreamModeSandboxTitle => '自由';
 
   @override
   String get dreamModeSandboxHint => '不带固定剧本，顺着此刻与设定自由入梦。';
@@ -3681,7 +3681,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get dreamModeRpgTitle => '跑团';
 
   @override
-  String get dreamModeRpgHint => '双通道推进的规则梦境，由主持人与角色共同演绎。';
+  String get dreamModeRpgHint => '主持人按剧本和规则推进，你可以和角色对话，也可以向主持人描述行动。';
 
   @override
   String get dreamModeMirrorTitle => '心镜';
@@ -3730,6 +3730,12 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get dreamSceneSaved => '已记下这一刻。';
+
+  @override
+  String get dreamSyncNeeded => '还没读到本场最新进度，请刷新后继续。';
+
+  @override
+  String get dreamDeliveryCheck => '未确认是否送达，已保留草稿。请先核对最新消息。';
 
   @override
   String get dreamSceneChoiceExpired => '选项已刷新，请看看最新画面。';

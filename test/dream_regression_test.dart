@@ -89,6 +89,7 @@ class DreamBackend extends BackendClient {
     String? charId,
     String? dreamMode,
     String? scriptId,
+    int? scenarioGraphVersion,
   }) async {
     enters++;
     lastEnterMode = dreamMode;

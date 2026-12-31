@@ -26,6 +26,7 @@ class _EntryBackend extends BackendClient {
   int enterCalls = 0;
   String? lastMode;
   String? lastScript;
+  int? lastGraph;
 
   @override
   Future<DreamCapabilities> loadDreamCapabilities({
@@ -46,10 +47,12 @@ class _EntryBackend extends BackendClient {
     String? charId,
     String? dreamMode,
     String? scriptId,
+    int? scenarioGraphVersion,
   }) async {
     enterCalls++;
     lastMode = dreamMode;
     lastScript = scriptId;
+    lastGraph = scenarioGraphVersion;
     return true;
   }
 
@@ -93,7 +96,7 @@ void main() {
       );
       await ctrl.loadCapabilities();
       await ctrl.loadScenarios();
-      expect(ctrl.selectedScriptId, 'rain_station');
+      expect(ctrl.selectedScriptId, isNull);
 
       ctrl.selectMode('mirror');
       expect(ctrl.canEnterSelectedMode, isFalse);
@@ -106,6 +109,10 @@ void main() {
       expect(backend.enterCalls, 0);
 
       ctrl.selectMode('scenario');
+      expect(ctrl.canEnterSelectedMode, isFalse);
+      await ctrl.enter();
+      expect(backend.enterCalls, 0);
+      ctrl.selectScript('rain_station');
       expect(ctrl.canEnterSelectedMode, isTrue);
       await ctrl.enter();
       expect(backend.enterCalls, 1);
@@ -120,6 +127,31 @@ void main() {
     },
   );
 
+  test(
+    'graph stories require explicit selection and only enter in story mode',
+    () async {
+      final b = _EntryBackend()
+        ..scenarioList = const [
+          DreamScenarioOption(id: 'house', title: '房子', graphVersion: 1),
+          DreamScenarioOption(id: 'house', title: '重名', graphVersion: 1),
+        ];
+      final c = DreamController(backend: () => b, token: () => 't');
+      addTearDown(c.dispose);
+      await c.loadScenarios();
+      c.selectMode('scenario');
+      expect(c.availableStories, hasLength(1));
+      c.selectScript('house');
+      c.selectMode('rpg');
+      expect(c.availableStories, isEmpty);
+      expect(c.canEnterSelectedMode, isFalse);
+      c.selectMode('scenario');
+      c.selectScript('house');
+      await c.enter();
+      expect(b.lastGraph, 1);
+      expect(b.lastScript, 'house');
+    },
+  );
+
   test('rpg enters when capability enabled and script chosen', () async {
     final backend = _EntryBackend()
       ..caps = const DreamCapabilities(
@@ -130,6 +162,8 @@ void main() {
     await ctrl.loadCapabilities();
     await ctrl.loadScenarios();
     ctrl.selectMode('rpg');
+    expect(ctrl.canEnterSelectedMode, isFalse);
+    ctrl.selectScript('rain_station');
     expect(ctrl.canEnterSelectedMode, isTrue);
     await ctrl.enter();
     expect(backend.lastMode, 'rpg');

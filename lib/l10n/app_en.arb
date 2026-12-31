@@ -1769,6 +1769,8 @@
   "modelRoutingReadOnlyHint": "Read-only here. Switch routing profiles in the admin panel.",
   "dreamSceneSave": "Bookmark",
   "dreamSceneSaved": "Moment bookmarked.",
+  "dreamSyncNeeded": "Refresh to load the latest progress.",
+  "dreamDeliveryCheck": "Delivery uncertain. Check the latest messages before resending your saved draft.",
   "dreamSceneChoiceExpired": "Options updated. Check the latest scene.",
   "dreamPaceLabel": "Story pace",
   "dreamPaceFree": "Free",

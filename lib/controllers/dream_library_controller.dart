@@ -65,16 +65,25 @@ abstract class DreamLibraryController extends ChangeNotifier {
       _accessToken != null && (_charId()?.trim().isNotEmpty ?? false);
   int get bookGeneration => _generation;
 
+  List<DreamScenarioOption> get availableStories => scenarios
+      .where(
+        (story) =>
+            story.graphVersion == null ||
+            (selectedMode == 'scenario' && story.graphVersion == 1),
+      )
+      .toList();
+
+  DreamScenarioOption? get selectedStory =>
+      availableStories.where((item) => item.id == selectedScriptId).firstOrNull;
+
   bool get canEnterSelectedMode {
     switch (selectedMode) {
       case 'sandbox':
         return true;
       case 'scenario':
-        return selectedScriptId != null && selectedScriptId!.isNotEmpty;
+        return selectedStory != null;
       case 'rpg':
-        return capabilities.supportsMode('rpg') &&
-            selectedScriptId != null &&
-            selectedScriptId!.isNotEmpty;
+        return capabilities.supportsMode('rpg') && selectedStory != null;
       case 'mirror':
       default:
         return false;
@@ -85,6 +94,7 @@ abstract class DreamLibraryController extends ChangeNotifier {
     if (!const {'sandbox', 'scenario', 'rpg', 'mirror'}.contains(mode)) return;
     if (selectedMode == mode) return;
     selectedMode = mode;
+    if (selectedStory == null) selectedScriptId = null;
     error = null;
     notifyListeners();
   }
@@ -220,17 +230,13 @@ abstract class DreamLibraryController extends ChangeNotifier {
     try {
       final loaded = await _backend().loadDreamScenarios(token: token);
       if (!_live(generation)) return;
-      scenarios = loaded;
+      final seen = <String>{};
+      scenarios = loaded
+          .where((item) => item.id.isNotEmpty && seen.add(item.id))
+          .toList();
       if (selectedScriptId != null &&
           !scenarios.any((item) => item.id == selectedScriptId)) {
         selectedScriptId = null;
-      }
-      if (selectedScriptId == null && scenarios.isNotEmpty) {
-        final first = scenarios.firstWhere(
-          (item) => item.progressable,
-          orElse: () => scenarios.first,
-        );
-        selectedScriptId = first.id;
       }
     } on BackendException catch (e) {
       if (!_live(generation)) return;

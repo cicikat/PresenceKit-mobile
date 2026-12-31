@@ -73,7 +73,10 @@ mixin BackendDreamApi on BackendTransportCore {
     if (items is! List) return const [];
     return items
         .whereType<Map>()
-        .map((item) => DreamScenarioOption.fromJson(Map<String, dynamic>.from(item)))
+        .map(
+          (item) =>
+              DreamScenarioOption.fromJson(Map<String, dynamic>.from(item)),
+        )
         .where((item) => item.id.isNotEmpty)
         .toList(growable: false);
   }
@@ -83,6 +86,7 @@ mixin BackendDreamApi on BackendTransportCore {
     String? charId,
     String? dreamMode,
     String? scriptId,
+    int? scenarioGraphVersion,
   }) async {
     final cleaned = SessionScope.normalize(charId);
     final mode = dreamMode?.trim();
@@ -95,6 +99,8 @@ mixin BackendDreamApi on BackendTransportCore {
         if (cleaned != null) 'char_id': cleaned,
         if (mode != null && mode.isNotEmpty) 'dream_mode': mode,
         if (script != null && script.isNotEmpty) 'script_id': script,
+        if (mode == 'scenario' && scenarioGraphVersion == 1)
+          'scenario_graph_version': 1,
       },
     );
     if (mode != null && mode.isNotEmpty) {

@@ -310,54 +310,46 @@ class DreamSegmentedMessage extends StatelessWidget {
                   text: profileDisplayName.characters.firstOrNull ?? "☾",
                 ),
               if (!moonlit && !flow) const SizedBox(width: 8),
-              Expanded(
+              Flexible(
                 child: Container(
-                  constraints: const BoxConstraints(maxWidth: 300),
+                  constraints: const BoxConstraints(maxWidth: 520),
                   padding: moonlit || flow
                       ? EdgeInsets.zero
-                      : const EdgeInsets.fromLTRB(14, 10, 14, 11),
+                      : const EdgeInsets.symmetric(
+                          horizontal: 15,
+                          vertical: 11,
+                        ),
                   decoration: moonlit || flow
                       ? null
                       : BoxDecoration(
-                          color: c.surfaceSoft.withValues(
-                            alpha: moonlit ? .55 : 1,
-                          ),
-                          border: Border.all(color: c.surfaceEdge),
+                          color: c.surfaceSoft,
                           borderRadius: const BorderRadius.only(
-                            topRight: Radius.circular(6),
-                            bottomRight: Radius.circular(6),
+                            topLeft: Radius.circular(5),
+                            topRight: Radius.circular(17),
+                            bottomLeft: Radius.circular(17),
+                            bottomRight: Radius.circular(17),
                           ),
                         ),
-                  child: Container(
-                    padding: EdgeInsets.only(left: moonlit || flow ? 0 : 10),
-                    decoration: moonlit || flow
-                        ? null
-                        : BoxDecoration(
-                            border: Border(
-                              left: BorderSide(color: c.character, width: 3),
+                  child: AnimatedRevealText(
+                    text: segment.text,
+                    animate: animate,
+                    onRevealStarted: onRevealStarted,
+                    onRevealSkipped: onRevealSkipped,
+                    style:
+                        (moonlit
+                                ? referenceSerif(
+                                    c,
+                                    15 * prefs.dreamChatSize / 16,
+                                    height: 1.95,
+                                  ).copyWith(
+                                    fontSize: 15 * prefs.dreamChatSize / 16,
+                                  )
+                                : contentSerif(c, prefs.dreamChatSize))
+                            .copyWith(
+                              color: prefs.dreamChatColor == null
+                                  ? c.ink1
+                                  : Color(prefs.dreamChatColor!),
                             ),
-                          ),
-                    child: AnimatedRevealText(
-                      text: segment.text,
-                      animate: animate,
-                      onRevealStarted: onRevealStarted,
-                      onRevealSkipped: onRevealSkipped,
-                      style:
-                          (moonlit
-                                  ? referenceSerif(
-                                      c,
-                                      15 * prefs.dreamChatSize / 16,
-                                      height: 1.95,
-                                    ).copyWith(
-                                      fontSize: 15 * prefs.dreamChatSize / 16,
-                                    )
-                                  : contentSerif(c, prefs.dreamChatSize))
-                              .copyWith(
-                                color: prefs.dreamChatColor == null
-                                    ? c.ink1
-                                    : Color(prefs.dreamChatColor!),
-                              ),
-                    ),
                   ),
                 ),
               ),

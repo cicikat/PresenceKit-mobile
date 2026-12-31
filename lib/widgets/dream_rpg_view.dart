@@ -504,7 +504,9 @@ class _RpgEntryCard extends StatelessWidget {
             const SizedBox(height: 4),
             // Strictly plain text; never execute <C>...</C> or arbitrary markup.
             SelectableText(
-              entry.content,
+              entry.kind == 'user_action'
+                  ? entry.content
+                  : dreamReadingText(entry.content),
               style: serif(c, 14.5, color: c.ink1).copyWith(height: 1.55),
             ),
           ],

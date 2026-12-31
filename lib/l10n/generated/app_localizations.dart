@@ -6982,7 +6982,7 @@ abstract class AppLocalizations {
   /// No description provided for @dreamModeSandboxTitle.
   ///
   /// In zh, this message translates to:
-  /// **'自然'**
+  /// **'自由'**
   String get dreamModeSandboxTitle;
 
   /// No description provided for @dreamModeSandboxHint.
@@ -7012,7 +7012,7 @@ abstract class AppLocalizations {
   /// No description provided for @dreamModeRpgHint.
   ///
   /// In zh, this message translates to:
-  /// **'双通道推进的规则梦境，由主持人与角色共同演绎。'**
+  /// **'主持人按剧本和规则推进，你可以和角色对话，也可以向主持人描述行动。'**
   String get dreamModeRpgHint;
 
   /// No description provided for @dreamModeMirrorTitle.
@@ -7110,6 +7110,18 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'已记下这一刻。'**
   String get dreamSceneSaved;
+
+  /// No description provided for @dreamSyncNeeded.
+  ///
+  /// In zh, this message translates to:
+  /// **'还没读到本场最新进度，请刷新后继续。'**
+  String get dreamSyncNeeded;
+
+  /// No description provided for @dreamDeliveryCheck.
+  ///
+  /// In zh, this message translates to:
+  /// **'未确认是否送达，已保留草稿。请先核对最新消息。'**
+  String get dreamDeliveryCheck;
 
   /// No description provided for @dreamSceneChoiceExpired.
   ///

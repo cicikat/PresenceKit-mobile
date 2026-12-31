@@ -77,7 +77,10 @@ class DreamPage extends StatelessWidget {
     final closing = controller.closing;
     final stage = active || closing;
     final busy = entering || controller.transitioning;
-    final usable = !busy && !controller.waitingForChoice && !closing &&
+    final usable =
+        !busy &&
+        !controller.waitingForChoice &&
+        !closing &&
         !controller.handoffReadOnly;
     final connected = state != null;
     void openBook() => showDreamBook(context, controller, c);
@@ -176,6 +179,8 @@ class DreamPage extends StatelessWidget {
                         children: [
                           Text(
                             context.l10n.dreamHeaderTitle(profileDisplayName),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
                             style: serif(
                               c,
                               18,
@@ -267,11 +272,8 @@ class DreamPage extends StatelessWidget {
                                 c: c,
                                 state: state,
                                 paceBusy: controller.paceBusy,
-                                onChangePace: (mode, paused) =>
-                                    controller.changePace(
-                                      mode: mode,
-                                      paused: paused,
-                                    ),
+                                onChangePace: (mode, paused) => controller
+                                    .changePace(mode: mode, paused: paused),
                                 onOpenBook: controller.canReadBook
                                     ? openBook
                                     : null,
@@ -283,26 +285,12 @@ class DreamPage extends StatelessWidget {
                             c: c,
                             state: state,
                             paceBusy: controller.paceBusy,
-                            onChangePace: (mode, paused) =>
-                                controller.changePace(
-                                  mode: mode,
-                                  paused: paused,
-                                ),
+                            onChangePace: (mode, paused) => controller
+                                .changePace(mode: mode, paused: paused),
                             onOpenBook: controller.canReadBook
                                 ? openBook
                                 : null,
                           ),
-                        if (error != null)
-                          MetaLine(c: c, text: context.l10n.dreamNetworkRetry)
-                        else if (controller.handoffReadOnly)
-                          MetaLine(
-                            c: c,
-                            text: Localizations.localeOf(context).languageCode == 'zh'
-                                ? '目前只能查看，稍后会自动刷新。'
-                                : 'Read only for now. This view refreshes automatically.',
-                          )
-                        else if (controller.handoffChanged)
-                          MetaLine(c: c, text: context.l10n.dreamSceneChoiceExpired),
                         const SizedBox(height: 14),
                         for (final message in messages)
                           if (message.role == 'system')
@@ -389,7 +377,7 @@ class DreamPage extends StatelessWidget {
                               c: c,
                               selectedMode: controller.selectedMode,
                               capabilities: controller.capabilities,
-                              scenarios: controller.scenarios,
+                              scenarios: controller.availableStories,
                               selectedScriptId: controller.selectedScriptId,
                               loadingScenarios: controller.loadingScenarios,
                               scenariosError: controller.scenariosError,
@@ -424,26 +412,81 @@ class DreamPage extends StatelessWidget {
                       onEnter: controller.enter,
                     ),
             ),
-            if (stage && state?.sceneCard != null)
-              DreamSceneCardView(
-                c: c,
-                card: state!.sceneCard!,
-                busy: sending || controller.sceneCardBusy || !usable,
-                notice: controller.sceneNotice,
-                onChoice: controller.submitSceneChoice,
-                onSave: controller.saveSceneCheckpoint,
+            if (stage && controller.waitingForChoice)
+              Wrap(
+                alignment: WrapAlignment.center,
+                spacing: 12,
+                children: [
+                  FilledButton(
+                    onPressed: busy ? null : controller.resume,
+                    child: Text(context.l10n.dreamStayAction),
+                  ),
+                  TextButton(
+                    onPressed: busy ? null : onWake,
+                    child: Text(context.l10n.dreamLeaveAction),
+                  ),
+                ],
+              )
+            else if (stage &&
+                !closing &&
+                (error != null ||
+                    controller.handoffReadOnly ||
+                    controller.handoffChanged))
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        error != null
+                            ? context.l10n.dreamNetworkRetry
+                            : controller.handoffReadOnly
+                            ? context.l10n.dreamSyncNeeded
+                            : context.l10n.dreamDeliveryCheck,
+                        style: serif(c, 13, color: c.ink2),
+                      ),
+                    ),
+                    if (controller.handoffReadOnly || error != null)
+                      TextButton(
+                        onPressed: loadingState || busy || sending
+                            ? null
+                            : controller.loadState,
+                        child: Text(context.l10n.refreshAction),
+                      ),
+                  ],
+                ),
+              ),
+            if (stage && state?.sceneCard != null && usable)
+              ConstrainedBox(
+                constraints: BoxConstraints(
+                  maxHeight: MediaQuery.sizeOf(context).height * .24,
+                ),
+                child: SingleChildScrollView(
+                  primary: false,
+                  child: DreamSceneCardView(
+                    c: c,
+                    card: state!.sceneCard!,
+                    busy: sending || controller.sceneCardBusy,
+                    notice: controller.sceneNotice,
+                    onChoice: controller.submitSceneChoice,
+                    onSave: controller.saveSceneCheckpoint,
+                  ),
+                ),
               ),
             if (stage)
               Offstage(
                 key: ValueKey((controller.bookGeneration, state?.dreamId)),
-                offstage: !usable,
+                offstage: controller.waitingForChoice || closing,
                 child: DreamComposer(
                   key: const ValueKey('dream-composer'),
                   c: c,
                   sending: sending,
                   prefs: prefs,
-                  enabled: active && usable &&
-                      !controller.sceneCardBusy && !controller.paceBusy,
+                  enabled:
+                      active &&
+                      usable &&
+                      !controller.sceneCardBusy &&
+                      !controller.paceBusy,
                   onSend: controller.send,
                   suggestedText: controller.composerDraft,
                   suggestedRevision: controller.composerDraftRevision,

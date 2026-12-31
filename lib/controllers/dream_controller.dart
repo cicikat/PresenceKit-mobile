@@ -113,8 +113,29 @@ class DreamController extends DreamLibraryController {
         response.reply.trim().isNotEmpty || response.segments.isNotEmpty;
     if (!hasReply) return;
     final segments = response.segments.isNotEmpty
-        ? response.segments
-        : [NarrativeSegment(type: 'say', text: response.reply)];
+        ? [
+            for (final segment in response.segments)
+              NarrativeSegment(
+                type: segment.type,
+                text: dreamPlainText(segment.text),
+              ),
+          ]
+        : dreamNarrative(response.reply);
+    // Never hold the composer for a long sequence of timed paragraphs.
+    if (segments.length > 6 ||
+        segments.fold<int>(0, (n, s) => n + s.text.length) > 160) {
+      messages.add(
+        ChatMessage(
+          role: 'him',
+          text: response.reply,
+          time: _nowLabel(),
+          segments: segments,
+        ),
+      );
+      notifyListeners();
+      _scrollToBottom();
+      return;
+    }
     for (final segment in segments) {
       for (final part in _splitReply(segment.text)) {
         if (!isLive(generation)) return;
@@ -352,7 +373,9 @@ class DreamController extends DreamLibraryController {
 
   @override
   Future<void> loadState({bool silent = false}) async {
-    if (sending || sceneCardBusy || paceBusy || entering) return;
+    if (sending || sceneCardBusy || paceBusy || entering || transitioning) {
+      return;
+    }
     await _readState(silent: silent);
   }
 
@@ -410,6 +433,9 @@ class DreamController extends DreamLibraryController {
         charId: charId(),
         dreamMode: mode == 'sandbox' ? null : mode,
         scriptId: scriptId,
+        scenarioGraphVersion: mode == 'scenario'
+            ? selectedStory?.graphVersion
+            : null,
       )) {
         if (!isLive(generation)) return;
         error = '后端没有允许这次入梦';
@@ -467,7 +493,8 @@ class DreamController extends DreamLibraryController {
               dreamId: id!,
               revision: snapshot.revision,
             );
-      if (snapshot != null && response.dreamId != id) {
+      if (snapshot != null &&
+          (response.dreamId != id || response.error?.isNotEmpty == true)) {
         throw const BackendException('dream_session_mismatch', statusCode: 409);
       }
       if (!isLive(generation)) return;
@@ -505,6 +532,7 @@ class DreamController extends DreamLibraryController {
     if (transitioning || entering || token == null) return null;
     final generation = bookGeneration;
     final client = backend();
+    _invalidateRead();
     transitioning = true;
     transitionFailed = false;
     notifyListeners();
@@ -530,6 +558,7 @@ class DreamController extends DreamLibraryController {
     if (token == null || transitioning) return;
     final generation = bookGeneration;
     final client = backend();
+    _invalidateRead();
     transitioning = true;
     transitionFailed = false;
     notifyListeners();
@@ -553,6 +582,7 @@ class DreamController extends DreamLibraryController {
     if (transitioning || entering) return false;
     final generation = bookGeneration;
     final client = backend();
+    _invalidateRead();
     transitioning = true;
     transitionFailed = false;
     notifyListeners();

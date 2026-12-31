@@ -1,3 +1,6 @@
+import 'package:flutter/material.dart';
+import 'package:presencekit_mobile/models/ui_layout.dart';
+import 'dream_book_test.dart' show screen;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:presencekit_mobile/controllers/dream_controller.dart';
 import 'package:presencekit_mobile/models/app_models.dart';
@@ -25,6 +28,7 @@ DreamState active(Object? data, {String id = 'one', String mode = 'sandbox'}) =>
 class _Backend extends DreamBackend {
   DreamState current = active(snapshot(3));
   final writes = <(String, int, String)>[];
+  String? narrative;
   bool conflict = false;
   bool offline = false;
 
@@ -45,6 +49,17 @@ class _Backend extends DreamBackend {
     required int revision,
   }) async {
     writes.add((dreamId, revision, message));
+    if (narrative != null) {
+      current = active(snapshot(4, text: narrative!));
+      return DreamChatResponse.fromJson({
+        'dream_id': dreamId,
+        'reply': narrative!,
+        'segments': [
+          {'type': 'do', 'text': '推门'},
+          {'type': 'say', 'text': '请进'},
+        ],
+      });
+    }
     current = active(snapshot(4, text: '看见了船'));
     if (conflict || offline) {
       throw const BackendException('stale', statusCode: 409);
@@ -54,12 +69,110 @@ class _Backend extends DreamBackend {
 }
 
 void main() {
+  testWidgets(
+    'live narrative stays rendered through final sync and reopening',
+    (tester) async {
+      final b = _Backend()..narrative = '<do>推门</do><say><hl>请进</hl></say>';
+      final c = DreamController(backend: () => b, token: () => 'test');
+      addTearDown(c.dispose);
+      await c.loadState();
+      await tester.pumpWidget(screen(c, DreamLayout.classic, () {}));
+      c.send('继续');
+      await tester.pump();
+      expect(c.messages.last.segments!.single.type, 'do');
+      c.finishReveal();
+      await tester.pump();
+      expect(c.messages.last.segments!.single.type, 'say');
+      c.finishReveal();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(c.sending, isFalse);
+      for (var i = 0; i < 2; i++) {
+        expect(c.messages.last.segments!.map((s) => s.type), ['do', 'say']);
+        expect(find.text('推门'), findsOneWidget);
+        expect(find.text('请进'), findsOneWidget);
+        expect(find.textContaining('<'), findsNothing);
+        if (i == 0) {
+          c.invalidateLocalSession(clearSettings: false);
+          await c.loadState();
+          await tester.pump();
+          await tester.pump(const Duration(milliseconds: 400));
+        }
+      }
+    },
+  );
+
+  testWidgets(
+    'choice list scrolls without pushing out the composer and retry works',
+    (tester) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(320, 480);
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      final b = _Backend()
+        ..current = DreamState.fromJson({
+          'status': 'DREAM_ACTIVE',
+          'dream_id': 'one',
+          'dream_mode': 'sandbox',
+          'handoff': snapshot(2),
+          'scene_card': {
+            'version': 1,
+            'choices': [
+              for (int i = 0; i < 24; i++)
+                {
+                  'id': 'fill$i',
+                  'action': 'fill',
+                  'label': '选择第$i条',
+                  'text': '草稿$i',
+                },
+            ],
+          },
+        });
+      final c = DreamController(backend: () => b, token: () => 'test');
+      addTearDown(c.dispose);
+      await c.loadState();
+      await tester.pumpWidget(screen(c, DreamLayout.classic, () {}));
+      expect(tester.takeException(), isNull);
+      await tester.tap(find.byKey(const ValueKey('dream-choice-fill0')));
+      await tester.pump();
+      expect(find.text('草稿0'), findsOneWidget);
+      b.offline = true;
+      await c.loadState();
+      await tester.pump();
+      expect(c.handoffReadOnly, isTrue);
+      b.offline = false;
+      await tester.tap(find.text('刷新'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(c.handoffReadOnly, isFalse);
+      expect(find.text('草稿0'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  test(
+    'user tags are literal and truncated assistant tags preserve speech',
+    () {
+      final data = snapshot(3, text: '<env>天亮了</env><say>早安');
+      data['messages'][0]['content'] = '<say>原文</say>';
+      final rows = active(data).handoff!.messages;
+      expect(rows.first.text, '<say>原文</say>');
+      expect(rows.first.segments, isNull);
+      expect(rows.last.segments!.map((s) => s.text), ['天亮了', '早安']);
+    },
+  );
+
   test('rejects unsafe mode, private lane, malformed or oversized tails', () {
     for (final data in [
       {...snapshot(1), 'version': 2},
       snapshot(-1),
       snapshot(1, text: 'a' * 6000),
-      {...snapshot(1), 'messages': [{'role': 'assistant', 'content': 'x'}]},
+      {
+        ...snapshot(1),
+        'messages': [
+          {'role': 'assistant', 'content': 'x'},
+        ],
+      },
       {
         ...snapshot(1),
         'messages': [
