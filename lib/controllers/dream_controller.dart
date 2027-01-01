@@ -1,19 +1,14 @@
 import 'dart:async';
 
-import 'package:flutter/widgets.dart';
-
 import '../models/app_models.dart';
-import 'chat_controller.dart';
+import 'dream_reveal.dart';
 import 'dream_rpg_controller.dart';
 import '../services/backend_client.dart';
 
 import 'dream_library_controller.dart';
 
-class DreamController extends DreamLibraryController {
+class DreamController extends DreamLibraryController with DreamReveal {
   DreamController({required super.backend, required super.token, super.charId});
-
-  final ScrollController scrollController = ScrollController();
-  final List<ChatMessage> messages = [];
 
   Timer? _initiativeTimer;
   Future<Map<String, dynamic>> previewSession(Map<String, dynamic> values) =>
@@ -98,7 +93,6 @@ class DreamController extends DreamLibraryController {
   bool transitionFailed = false;
   String? composerDraft;
   int composerDraftRevision = 0;
-  String? sceneNotice;
   bool get closing => state?.status == 'DREAM_CLOSING';
   bool get waitingForChoice => state?.status == 'DREAM_EXIT_REQUESTED';
   bool get hasSession => state?.isActive == true || closing;
@@ -114,96 +108,6 @@ class DreamController extends DreamLibraryController {
     composerDraftRevision++;
     sceneNotice = null;
     notifyListeners();
-  }
-
-  Future<void> _appendDreamResponse(
-    DreamChatResponse response,
-    int generation,
-  ) async {
-    if (response.sceneCard != null && state != null) {
-      state = state!.copyWith(sceneCard: response.sceneCard);
-    }
-    if (response.saved) {
-      sceneNotice = 'saved';
-    }
-    if (response.error != null && response.error!.trim().isNotEmpty) {
-      messages.add(
-        ChatMessage(
-          role: 'system',
-          text: '（${response.error}）',
-          time: _nowLabel(),
-        ),
-      );
-      return;
-    }
-    final hasReply =
-        response.reply.trim().isNotEmpty || response.segments.isNotEmpty;
-    if (!hasReply) return;
-    final segments = response.segments.isNotEmpty
-        ? [
-            for (final segment in response.segments)
-              NarrativeSegment(
-                type: segment.type,
-                text: dreamPlainText(segment.text),
-              ),
-          ]
-        : dreamNarrative(response.reply);
-    // Never hold the composer for a long sequence of timed paragraphs.
-    if (segments.length > 6 ||
-        segments.fold<int>(0, (n, s) => n + s.text.length) > 160) {
-      messages.add(
-        ChatMessage(
-          role: 'him',
-          text: response.reply,
-          time: _nowLabel(),
-          segments: segments,
-        ),
-      );
-      notifyListeners();
-      _scrollToBottom();
-      return;
-    }
-    for (final segment in segments) {
-      for (final part in _splitReply(segment.text)) {
-        if (!isLive(generation)) return;
-        final done = Completer<void>();
-        _revealDone = done;
-        final revealed = ChatMessage(
-          role: 'him',
-          text: part,
-          time: _nowLabel(),
-          animate: true,
-          segments: [NarrativeSegment(type: segment.type, text: part)],
-        );
-        messages.add(revealed);
-        _revealingId = revealed.id;
-        notifyListeners();
-        _scrollToBottom();
-        final duration = Duration(
-          milliseconds:
-              (part.characters.length / ChatController.revealCps * 1000)
-                  .round()
-                  .clamp(1, 60000) +
-              120,
-        );
-        final timer = Timer(duration, () {
-          if (!done.isCompleted) done.complete();
-        });
-        final follow = Timer.periodic(const Duration(milliseconds: 100), (_) {
-          if (disposed || !scrollController.hasClients) return;
-          final position = scrollController.position;
-          if (position.maxScrollExtent - position.pixels < 100) {
-            scrollController.jumpTo(position.maxScrollExtent);
-          }
-        });
-        await done.future;
-        timer.cancel();
-        follow.cancel();
-        if (!isLive(generation)) return;
-        markRevealStarted(revealed);
-        if (identical(_revealDone, done)) _revealDone = null;
-      }
-    }
   }
 
   Future<void> submitSceneChoice(DreamSceneChoice choice) async {
@@ -263,11 +167,11 @@ class DreamController extends DreamLibraryController {
     error = null;
     if (sending) {
       messages.add(
-        ChatMessage(role: 'you', text: userEcho!.trim(), time: _nowLabel()),
+        ChatMessage(role: 'you', text: userEcho!.trim(), time: dreamTimeLabel()),
       );
     }
     notifyListeners();
-    _scrollToBottom();
+    scrollDreamToBottom();
     try {
       final response = await backend().submitDreamChoice(
         token: token,
@@ -277,7 +181,7 @@ class DreamController extends DreamLibraryController {
         turn: card.turn,
       );
       if (!isLive(generation)) return;
-      await _appendDreamResponse(response, generation);
+      await appendDreamResponse(response, generation);
       if (!isLive(generation)) return;
       if (response.exitAccepted ||
           response.forceExited ||
@@ -285,7 +189,7 @@ class DreamController extends DreamLibraryController {
           state?.handoff != null) {
         await _readState();
       }
-      _scrollToBottom();
+      scrollDreamToBottom();
     } on BackendException catch (e) {
       if (!isLive(generation)) return;
       if (e.statusCode == 409) {
@@ -360,19 +264,6 @@ class DreamController extends DreamLibraryController {
         notifyListeners();
       }
     }
-  }
-
-  Completer<void>? _revealDone;
-  int? _revealingId;
-
-  void markRevealStarted(ChatMessage message) {
-    final index = messages.indexWhere((m) => m.id == message.id);
-    if (index >= 0) messages[index] = messages[index].settled();
-  }
-
-  void finishReveal([int? messageId]) {
-    if (messageId != null && messageId != _revealingId) return;
-    if (_revealDone?.isCompleted == false) _revealDone!.complete();
   }
 
   /// Local display invalidation only. Does not POST exit/wake/archive.
@@ -531,10 +422,10 @@ class DreamController extends DreamLibraryController {
       if (!isLive(generation)) return;
       if (messages.isEmpty && state?.handoff == null) {
         messages.add(
-          ChatMessage(role: 'system', text: '— 坠入梦中 —', time: _nowLabel()),
+          ChatMessage(role: 'system', text: '— 坠入梦中 —', time: dreamTimeLabel()),
         );
       }
-      _scrollToBottom();
+      scrollDreamToBottom();
     } on BackendException catch (e) {
       if (!isLive(generation)) return;
       error = e.message;
@@ -556,9 +447,9 @@ class DreamController extends DreamLibraryController {
     handoffChanged = false;
     sending = true;
     error = null;
-    messages.add(ChatMessage(role: 'you', text: message, time: _nowLabel()));
+    messages.add(ChatMessage(role: 'you', text: message, time: dreamTimeLabel()));
     notifyListeners();
-    _scrollToBottom();
+    scrollDreamToBottom();
     unawaited(_send(message));
   }
 
@@ -583,12 +474,12 @@ class DreamController extends DreamLibraryController {
         throw const BackendException('dream_session_mismatch', statusCode: 409);
       }
       if (!isLive(generation)) return;
-      await _appendDreamResponse(response, generation);
+      await appendDreamResponse(response, generation);
       if (!isLive(generation)) return;
       if (response.exitAccepted || response.forceExited || snapshot != null) {
         await _readState();
       }
-      _scrollToBottom();
+      scrollDreamToBottom();
     } catch (e) {
       if (isLive(generation)) {
         if (state?.handoff != null) {
@@ -705,39 +596,5 @@ class DreamController extends DreamLibraryController {
         notifyListeners();
       }
     }
-  }
-
-  void _scrollToBottom() {
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (disposed || !scrollController.hasClients) return;
-      if (scrollController.position.maxScrollExtent -
-              scrollController.position.pixels >
-          260) {
-        return;
-      }
-      scrollController.animateTo(
-        scrollController.position.maxScrollExtent,
-        duration: const Duration(milliseconds: 260),
-        curve: Curves.easeOutCubic,
-      );
-    });
-  }
-
-  static String _nowLabel() {
-    final now = DateTime.now();
-    return '${now.hour.toString().padLeft(2, '0')}:${now.minute.toString().padLeft(2, '0')}';
-  }
-
-  static List<String> _splitReply(String reply) => reply
-      .split(RegExp(r'\n\s*\n'))
-      .map((part) => part.trim())
-      .where((part) => part.isNotEmpty)
-      .toList();
-
-  @override
-  void dispose() {
-    finishReveal();
-    scrollController.dispose();
-    super.dispose();
   }
 }
