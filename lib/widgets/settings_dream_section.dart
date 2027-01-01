@@ -83,6 +83,7 @@ class SettingsDreamSection extends StatelessWidget {
                           SettingsRow(
                             c: c,
                             title: entry.value.$1,
+                            subtitle: l10n.settingsDreamNextEntry,
                             child: SizedBox(
                               width: 220,
                               child: DropdownButton<String>(
@@ -116,6 +117,7 @@ class SettingsDreamSection extends StatelessWidget {
                         SettingsRow(
                           c: c,
                           title: l10n.settingsDreamLorebookTitle,
+                          subtitle: l10n.settingsDreamLorebookSubtitle,
                           child: Switch(
                             value: dreamSettings?.enableDreamLorebook ?? true,
                             onChanged:
@@ -127,6 +129,7 @@ class SettingsDreamSection extends StatelessWidget {
                         SettingsRow(
                           c: c,
                           title: l10n.settingsDreamWorldTitle,
+                          subtitle: l10n.settingsDreamNextEntry,
                           child: SizedBox(
                             width: 220,
                             child: DropdownButton<String>(
@@ -165,6 +168,7 @@ class SettingsDreamSection extends StatelessWidget {
                         SettingsRow(
                           c: c,
                           title: l10n.settingsDreamJailbreakTitle,
+                          subtitle: l10n.settingsDreamNextEntry,
                           child: PromptOptionChips(
                             c: c,
                             options: [
