@@ -13,6 +13,11 @@ class DreamRpgView extends StatefulWidget {
     super.key,
     required this.c,
     required this.controller,
+    this.suggestion,
+    this.opening,
+    this.refreshDream,
+    this.retryOpening,
+    this.sessionSettings,
     required this.onOpenDrawer,
     required this.onWake,
     this.onOpenBook,
@@ -21,6 +26,11 @@ class DreamRpgView extends StatefulWidget {
 
   final YxPalette c;
   final DreamRpgController controller;
+  final Map<String, dynamic>? suggestion;
+  final String? opening;
+  final VoidCallback? refreshDream;
+  final VoidCallback? retryOpening;
+  final VoidCallback? sessionSettings;
   final VoidCallback onOpenDrawer;
   final VoidCallback onWake;
   final VoidCallback? onOpenBook;
@@ -48,6 +58,11 @@ class _DreamRpgViewState extends State<DreamRpgView> {
   @override
   void didUpdateWidget(covariant DreamRpgView oldWidget) {
     super.didUpdateWidget(oldWidget);
+    if (oldWidget.opening == 'pending' && widget.opening == null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _ctrl.load();
+      });
+    }
     if (!identical(oldWidget.controller, widget.controller)) {
       oldWidget.controller.removeListener(_syncDraft);
       widget.controller.addListener(_syncDraft);
@@ -58,7 +73,15 @@ class _DreamRpgViewState extends State<DreamRpgView> {
     }
   }
 
+  int? _observedRevision;
   void _syncDraft() {
+    final revision = _ctrl.session?.sceneRevision;
+    if (revision != null && _observedRevision != revision) {
+      _observedRevision = revision;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) widget.refreshDream?.call();
+      });
+    }
     final desired = _ctrl.currentDraft;
     if (_input.text != desired && !_ctrl.submitting) {
       _input.value = TextEditingValue(
@@ -367,6 +390,24 @@ class _DreamRpgViewState extends State<DreamRpgView> {
                       ],
                     ),
             ),
+            if (!_ctrl.busy &&
+                !_ctrl.isReadOnly &&
+                _ctrl.currentDraft.isEmpty &&
+                widget.suggestion?['revision'] ==
+                    _ctrl.session?.sceneRevision &&
+                widget.suggestion?['text'] is String)
+              TextButton(
+                onPressed: () {
+                  if (_input.text.isEmpty) {
+                    _ctrl.setDraft(widget.suggestion!['text'] as String);
+                  }
+                },
+                child: Text(
+                  widget.suggestion!['text'] as String,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
             SafeArea(
               top: false,
               child: Container(
@@ -377,6 +418,16 @@ class _DreamRpgViewState extends State<DreamRpgView> {
                 ),
                 child: Row(
                   children: [
+                    if (widget.opening == 'retry')
+                      IconButton(
+                        onPressed: widget.retryOpening,
+                        icon: const Icon(Icons.refresh),
+                      ),
+                    if (widget.sessionSettings != null)
+                      IconButton(
+                        onPressed: widget.sessionSettings,
+                        icon: const Icon(Icons.tune),
+                      ),
                     if (!_ctrl.isReadOnly &&
                         _ctrl.session?.activeRoundId != null)
                       IconButton(

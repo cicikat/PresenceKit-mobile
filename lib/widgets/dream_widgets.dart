@@ -429,6 +429,7 @@ class DreamComposer extends StatefulWidget {
     required this.onSend,
     this.prefs = const YxPrefs(),
     this.suggestedText,
+    this.candidate,
     this.suggestedRevision = 0,
   });
 
@@ -438,6 +439,7 @@ class DreamComposer extends StatefulWidget {
   final ValueChanged<String> onSend;
   final YxPrefs prefs;
   final String? suggestedText;
+  final String? candidate;
   final int suggestedRevision;
 
   @override
@@ -452,6 +454,7 @@ class _DreamComposerState extends State<DreamComposer> {
     super.didUpdateWidget(oldWidget);
     final next = widget.suggestedText;
     if (widget.suggestedRevision != oldWidget.suggestedRevision &&
+        _controller.text.isEmpty &&
         next != null &&
         next.isNotEmpty) {
       _controller.value = TextEditingValue(
@@ -565,11 +568,38 @@ class _DreamComposerState extends State<DreamComposer> {
         ],
       ),
     );
+    final candidate = widget.candidate;
+    final content = Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        if (widget.enabled &&
+            !widget.sending &&
+            _controller.text.isEmpty &&
+            candidate != null &&
+            candidate.isNotEmpty)
+          TextButton(
+            onPressed: () {
+              if (_controller.text.isNotEmpty) return;
+              _controller.value = TextEditingValue(
+                text: candidate,
+                selection: TextSelection.collapsed(offset: candidate.length),
+              );
+              setState(() {});
+            },
+            child: Text(
+              candidate,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
+        composer,
+      ],
+    );
     return flow
         ? Padding(
             padding: const EdgeInsets.fromLTRB(24, 8, 24, 16),
-            child: DreamFlowGlass(radius: 28, child: composer),
+            child: DreamFlowGlass(radius: 28, child: content),
           )
-        : composer;
+        : content;
   }
 }

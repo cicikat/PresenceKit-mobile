@@ -1,5 +1,9 @@
 # 梦境醒来与分段显示（2026-09-13）
 
+## 单人梦境接续
+
+角色开场从当前场次同步，开场失败可重试。建议通过点按填入草稿，发送仍使用原按钮。跑团按场景修订匹配建议。偏好保存使用读取时的角色标识和版本，长期偏好用于下次开局。
+
 手机醒来沿用 `POST /dream/wake` 的软挽留；选择留下走 `/dream/resume`，坚持离开走 `/dream/exit`。关闭判定对齐桌面 `dreamWakeTransition.ts`：非 retained，且 `closed_now=true`，或 `already_closed=true` 且 `archive_ok!=false`。不能仅凭 HTTP 200、旧 `exited` 或没有挽留就清空消息并切页。恢复也检查 `ok` 和 `resumed`，失败保留现场并显示双语重试提示。
 
 DreamController 对转换请求防重入；确认关闭后失效旧请求，迟到的聊天/状态响应不能恢复页面。请求失败不会自动再发强退请求。主聊天、Dream 消息列表保持独立。

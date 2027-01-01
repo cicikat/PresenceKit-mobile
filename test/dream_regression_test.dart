@@ -124,6 +124,7 @@ class DreamBackend extends BackendClient {
 
   @override
   Future<DreamSettings> updateDreamSettings({
+    String? etag,
     required String token,
     String? charId,
     bool? enableDreamLorebook,
@@ -154,6 +155,28 @@ const reply = DreamChatResponse(
 DreamController make(DreamBackend b) =>
     DreamController(backend: () => b, token: () => 'test')..state = active;
 void main() {
+  testWidgets('tap accepts an editable suggestion without sending or overwriting text', (tester) async {
+    final sent = <String>[];
+    Widget build(String candidate) => MaterialApp(
+      locale: const Locale('en'),
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      supportedLocales: AppLocalizations.supportedLocales,
+      home: Scaffold(body: DreamComposer(
+        c: YxPalette.light, sending: false, enabled: true, candidate: candidate, onSend: sent.add,
+      )),
+    );
+    await tester.pumpWidget(build('First draft'));
+    await tester.tap(find.text('First draft'));
+    await tester.pump();
+    expect(sent, isEmpty);
+    expect(tester.widget<TextField>(find.byType(TextField)).controller!.text, 'First draft');
+    await tester.enterText(find.byType(TextField), 'Edited');
+    await tester.pumpWidget(build('Late draft'));
+    expect(find.text('Edited'), findsOneWidget);
+    expect(find.text('Late draft'), findsNothing);
+    await tester.tap(find.byWidgetPredicate((w) => w is FilledButton));
+    expect(sent, ['Edited']);
+  });
   testWidgets(
     'dream descriptions share an independent inset and user has no header',
     (tester) async {

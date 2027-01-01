@@ -291,13 +291,14 @@ class DreamHandoff {
         revision < 0 ||
         rows is! List ||
         rows.length > 12 ||
-        rows.length.isOdd) {
+        (rows.length.isOdd &&
+            (rows.first is! Map || rows.first['opening'] != true))) {
       return null;
     }
     final messages = <ChatMessage>[];
     var remaining = 6000;
     for (final row in rows) {
-      final user = messages.length.isEven;
+      final user = (messages.length + rows.length).isEven;
       if (row is! Map || row['role'] != (user ? 'user' : 'assistant')) {
         return null;
       }
@@ -321,7 +322,15 @@ class DreamHandoff {
 }
 
 class DreamState {
+  final String? openingStatus;
+  final Map<String, dynamic>? suggestion;
+  final List<Map<String, dynamic>> sessionFields;
+  final Map<String, dynamic>? sessionSpec;
   const DreamState({
+    this.suggestion,
+    this.openingStatus,
+    this.sessionFields = const [],
+    this.sessionSpec,
     this.handoff,
     this.handoffOffered = false,
     required this.status,
@@ -361,6 +370,10 @@ class DreamState {
     bool clearSceneCard = false,
     DreamScenarioProgress? scenario,
   }) => DreamState(
+    suggestion: suggestion,
+    openingStatus: openingStatus,
+    sessionFields: sessionFields,
+    sessionSpec: sessionSpec,
     handoff: handoff,
     handoffOffered: handoffOffered,
     status: status,
@@ -400,6 +413,12 @@ class DreamState {
               .toList(growable: false)
         : const <String>[];
     return DreamState(
+      suggestion: json['suggestion'] as Map<String, dynamic>?,
+      openingStatus: json['opening_status'] as String?,
+      sessionFields: (json['session_fields'] as List? ?? const [])
+          .whereType<Map<String, dynamic>>()
+          .toList(),
+      sessionSpec: json['session_spec'] as Map<String, dynamic>?,
       handoffOffered: json.containsKey('handoff'),
       handoff:
           json['status'] == 'DREAM_ACTIVE' &&
@@ -594,7 +613,11 @@ class JailbreakEntry {
 }
 
 class DreamSettings {
+  final String? editorId;
+  final String? etag;
   const DreamSettings({
+    this.editorId,
+    this.etag,
     required this.enableDreamLorebook,
     required this.worldLayer,
     required this.jailbreakPreset,
@@ -615,6 +638,8 @@ class DreamSettings {
 
   factory DreamSettings.fromJson(Map<String, dynamic> json) {
     return DreamSettings(
+      editorId: json['char_id'] as String?,
+      etag: json['etag'] as String?,
       memoryAccess: json['memory_access']?.toString() ?? 'relationship_summary',
       boundaryLevel: json['boundary_level']?.toString() ?? 'body_perceptible',
       lucidMode: json['lucid_mode']?.toString() ?? 'lucid_shared',

@@ -15,6 +15,33 @@ class DreamController extends DreamLibraryController {
   final ScrollController scrollController = ScrollController();
   final List<ChatMessage> messages = [];
 
+  Timer? _initiativeTimer;
+  Future<Map<String, dynamic>> previewSession(Map<String, dynamic> values) =>
+      backend().previewDream(accessToken!, {
+        'char_id': charId(),
+        'dream_mode': selectedMode,
+        'session_choices': values,
+        if (selectedMode == 'scenario' || selectedMode == 'rpg')
+          'script_id': selectedScriptId,
+        if (selectedMode == 'scenario')
+          'scenario_graph_version': selectedStory?.graphVersion,
+      });
+
+  Future<void> retryOpening() async {
+    final token = accessToken;
+    final id = state?.dreamId;
+    if (token == null || id == null) return;
+    try {
+      await backend().retryDreamOpening(token, id);
+      if (state?.dreamId == id) await _readState();
+    } catch (_) {
+      if (!disposed && state?.dreamId == id) {
+        error = '开场暂时不可用，可以继续输入';
+        notifyListeners();
+      }
+    }
+  }
+
   int _readEpoch = 0;
   bool _localLegacy = false;
   bool _refreshRequired = false;
@@ -400,6 +427,18 @@ class DreamController extends DreamLibraryController {
       );
       if (!isLive(generation) || epoch != _readEpoch) return;
       _acceptState(loaded, justEntered: justEntered);
+      _initiativeTimer?.cancel();
+      if (loaded.openingStatus == 'pending' ||
+          loaded.suggestion?['pending'] == true) {
+        _initiativeTimer = Timer(const Duration(milliseconds: 750), () {
+          if (isLive(generation) &&
+              epoch == _readEpoch &&
+              state?.dreamId == loaded.dreamId &&
+              !sending) {
+            unawaited(_readState());
+          }
+        });
+      }
       error = null;
     } catch (e) {
       if (!isLive(generation) || epoch != _readEpoch) return;
@@ -410,6 +449,32 @@ class DreamController extends DreamLibraryController {
         loadingState = false;
         notifyListeners();
       }
+    }
+  }
+
+  int? _choiceGeneration;
+  Map<String, dynamic> _choices = {};
+  Map<String, dynamic> get sessionChoices =>
+      _choiceGeneration == bookGeneration ? _choices : const {};
+
+  Future<void> chooseSession(
+    Map<String, dynamic> choices,
+    DreamState original,
+  ) async {
+    if (original.isActive) {
+      final token = accessToken;
+      if (token == null || original.dreamId != state?.dreamId) return;
+      await backend().reviseDream(
+        token,
+        original.dreamId!,
+        original.sessionSpec!['revision'] as int,
+        choices,
+      );
+      if (original.dreamId == state?.dreamId) await _readState();
+    } else {
+      _choices = choices;
+      _choiceGeneration = bookGeneration;
+      notifyListeners();
     }
   }
 
@@ -428,15 +493,35 @@ class DreamController extends DreamLibraryController {
     error = null;
     notifyListeners();
     try {
-      if (!await client.enterDream(
-        token: token,
-        charId: charId(),
-        dreamMode: mode == 'sandbox' ? null : mode,
-        scriptId: scriptId,
-        scenarioGraphVersion: mode == 'scenario'
-            ? selectedStory?.graphVersion
-            : null,
-      )) {
+      final choices = Map<String, dynamic>.from(sessionChoices)
+        ..removeWhere(
+          (k, _) =>
+              !(state?.sessionFields.any(
+                    (f) => f['key'] == k && (f['modes'] as List).contains(mode),
+                  ) ??
+                  false),
+        );
+      final accepted = choices.isNotEmpty
+          ? await client.enterConfiguredDream(
+              token: token,
+              charId: charId(),
+              dreamMode: mode,
+              scriptId: scriptId,
+              scenarioGraphVersion: mode == 'scenario'
+                  ? selectedStory?.graphVersion
+                  : null,
+              choices: choices,
+            )
+          : await client.enterDream(
+              token: token,
+              charId: charId(),
+              dreamMode: mode == 'sandbox' ? null : mode,
+              scriptId: scriptId,
+              scenarioGraphVersion: mode == 'scenario'
+                  ? selectedStory?.graphVersion
+                  : null,
+            );
+      if (!accepted) {
         if (!isLive(generation)) return;
         error = '后端没有允许这次入梦';
         return;

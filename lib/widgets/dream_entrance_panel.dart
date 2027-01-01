@@ -372,10 +372,6 @@ class _DreamPrefsAccordion extends StatelessWidget {
           l.dreamEntryPrefsTitle,
           style: serif(c, 13.5, color: c.ink1, weight: FontWeight.w500),
         ),
-        subtitle: Text(
-          l.dreamEntryPrefsSubtitle,
-          style: mono(c, 10.5, color: c.ink3),
-        ),
         children: [
           if (settings == null && !busy)
             Row(

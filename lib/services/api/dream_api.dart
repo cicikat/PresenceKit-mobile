@@ -81,7 +81,59 @@ mixin BackendDreamApi on BackendTransportCore {
         .toList(growable: false);
   }
 
+  Future<Map<String, dynamic>> previewDream(
+    String token,
+    Map<String, dynamic> body,
+  ) async {
+    final data = await requestInternal(
+      '/dream/enter',
+      token: token,
+      method: 'POST',
+      body: {...body, 'preview': true},
+    );
+    return Map<String, dynamic>.from(data['session_spec']['effective'] as Map);
+  }
+
+  Future<void> retryDreamOpening(String token, String dreamId) async {
+    await requestInternal(
+      '/dream/enter',
+      token: token,
+      method: 'POST',
+      body: {'retry_opening': true, 'dream_id': dreamId},
+    );
+  }
+
+  Future<void> reviseDream(
+    String token,
+    String dreamId,
+    int revision,
+    Map<String, dynamic> changes,
+  ) async {
+    await requestInternal(
+      '/dream/session',
+      token: token,
+      method: 'PATCH',
+      body: {'dream_id': dreamId, 'revision': revision, 'changes': changes},
+    );
+  }
+
   Future<bool> enterDream({
+    required String token,
+    String? charId,
+    String? dreamMode,
+    String? scriptId,
+    int? scenarioGraphVersion,
+  }) => enterConfiguredDream(
+    token: token,
+    charId: charId,
+    dreamMode: dreamMode,
+    scriptId: scriptId,
+    scenarioGraphVersion: scenarioGraphVersion,
+    choices: const {},
+  );
+
+  Future<bool> enterConfiguredDream({
+    required Map<String, dynamic> choices,
     required String token,
     String? charId,
     String? dreamMode,
@@ -97,6 +149,7 @@ mixin BackendDreamApi on BackendTransportCore {
       method: 'POST',
       body: {
         if (cleaned != null) 'char_id': cleaned,
+        if (choices.isNotEmpty) 'session_choices': choices,
         if (mode != null && mode.isNotEmpty) 'dream_mode': mode,
         if (script != null && script.isNotEmpty) 'script_id': script,
         if (mode == 'scenario' && scenarioGraphVersion == 1)
@@ -278,6 +331,7 @@ mixin BackendDreamApi on BackendTransportCore {
   }
 
   Future<DreamSettings> updateDreamSettings({
+    String? etag,
     required String token,
     String? charId,
     bool? enableDreamLorebook,
@@ -295,6 +349,7 @@ mixin BackendDreamApi on BackendTransportCore {
       method: 'PATCH',
       body: {
         if (cleaned != null) 'char_id': cleaned,
+        if (etag != null) 'etag': etag,
         if (enableDreamLorebook != null)
           'enable_dream_lorebook': enableDreamLorebook,
         if (memoryAccess != null) 'memory_access': memoryAccess,
@@ -307,7 +362,13 @@ mixin BackendDreamApi on BackendTransportCore {
     );
     final settings = decoded['settings'];
     return DreamSettings.fromJson(
-      settings is Map ? Map<String, dynamic>.from(settings) : decoded,
+      settings is Map
+          ? {
+              ...Map<String, dynamic>.from(settings),
+              'char_id': decoded['char_id'] ?? cleaned,
+              'etag': decoded['etag'],
+            }
+          : decoded,
     );
   }
 }

@@ -340,7 +340,8 @@ abstract class DreamLibraryController extends ChangeNotifier {
     try {
       final updated = await backend.updateDreamSettings(
         token: token,
-        charId: _charId(),
+        etag: settings?.etag,
+        charId: settings?.editorId ?? _charId(),
         enableDreamLorebook: enableDreamLorebook,
         worldLayer: worldLayer,
         jailbreakPreset: jailbreakPreset,
