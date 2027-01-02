@@ -48,6 +48,11 @@ class MainActivity : FlutterActivity() {
         runtime.recordNotificationOpen(intent)
     }
 
+    override fun onStart() {
+        super.onStart()
+        OverlayVisibility.activityStarted()
+    }
+
     override fun onResume() {
         super.onResume()
         FcmPush.foreground = true
@@ -73,6 +78,7 @@ class MainActivity : FlutterActivity() {
 
     override fun onStop() {
         super.onStop()
+        OverlayVisibility.activityStopped()
         FcmPush.foreground = false
         val prefs = getSharedPreferences(BackendSecurityPolicy.PREFS_NAME, Context.MODE_PRIVATE)
         prefs.edit().putBoolean("mobileAppInForeground", false).apply()

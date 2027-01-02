@@ -108,6 +108,7 @@ internal class MessageEdgeWindow(
             }
             true
         }
+        OverlayVisibility.register(button)
         wm.addView(button, params)
     }
 
@@ -129,7 +130,7 @@ internal class MessageEdgeWindow(
     }
 
     fun alert() {
-        if (!attached) return
+        if (!attached || button.visibility != View.VISIBLE) return
         badge.visibility = View.VISIBLE
         ring.setStroke(dp(3), Color.rgb(255, 216, 140))
         val manager = context.getSystemService(NotificationManager::class.java)
@@ -153,6 +154,7 @@ internal class MessageEdgeWindow(
     }
 
     fun detach() {
+        OverlayVisibility.unregister(button)
         button.animate().cancel()
         runCatching { wm.removeViewImmediate(button) }
     }

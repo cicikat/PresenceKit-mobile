@@ -128,6 +128,34 @@ class MessageEdgeTest {
     }
 
     @Test
+    fun hideExistingAndNewWindowsUntilLastActivityStops() {
+        consent()
+        val edge = Robolectric.buildService(MessageEdgeService::class.java).create()
+        edge.get().onStartCommand(Intent(), 0, 1)
+        val windows = Shadow.extract<ShadowWindowManagerImpl>(edge.get().getSystemService(WindowManager::class.java))
+        val ball = windows.views.single()
+        assertEquals(View.VISIBLE, ball.visibility)
+        OverlayVisibility.activityStarted()
+        assertEquals(View.GONE, ball.visibility)
+        val chat = Robolectric.buildService(FloatingBubbleService::class.java).create()
+        chat.get().onStartCommand(Intent(), 0, 1)
+        val bubble = windows.views.single { it !== ball }
+        assertEquals(View.GONE, bubble.visibility)
+        OverlayVisibility.activityStarted()
+        OverlayVisibility.activityStopped()
+        assertEquals(View.GONE, ball.visibility)
+        OverlayVisibility.activityStopped()
+        assertEquals(View.VISIBLE, ball.visibility)
+        assertEquals(View.VISIBLE, bubble.visibility)
+        OverlayVisibility.activityStarted()
+        chat.destroy()
+        edge.destroy()
+        OverlayVisibility.activityStopped()
+        shadowOf(Looper.getMainLooper()).idle()
+        assertTrue(windows.views.isEmpty())
+    }
+
+    @Test
     fun receptionOffRetiresButtonWithoutGrantingAnything() {
         consent()
         prefs.edit().putBoolean("backgroundNotificationsEnabled", false).commit()

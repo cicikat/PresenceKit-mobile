@@ -56,6 +56,7 @@ class FloatingBubbleService : Service() {
 
     private fun removeBubble() {
         bubbleView?.let { view ->
+            OverlayVisibility.unregister(view)
             runCatching { windowManager?.removeView(view) }
         }
         bubbleView = null
@@ -169,6 +170,7 @@ class FloatingBubbleService : Service() {
         bubbleView = root
         bubbleParams = params
         try {
+            OverlayVisibility.register(root)
             windowManager?.addView(root, params)
             getSharedPreferences(prefsName, Context.MODE_PRIVATE)
                 .edit()
@@ -185,6 +187,7 @@ class FloatingBubbleService : Service() {
                 .putString("lastOverlayError", error.message ?: error.javaClass.simpleName)
                 .putLong("lastOverlayErrorAt", System.currentTimeMillis())
                 .apply()
+            OverlayVisibility.unregister(root)
             bubbleView = null
             bubbleParams = null
             stopSelf()

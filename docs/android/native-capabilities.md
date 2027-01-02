@@ -260,6 +260,8 @@ Flutter 不在页面中直接调用平台通道：`SettingsStore`、`VoiceServic
 
 ## PK-22 消息悬浮球
 
+主界面可见期间，消息悬浮球和聊天浮窗保持挂载但隐藏，不拦截触摸。在应用内开启时同样隐藏。主界面退到后台后，仍在运行的浮窗在原位置恢复。关闭的浮窗不会被重新启动。
+
 API 26+ 的 MessageEdgeService 为独立、不导出的 specialUse 前台服务，使用已有 SYSTEM_ALERT_WINDOW 与通知权限，不依赖无障碍或使用记录。仅在界面可见且本机已选择后启动；迁移到通知条后，系统重建同样要求主开关、后端凭据和主通知频道都通过检查。收信回调只通知已有的窗口，不从后台另启服务。常驻通知「停止」清除选择。恢复应用重新核验权限，Android 不保证服务永不终止。
 
 presence_mobile/settings 的 getMessageEdgeStatus 返回 supported、enabled、permission、running、huawei；running 表示实际挂载和授权状态。setMessageEdge({enabled: bool}) 返回请求是否受理，缺权限时仅打开系统授权页。messageEdgeEnabled 默认 false，messageEdgeRight 与 messageEdgeY 在本机保存吸附位置。与 FCM/兼容收信订阅分离；不变更 screenContextUploadEnabled。
